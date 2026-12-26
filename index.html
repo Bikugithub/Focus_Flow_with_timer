@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Timer</title>
+    <title>FocusFlow | Timer &amp; Stopwatch</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#3d8b72">
@@ -59,85 +59,140 @@
         </section>
 
         <main class="timer-layout">
-            <!-- Main Focus Timer Card -->
+            <!-- Main Focus Clock Card (Timer + Animated Stopwatch) -->
             <section class="card timer-card" id="timer-card">
-                <div class="timer-top-block">
-                    <div class="mode-switcher-unified" id="mode-switcher-unified">
-                        <button type="button" id="mode-focus-btn" class="mode-btn active" data-mode="focus">Focus</button>
-
-                        <!-- Gliding Short Break / Long Break Switch -->
-                        <div id="break-glide-switch" class="break-glide-switch" data-active-break="short" role="group" aria-label="Choose Break Type">
-                            <span class="break-glide-thumb" aria-hidden="true"></span>
-                            <button type="button" class="break-glide-opt active-choice" data-break="short">Short Break</button>
-                            <button type="button" class="break-glide-opt" data-break="long">Long Break</button>
-                        </div>
-                    </div>
-
-                    <!-- Quick Settings Shortcut just below Focus / Break panel -->
-                    <div class="timer-quick-bar">
-                        <span id="mode-lock-note" class="mode-lock-note hidden">Reset timer to switch modes or labels</span>
-                        <a href="settings.html" class="timer-settings-link" title="Change timer durations in Settings">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="3"></circle>
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                            </svg>
-                            <span>Timer Settings</span>
-                        </a>
-                    </div>
+                <!-- Top Clock Type Switcher -->
+                <div class="clock-type-switcher" id="main-clock-switcher" role="tablist" aria-label="Clock Mode">
+                    <button type="button" class="clock-tab active" data-clock-tab="timer" role="tab" aria-selected="true">⏱ TIMER</button>
+                    <button type="button" class="clock-tab" data-clock-tab="stopwatch" role="tab" aria-selected="false">⏱ STOPWATCH</button>
                 </div>
 
-                <!-- Celestial Golden-White Ring + Drifting Stardust Centerpiece -->
-                <div class="ring-wrapper" id="ring-wrapper">
-                    <canvas id="celestial-ring-canvas" class="celestial-canvas" aria-hidden="true"></canvas>
+                <!-- ================= PANE 1: POMODORO TIMER ================= -->
+                <div id="timer-pane" class="clock-pane">
+                    <div class="timer-top-block">
+                        <div class="mode-switcher-unified" id="mode-switcher-unified">
+                            <button type="button" id="mode-focus-btn" class="mode-btn active" data-mode="focus">Focus</button>
 
-                    <div class="ring-center">
-                        <div id="timer-display" class="time-text">25:00</div>
-                        <div id="timer-status" class="status-text">READY</div>
-                    </div>
-                </div>
-
-                <div class="timer-bottom-controls">
-                    <!-- Soothing Ambient Focus Soundscapes -->
-                    <div class="ambient-sound-box">
-                        <div class="ambient-sound-head">
-                            <span class="field-caption" style="margin-bottom: 0;">FOCUS AMBIENCE</span>
-                            <div class="ambient-vol-wrap" title="Ambient volume">
-                                <span class="ambient-vol-icon" aria-hidden="true">♪</span>
-                                <input type="range" id="ambient-volume" class="ambient-vol-slider" min="0" max="100" value="45" aria-label="Ambient Sound Volume">
+                            <div id="break-glide-switch" class="break-glide-switch" data-active-break="short" role="group" aria-label="Choose Break Type">
+                                <span class="break-glide-thumb" aria-hidden="true"></span>
+                                <button type="button" class="break-glide-opt active-choice" data-break="short">Short Break</button>
+                                <button type="button" class="break-glide-opt" data-break="long">Long Break</button>
                             </div>
                         </div>
-                        <div class="ambient-pills" id="ambient-pill-group">
-                            <button type="button" class="ambient-pill active" data-ambient="off">Off</button>
-                            <button type="button" class="ambient-pill" data-ambient="rain">🌧 Rain</button>
-                            <button type="button" class="ambient-pill" data-ambient="fire">🔥 Fireplace</button>
-                            <button type="button" class="ambient-pill" data-ambient="river">🌊 River</button>
-                            <button type="button" class="ambient-pill" data-ambient="wind">💨 Wind</button>
+
+                        <div class="timer-quick-bar">
+                            <span id="mode-lock-note" class="mode-lock-note hidden">Reset timer to switch modes or labels</span>
+                            <a href="settings.html" class="timer-settings-link" title="Change timer durations in Settings">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                                </svg>
+                                <span>Timer Settings</span>
+                            </a>
                         </div>
                     </div>
 
-                    <div class="label-picker" id="label-picker">
-                        <div class="label-picker-head">
-                            <span class="field-caption" style="margin-bottom: 0;">SESSION LABEL</span>
-                            <button type="button" id="btn-manage-labels" class="add-session-btn" title="Add, edit, or recolor session labels">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                                <span>Add Session</span>
-                            </button>
+                    <div class="ring-wrapper" id="ring-wrapper">
+                        <canvas id="celestial-ring-canvas" class="celestial-canvas" aria-hidden="true"></canvas>
+                        <div class="ring-center">
+                            <div id="timer-display" class="time-text">25:00</div>
+                            <div id="timer-status" class="status-text">READY</div>
                         </div>
-                        <div class="pill-group" id="label-pill-group"></div>
                     </div>
 
-                    <div class="task-box">
-                        <input type="text" id="task-input" placeholder="What are you focusing on? (optional)">
+                    <div class="timer-bottom-controls">
+                        <div class="ambient-sound-box">
+                            <div class="ambient-sound-head">
+                                <span class="field-caption" style="margin-bottom: 0;">FOCUS AMBIENCE</span>
+                                <div class="ambient-vol-wrap" title="Ambient volume">
+                                    <span class="ambient-vol-icon" aria-hidden="true">♪</span>
+                                    <input type="range" id="ambient-volume" class="ambient-vol-slider" min="0" max="100" value="45" aria-label="Ambient Sound Volume">
+                                </div>
+                            </div>
+                            <div class="ambient-pills" id="ambient-pill-group">
+                                <button type="button" class="ambient-pill active" data-ambient="off">Off</button>
+                                <button type="button" class="ambient-pill" data-ambient="rain">🌧 Rain</button>
+                                <button type="button" class="ambient-pill" data-ambient="fire">🔥 Fireplace</button>
+                                <button type="button" class="ambient-pill" data-ambient="river">🌊 River</button>
+                                <button type="button" class="ambient-pill" data-ambient="wind">💨 Wind</button>
+                            </div>
+                        </div>
+
+                        <div class="label-picker" id="label-picker">
+                            <div class="label-picker-head">
+                                <span class="field-caption" style="margin-bottom: 0;">SESSION LABEL</span>
+                                <button type="button" id="btn-manage-labels" class="add-session-btn" title="Add, edit, or recolor session labels">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span>Add Session</span>
+                                </button>
+                            </div>
+                            <div class="pill-group" id="label-pill-group"></div>
+                        </div>
+
+                        <div class="task-box">
+                            <input type="text" id="task-input" placeholder="Task note (optional)...">
+                        </div>
+
+                        <div class="controls">
+                            <button type="button" id="btn-start-pause" class="btn-primary">START</button>
+                            <button type="button" id="btn-reset" class="btn-secondary">RESET</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= PANE 2: ANIMATED PIXEL STOPWATCH ================= -->
+                <div id="stopwatch-pane" class="clock-pane hidden">
+                    <!-- Scene Picker & 2hr Milestone Preview Bar -->
+                    <div class="sw-scene-bar">
+                        <div class="sw-scene-pills" id="sw-scene-pills">
+                            <button type="button" class="sw-scene-pill active" data-sw-scene="mole">⛏ Mole Dig</button>
+                            <button type="button" class="sw-scene-pill" data-sw-scene="bus">🚌 Bus Stop</button>
+                            <button type="button" class="sw-scene-pill" data-sw-scene="cabin">🏡 Cabin</button>
+                            <button type="button" class="sw-scene-pill" data-sw-scene="camp">⛺ Camp</button>
+                        </div>
                     </div>
 
-                    <div class="controls">
-                        <button type="button" id="btn-start-pause" class="btn-primary">START</button>
-                        <button type="button" id="btn-reset" class="btn-secondary">RESET</button>
+                    <!-- Full-Bleed Animated Pixel-Art Stage -->
+                    <div class="sw-stage" id="sw-stage">
+                        <canvas id="sw-canvas" width="520" height="580"></canvas>
+
+                        <!-- Top Floating HUD: Stage Indicator + Preview Arrows + Fullscreen -->
+                        <div class="sw-stage-top">
+                            <div class="sw-stage-badge-wrap">
+                                <button type="button" id="sw-prev-stage" class="sw-mini-icon" title="Preview Previous Stage" aria-label="Preview Previous Stage">◀</button>
+                                <span id="sw-stage-badge" class="sw-stage-badge">0–2h • Backyard Soil</span>
+                                <button type="button" id="sw-next-stage" class="sw-mini-icon" title="Preview Next Stage" aria-label="Preview Next Stage">▶</button>
+                            </div>
+                            <button type="button" id="sw-btn-fs" class="sw-mini-icon" title="Fullscreen Stopwatch" aria-label="Fullscreen Stopwatch">⛶</button>
+                        </div>
+
+                        <!-- Bottom Dark-Scrim Stopwatch HUD -->
+                        <div class="sw-hud">
+                            <div class="sw-hud-meta">
+                                <span id="sw-active-label-chip" class="sw-hud-chip">Study</span>
+                                <span id="sw-today-chip" class="sw-hud-today">Today: 0m</span>
+                            </div>
+                            <div id="sw-display" class="sw-time-text">00:00:00</div>
+                            <div id="sw-status-line" class="sw-status-line">READY • 2H MILESTONES ACTIVE</div>
+
+                            <div class="sw-controls">
+                                <button type="button" id="sw-btn-start" class="btn-primary sw-ctrl-btn">START</button>
+                                <button type="button" id="sw-btn-finish" class="btn-secondary sw-ctrl-btn" disabled>FINISH &amp; SAVE</button>
+                                <button type="button" id="sw-btn-reset" class="sw-reset-icon" title="Reset Stopwatch" aria-label="Reset Stopwatch">↺</button>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Stopwatch Label & Note Selector -->
+                    <div class="sw-meta-row">
+                        <select id="sw-label-select" aria-label="Stopwatch Session Label"></select>
+                        <input type="text" id="sw-task-input" placeholder="Stopwatch note (optional)...">
+                    </div>
+                    <p id="sw-save-msg" class="feedback-msg" style="min-height: 18px;"></p>
                 </div>
             </section>
 
-            <!-- Side Summary, Retro Reports & Utilities -->
+            <!-- Side Summary, Retro Reports & Collapsible Utilities -->
             <aside class="side-stack">
                 <section class="card">
                     <h2 class="card-title">TODAY'S OVERVIEW</h2>
@@ -161,9 +216,9 @@
                 <section class="card home-reports-card">
                     <div class="card-header-row" style="margin-bottom: 10px;">
                         <h2 class="card-title" style="margin-bottom: 0;">RETRO FOCUS REPORTS</h2>
-                        <span class="dwa-sub-pill">VIDEO + RECEIPT</span>
+                        <span class="dwa-sub-pill">VIDEO + AUDIO</span>
                     </div>
-                    <p class="muted-text" style="margin-bottom: 12px; font-size: 0.8rem;">Watch your animated recap &amp; export as video or receipt.</p>
+                    <p class="muted-text" style="margin-bottom: 12px; font-size: 0.78rem;">Watch your animated recap &amp; export with calming retro audio.</p>
                     <div class="home-report-grid">
                         <a href="report.html?period=weekly" class="report-launch-btn">
                             <span class="report-launch-icon" aria-hidden="true">📅</span>
@@ -180,24 +235,37 @@
                     </div>
                 </section>
 
-                <section class="card">
-                    <div class="card-header-row" style="margin-bottom: 12px;">
-                        <h2 class="card-title" style="margin-bottom: 0;">RECENT HISTORY</h2>
-                        <a href="history.html" class="text-link">View All →</a>
+                <!-- Collapsible Recent History -->
+                <details class="card retro-accordion" id="recent-history-accordion">
+                    <summary class="retro-accordion-head">
+                        <span class="card-title" style="margin-bottom: 0;">RECENT HISTORY</span>
+                        <span class="accordion-right">
+                            <span id="recent-count-badge" class="dwa-sub-pill">0</span>
+                            <span class="accordion-chevron" aria-hidden="true">▾</span>
+                        </span>
+                    </summary>
+                    <div class="retro-accordion-body">
+                        <div id="recent-mini-log" class="mini-log-list">
+                            <p class="muted-text">No sessions saved yet.</p>
+                        </div>
+                        <a href="history.html" class="text-link" style="display:inline-block; margin-top: 12px;">View All History →</a>
                     </div>
-                    <div id="recent-mini-log" class="mini-log-list">
-                        <p class="muted-text">No sessions saved yet.</p>
-                    </div>
-                </section>
+                </details>
 
-                <section class="card">
-                    <h2 class="card-title">UTILITIES</h2>
-                    <div class="quick-actions">
-                        <button type="button" id="btn-install-app" class="btn-primary">⬇ Install FocusFlow App</button>
-                        <button type="button" id="btn-quick-notify" class="btn-outline">Enable Desktop Alerts</button>
-                        <button type="button" id="btn-guide-card" class="btn-outline">Open Interactive Guide</button>
+                <!-- Collapsible Utilities -->
+                <details class="card retro-accordion" id="utilities-accordion">
+                    <summary class="retro-accordion-head">
+                        <span class="card-title" style="margin-bottom: 0;">UTILITIES</span>
+                        <span class="accordion-chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <div class="retro-accordion-body">
+                        <div class="quick-actions">
+                            <button type="button" id="btn-install-app" class="btn-primary">⬇ Install FocusFlow App</button>
+                            <button type="button" id="btn-quick-notify" class="btn-outline">Enable Desktop Alerts</button>
+                            <button type="button" id="btn-guide-card" class="btn-outline">Open Interactive Guide</button>
+                        </div>
                     </div>
-                </section>
+                </details>
             </aside>
         </main>
     </div>
@@ -274,5 +342,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
+    <script src="stopwatch.js"></script>
 </body>
 </html>
