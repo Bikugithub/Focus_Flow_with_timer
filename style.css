@@ -1,240 +1,109 @@
 @import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Mono:wght@400;700&display=swap');
 
 /* =========================================
-   10 RETRO PIXEL ART THEMES (5 LIGHT + 5 DARK)
+   4 ICONIC RETRO PIXEL-ART THEMES (2 LIGHT + 2 DARK)
    ========================================= */
+
+/* 1. GAME BOY POCKET (Classic 4-Tone Dot-Matrix LCD) */
 :root,
-[data-theme="sage-mist"] {
-    --bg: #e7f3ec;
+[data-theme="gameboy-pocket"] {
+    --bg: #d4ecc2;
     --bg-grad:
-        linear-gradient(rgba(28, 43, 38, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(28, 43, 38, 0.055) 1px, transparent 1px),
-        radial-gradient(circle at 12% 10%, rgba(114, 214, 178, 0.32) 0%, transparent 45%),
-        radial-gradient(circle at 88% 85%, rgba(124, 189, 232, 0.28) 0%, transparent 48%),
-        linear-gradient(135deg, #f3faf6 0%, #e5f2ec 100%);
-    --surface: #fffdf7;
-    --surface-2: #e3f0e8;
-    --popover-solid: #fffdf7;
-    --text: #182621;
-    --muted: #4b6159;
-    --ink: #182621;
-    --border: #182621;
-    --accent: #358a6d;
-    --accent-2: #3d79a3;
-    --accent-soft: rgba(53, 138, 109, 0.16);
-    --accent-text: #ffffff;
-    --danger: #d64550;
-    --float-color: rgba(53, 138, 109, 0.22);
+        radial-gradient(rgba(8, 24, 32, 0.12) 1px, transparent 1px),
+        linear-gradient(rgba(52, 104, 86, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(52, 104, 86, 0.06) 1px, transparent 1px),
+        linear-gradient(160deg, #e4f7d5 0%, #c8e3b2 100%);
+    --bg-size: 6px 6px, 24px 24px, 24px 24px, 100% 100%;
+    --surface: #edf8e1;
+    --surface-2: #cde6b8;
+    --popover-solid: #edf8e1;
+    --text: #081820;
+    --muted: #2f5748;
+    --ink: #081820;
+    --border: #081820;
+    --accent: #346856;
+    --accent-2: #528c68;
+    --accent-soft: rgba(52, 104, 86, 0.18);
+    --accent-text: #e8fad8;
+    --danger: #b53838;
+    --float-color: rgba(52, 104, 86, 0.22);
     --shadow-card: 5px 5px 0 var(--ink);
     --shadow-ctrl: 3px 3px 0 var(--ink);
-    --radius: 10px;
+    --radius: 8px;
 }
 
-[data-theme="ocean-breeze"] {
-    --bg: #e5f1fb;
+/* 2. FAMICOM PAPER (Warm Ivory Cartridge + Notebook Grid) */
+[data-theme="famicom-paper"] {
+    --bg: #f3ead6;
     --bg-grad:
-        linear-gradient(rgba(24, 39, 54, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(24, 39, 54, 0.055) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(96, 189, 242, 0.32) 0%, transparent 46%),
-        radial-gradient(circle at 85% 82%, rgba(114, 214, 214, 0.28) 0%, transparent 48%),
-        linear-gradient(135deg, #f2f8fd 0%, #e3f1f7 100%);
-    --surface: #fdfeff;
-    --surface-2: #dfeefb;
-    --popover-solid: #fdfeff;
-    --text: #152433;
-    --muted: #48627a;
-    --ink: #152433;
-    --border: #152433;
-    --accent: #2779b8;
-    --accent-2: #248f96;
-    --accent-soft: rgba(39, 121, 184, 0.16);
-    --accent-text: #ffffff;
-    --danger: #d64550;
-    --float-color: rgba(39, 121, 184, 0.22);
+        linear-gradient(rgba(184, 62, 59, 0.065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(38, 30, 26, 0.06) 1px, transparent 1px),
+        radial-gradient(circle at 86% 14%, rgba(232, 190, 96, 0.26) 0%, transparent 45%),
+        linear-gradient(155deg, #fbf6ea 0%, #eee2c6 100%);
+    --bg-size: 22px 22px, 22px 22px, 100% 100%, 100% 100%;
+    --surface: #fffdf7;
+    --surface-2: #efe4cc;
+    --popover-solid: #fffdf7;
+    --text: #221a16;
+    --muted: #695448;
+    --ink: #221a16;
+    --border: #221a16;
+    --accent: #c83e3b;
+    --accent-2: #c9922b;
+    --accent-soft: rgba(200, 62, 59, 0.16);
+    --accent-text: #fffdf7;
+    --danger: #b8292f;
+    --float-color: rgba(200, 62, 59, 0.18);
 }
 
-[data-theme="lavender-cloud"] {
-    --bg: #efeafc;
+/* 3. CYBER CRT (Obsidian Terminal + Phosphor Scanlines) */
+[data-theme="cyber-crt"] {
+    --bg: #0b0f17;
     --bg-grad:
-        linear-gradient(rgba(36, 30, 54, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(36, 30, 54, 0.055) 1px, transparent 1px),
-        radial-gradient(circle at 14% 12%, rgba(167, 139, 242, 0.30) 0%, transparent 46%),
-        radial-gradient(circle at 86% 84%, rgba(129, 169, 242, 0.26) 0%, transparent 48%),
-        linear-gradient(135deg, #f7f4fe 0%, #eae6fb 100%);
-    --surface: #fefcff;
-    --surface-2: #ebe4fc;
-    --popover-solid: #fefcff;
-    --text: #221b36;
-    --muted: #5a5178;
-    --ink: #221b36;
-    --border: #221b36;
-    --accent: #6c52c4;
-    --accent-2: #4e6ec2;
-    --accent-soft: rgba(108, 82, 196, 0.16);
-    --accent-text: #ffffff;
-    --danger: #d64550;
-    --float-color: rgba(108, 82, 196, 0.20);
+        repeating-linear-gradient(0deg, rgba(94, 242, 214, 0.045) 0px, rgba(94, 242, 214, 0.045) 1px, transparent 1px, transparent 4px),
+        linear-gradient(90deg, rgba(94, 242, 214, 0.045) 1px, transparent 1px),
+        radial-gradient(circle at 18% 12%, rgba(94, 242, 214, 0.14) 0%, transparent 44%),
+        radial-gradient(circle at 85% 86%, rgba(255, 196, 94, 0.10) 0%, transparent 46%),
+        linear-gradient(160deg, #0b0f17 0%, #0e1624 100%);
+    --bg-size: 100% 4px, 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+    --surface: #121a28;
+    --surface-2: #1a2638;
+    --popover-solid: #121a28;
+    --text: #e6f7f4;
+    --muted: #84a8b0;
+    --ink: #04070d;
+    --border: #4bc4b0;
+    --accent: #5ef2d6;
+    --accent-2: #ffc45e;
+    --accent-soft: rgba(94, 242, 214, 0.18);
+    --accent-text: #071412;
+    --danger: #ff6b7a;
+    --float-color: rgba(94, 242, 214, 0.16);
 }
 
-[data-theme="warm-peach"] {
-    --bg: #fbf0e6;
+/* 4. LO-FI TWILIGHT (Indigo Desk + Coral & Lamp Gold) */
+[data-theme="lofi-twilight"] {
+    --bg: #161124;
     --bg-grad:
-        linear-gradient(rgba(51, 36, 26, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(51, 36, 26, 0.055) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(247, 179, 124, 0.32) 0%, transparent 46%),
-        radial-gradient(circle at 85% 84%, rgba(242, 206, 134, 0.28) 0%, transparent 48%),
-        linear-gradient(135deg, #fef8f3 0%, #f9ece0 100%);
-    --surface: #fffdf9;
-    --surface-2: #fae8d8;
-    --popover-solid: #fffdf9;
-    --text: #312116;
-    --muted: #6e5543;
-    --ink: #312116;
-    --border: #312116;
-    --accent: #c96b34;
-    --accent-2: #b8842a;
-    --accent-soft: rgba(201, 107, 52, 0.16);
-    --accent-text: #ffffff;
-    --danger: #d64550;
-    --float-color: rgba(201, 107, 52, 0.20);
-}
-
-[data-theme="rose-quartz"] {
-    --bg: #fae9ef;
-    --bg-grad:
-        linear-gradient(rgba(51, 30, 39, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(51, 30, 39, 0.055) 1px, transparent 1px),
-        radial-gradient(circle at 14% 12%, rgba(240, 156, 185, 0.30) 0%, transparent 46%),
-        radial-gradient(circle at 86% 84%, rgba(195, 160, 232, 0.26) 0%, transparent 48%),
-        linear-gradient(135deg, #fef6f8 0%, #f5e6f1 100%);
-    --surface: #fffcfd;
-    --surface-2: #f9e2eb;
-    --popover-solid: #fffcfd;
-    --text: #301a23;
-    --muted: #6e4e5c;
-    --ink: #301a23;
-    --border: #301a23;
-    --accent: #bc5276;
-    --accent-2: #875fb5;
-    --accent-soft: rgba(188, 82, 118, 0.16);
-    --accent-text: #ffffff;
-    --danger: #d64550;
-    --float-color: rgba(188, 82, 118, 0.20);
-}
-
-[data-theme="midnight-pine"] {
-    --bg: #0f1815;
-    --bg-grad:
-        linear-gradient(rgba(109, 196, 166, 0.065) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(109, 196, 166, 0.065) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(88, 196, 158, 0.18) 0%, transparent 46%),
-        radial-gradient(circle at 85% 84%, rgba(96, 165, 212, 0.15) 0%, transparent 48%),
-        linear-gradient(135deg, #0f1815 0%, #101a20 100%);
-    --surface: #182622;
-    --surface-2: #22342e;
-    --popover-solid: #182622;
-    --text: #e9f5f0;
-    --muted: #98b5ab;
-    --ink: #070d0b;
-    --border: #5da68d;
-    --accent: #6dc4a6;
-    --accent-2: #75a8cf;
-    --accent-soft: rgba(109, 196, 166, 0.20);
-    --accent-text: #0b1411;
-    --danger: #f07b82;
-    --float-color: rgba(109, 196, 166, 0.18);
-}
-
-[data-theme="deep-ocean"] {
-    --bg: #0b1624;
-    --bg-grad:
-        linear-gradient(rgba(94, 184, 230, 0.065) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(94, 184, 230, 0.065) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(74, 178, 232, 0.20) 0%, transparent 46%),
-        radial-gradient(circle at 85% 84%, rgba(64, 196, 196, 0.15) 0%, transparent 48%),
-        linear-gradient(135deg, #0b1624 0%, #0d1d26 100%);
-    --surface: #142436;
-    --surface-2: #1d324a;
-    --popover-solid: #142436;
-    --text: #e8f3fc;
-    --muted: #93b0cb;
-    --ink: #050b12;
-    --border: #559bc4;
-    --accent: #5eb8e6;
-    --accent-2: #5cc4be;
-    --accent-soft: rgba(94, 184, 230, 0.20);
-    --accent-text: #08121c;
-    --danger: #f07b82;
-    --float-color: rgba(94, 184, 230, 0.18);
-}
-
-[data-theme="twilight-plum"] {
-    --bg: #151024;
-    --bg-grad:
-        linear-gradient(rgba(165, 139, 232, 0.065) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(165, 139, 232, 0.065) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(162, 128, 240, 0.20) 0%, transparent 46%),
-        radial-gradient(circle at 85% 84%, rgba(214, 126, 176, 0.15) 0%, transparent 48%),
-        linear-gradient(135deg, #151024 0%, #1e1326 100%);
+        radial-gradient(rgba(255, 209, 102, 0.10) 1px, transparent 1px),
+        linear-gradient(rgba(255, 122, 162, 0.05) 1px, transparent 1px),
+        radial-gradient(circle at 15% 15%, rgba(255, 122, 162, 0.18) 0%, transparent 46%),
+        radial-gradient(circle at 86% 84%, rgba(255, 209, 102, 0.14) 0%, transparent 48%),
+        linear-gradient(155deg, #161124 0%, #221633 100%);
+    --bg-size: 18px 18px, 100% 24px, 100% 100%, 100% 100%, 100% 100%;
     --surface: #211936;
-    --surface-2: #2e234a;
+    --surface-2: #2e224a;
     --popover-solid: #211936;
-    --text: #f0ebfc;
-    --muted: #a99ec7;
-    --ink: #0a0712;
-    --border: #8d75c9;
-    --accent: #a58be8;
-    --accent-2: #d68db7;
-    --accent-soft: rgba(165, 139, 232, 0.20);
-    --accent-text: #120c21;
-    --danger: #f07b82;
-    --float-color: rgba(165, 139, 232, 0.18);
-}
-
-[data-theme="amber-dusk"] {
-    --bg: #1c1510;
-    --bg-grad:
-        linear-gradient(rgba(223, 160, 102, 0.065) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(223, 160, 102, 0.065) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(232, 162, 96, 0.18) 0%, transparent 46%),
-        radial-gradient(circle at 85% 84%, rgba(214, 126, 114, 0.15) 0%, transparent 48%),
-        linear-gradient(135deg, #1c1510 0%, #241816 100%);
-    --surface: #2b2019;
-    --surface-2: #3b2c22;
-    --popover-solid: #2b2019;
-    --text: #f7efe8;
-    --muted: #bfa895;
-    --ink: #0d0906;
-    --border: #b88456;
-    --accent: #dfa066;
-    --accent-2: #d4897d;
-    --accent-soft: rgba(223, 160, 102, 0.20);
-    --accent-text: #1a110b;
-    --danger: #f07b82;
-    --float-color: rgba(223, 160, 102, 0.18);
-}
-
-[data-theme="nordic-slate"] {
-    --bg: #121821;
-    --bg-grad:
-        linear-gradient(rgba(126, 168, 199, 0.065) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(126, 168, 199, 0.065) 1px, transparent 1px),
-        radial-gradient(circle at 15% 12%, rgba(126, 168, 209, 0.18) 0%, transparent 46%),
-        radial-gradient(circle at 85% 84%, rgba(142, 191, 184, 0.15) 0%, transparent 48%),
-        linear-gradient(135deg, #121821 0%, #171f29 100%);
-    --surface: #1d2532;
-    --surface-2: #283345;
-    --popover-solid: #1d2532;
-    --text: #edf2f8;
-    --muted: #9eb0c4;
-    --ink: #080b10;
-    --border: #6c8da8;
-    --accent: #7ea8c7;
-    --accent-2: #89bfb8;
-    --accent-soft: rgba(126, 168, 199, 0.20);
-    --accent-text: #0e141c;
-    --danger: #f07b82;
-    --float-color: rgba(126, 168, 199, 0.18);
+    --text: #f7eefc;
+    --muted: #b4a3cf;
+    --ink: #0a0714;
+    --border: #c96e94;
+    --accent: #ff7aa2;
+    --accent-2: #ffd166;
+    --accent-soft: rgba(255, 122, 162, 0.20);
+    --accent-text: #1c0b16;
+    --danger: #ff6b7a;
+    --float-color: rgba(255, 122, 162, 0.18);
 }
 
 /* =========================================
@@ -251,7 +120,7 @@
 body {
     background-color: var(--bg);
     background-image: var(--bg-grad);
-    background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+    background-size: var(--bg-size, 24px 24px);
     background-attachment: fixed;
     color: var(--text);
     line-height: 1.55;
@@ -438,16 +307,16 @@ body.stage-open {
 .icon-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--ink); }
 .icon-btn-sm { width: 30px; height: 30px; font-size: 0.85rem; flex-shrink: 0; }
 
-/* Right-aligned 2x5 Retro Theme Popover */
+/* Compact 2x2 Pixel Theme Popover */
 .theme-popover {
     position: absolute;
     top: calc(100% + 10px);
     right: 0;
-    width: 244px;
+    width: 248px;
     background: var(--popover-solid);
     border: 2.5px solid var(--border);
     border-radius: 10px;
-    padding: 13px 11px 14px;
+    padding: 12px 10px;
     box-shadow: var(--shadow-card);
     z-index: 200;
 }
@@ -455,9 +324,10 @@ body.stage-open {
 .theme-popover-title {
     font-family: "Silkscreen", monospace;
     text-align: center;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     color: var(--accent);
     margin-bottom: 10px;
+    letter-spacing: 0.5px;
 }
 
 .theme-popover-grid {
@@ -471,24 +341,25 @@ body.stage-open {
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    background: transparent;
+    background: var(--surface-2);
     border: 2px solid transparent;
     color: var(--text);
     cursor: pointer;
-    padding: 5px 3px;
-    border-radius: 7px;
+    padding: 9px 5px;
+    border-radius: 8px;
+    transition: transform 0.08s ease, border-color 0.14s ease;
 }
 
 .theme-circle-btn.active {
-    background: var(--surface-2);
-    border-color: var(--border);
+    background: var(--surface);
+    border-color: var(--accent);
     box-shadow: 2px 2px 0 var(--ink);
 }
 
 .theme-circle-dot {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
+    width: 34px;
+    height: 22px;
+    border-radius: 5px;
     border: 2px solid var(--ink);
     box-shadow: 2px 2px 0 var(--ink);
 }
@@ -498,6 +369,14 @@ body.stage-open {
     font-weight: 700;
     color: var(--text);
     text-align: center;
+    line-height: 1.2;
+}
+
+.theme-circle-tag {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0.4px;
 }
 
 /* =========================================
@@ -640,8 +519,10 @@ body.stage-open {
 
 .btn-primary:disabled,
 .btn-secondary:disabled,
-.btn-mini:disabled {
-    opacity: 0.45;
+.btn-mini:disabled,
+.label-pill:disabled,
+.add-session-btn:disabled {
+    opacity: 0.48;
     cursor: not-allowed;
 }
 
@@ -832,6 +713,9 @@ input:focus, select:focus, textarea:focus {
 }
 
 .label-picker { text-align: left; }
+.label-picker.labels-locked { opacity: 0.58; }
+.label-picker.labels-locked button { cursor: not-allowed; }
+
 .label-picker-head {
     display: flex;
     justify-content: space-between;
@@ -890,9 +774,7 @@ input:focus, select:focus, textarea:focus {
     gap: 10px;
 }
 
-.launch-main-btn {
-    font-size: 0.86rem;
-}
+.launch-main-btn { font-size: 0.86rem; }
 
 /* =========================================
    COLLAPSIBLE RETRO ACCORDIONS
@@ -2001,8 +1883,9 @@ input:focus, select:focus, textarea:focus {
     .btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-outline:hover,
     .report-launch-btn:hover, .report-tab:hover, .report-scene-btn:hover,
     .report-audio-btn:hover, .icon-btn:hover, .icon-btn-sm:hover,
-    .nav-link:hover:not(.active), .label-pill:hover, .rate-btn:hover,
-    .clock-tab:hover:not(:disabled), .goal-preset-btn:hover, .ff-pill-btn:hover {
+    .nav-link:hover:not(.active), .label-pill:hover:not(:disabled), .rate-btn:hover,
+    .clock-tab:hover:not(:disabled), .goal-preset-btn:hover, .ff-pill-btn:hover,
+    .theme-circle-btn:hover {
         transform: translate(-1px, -1px);
     }
     .btn-danger-sm:hover {
@@ -2014,8 +1897,9 @@ input:focus, select:focus, textarea:focus {
 .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled), .btn-outline:active,
 .report-launch-btn:active, .report-tab:active, .report-scene-btn:active,
 .report-audio-btn:active, .icon-btn:active, .icon-btn-sm:active,
-.label-pill:active, .btn-mini:active, .btn-danger-sm:active,
-.clock-tab:active:not(:disabled), .goal-preset-btn:active, .ff-pill-btn:active {
+.label-pill:active:not(:disabled), .btn-mini:active, .btn-danger-sm:active,
+.clock-tab:active:not(:disabled), .goal-preset-btn:active, .ff-pill-btn:active,
+.theme-circle-btn:active {
     transform: translate(2px, 2px) !important;
     box-shadow: 1px 1px 0 var(--ink) !important;
 }
