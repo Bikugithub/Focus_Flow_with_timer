@@ -45,8 +45,8 @@
         </header>
 
         <main class="stack-layout">
-            <!-- Install App (Offline PWA) -->
-            <section class="card">
+            <!-- Install App (Auto-hides once installed) -->
+            <section class="card" id="pwa-install-card">
                 <h2 class="card-title">INSTALL FOCUSFLOW APP</h2>
                 <p id="pwa-install-status" class="muted-text" style="margin-bottom: 12px;">Install FocusFlow on your phone or PC to launch fullscreen and work offline.</p>
                 <button type="button" id="btn-install-app-settings" class="btn-primary" style="max-width: 280px;">⬇ Install FocusFlow App</button>
@@ -105,61 +105,6 @@
                     </div>
                     <p id="save-feedback" class="feedback-msg"></p>
                 </form>
-            </section>
-
-            <!-- 10-Theme Palette -->
-            <section class="card">
-                <h2 class="card-title">RETRO PIXEL THEME PALETTE (10 THEMES)</h2>
-                <p class="muted-text" style="margin-bottom: 14px;">Pick any light or dark retro theme. Saved automatically across all pages.</p>
-                <div class="theme-grid">
-                    <button type="button" class="theme-card" data-theme-pick="sage-mist">
-                        <span class="swatch" style="background: linear-gradient(135deg, #d7f2e8, #4c8f78);"></span>
-                        <span>Sage Mist</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="ocean-breeze">
-                        <span class="swatch" style="background: linear-gradient(135deg, #d6eefc, #3b82b6);"></span>
-                        <span>Ocean Breeze</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="lavender-cloud">
-                        <span class="swatch" style="background: linear-gradient(135deg, #eae2fc, #7c67c4);"></span>
-                        <span>Lavender Cloud</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="warm-peach">
-                        <span class="swatch" style="background: linear-gradient(135deg, #fce7d6, #c97b4b);"></span>
-                        <span>Warm Peach</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="rose-quartz">
-                        <span class="swatch" style="background: linear-gradient(135deg, #fae0e8, #bd6582);"></span>
-                        <span>Rose Quartz</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="midnight-pine">
-                        <span class="swatch" style="background: linear-gradient(135deg, #162923, #72bda5);"></span>
-                        <span>Midnight Pine</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="deep-ocean">
-                        <span class="swatch" style="background: linear-gradient(135deg, #102136, #5eb8e6);"></span>
-                        <span>Deep Ocean</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="twilight-plum">
-                        <span class="swatch" style="background: linear-gradient(135deg, #1f172e, #a58be8);"></span>
-                        <span>Twilight Plum</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="amber-dusk">
-                        <span class="swatch" style="background: linear-gradient(135deg, #291e16, #dfa066);"></span>
-                        <span>Amber Dusk</span>
-                    </button>
-                    <button type="button" class="theme-card" data-theme-pick="nordic-slate">
-                        <span class="swatch" style="background: linear-gradient(135deg, #161d26, #7ea8c7);"></span>
-                        <span>Nordic Slate</span>
-                    </button>
-                </div>
-            </section>
-
-            <!-- Desktop Notifications -->
-            <section class="card">
-                <h2 class="card-title">DESKTOP NOTIFICATIONS</h2>
-                <p id="notify-status" class="muted-text" style="margin-bottom: 12px;">Status: Checking...</p>
-                <button type="button" id="btn-request-notify" class="btn-outline" style="max-width: 260px;">Enable Notifications</button>
             </section>
 
             <!-- Account Login (Name + Email + Password) -->
