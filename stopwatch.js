@@ -1,16 +1,48 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE: WALKING LONE BOY,
+// FOCUSFLOW STAGE ENGINE: 3 PARALLAX WORLDS,
 // STRICT SESSION LOCK, AUTO-SYNC AUDIO & GOAL CELEBRATION
 // ==========================================
 (function () {
     const TWO_HOURS = 7200; // 2-hour milestone in seconds
 
-    const STAGES = [
-        { title: "0–2h • Golden Meadow Dawn",    ambience: "dawn" },
-        { title: "2–4h • Crimson Lakeside",      ambience: "lakeside" },
-        { title: "4–6h • Rainy Indigo Twilight", ambience: "rain" },
-        { title: "6h+ • Starry Aurora Midnight", ambience: "midnight" }
-    ];
+    const WORLDS = {
+        boy: {
+            name: "Lone Boy",
+            stages: [
+                { title: "0–2h • Golden Meadow Dawn",    ambience: "dawn" },
+                { title: "2–4h • Crimson Lakeside",      ambience: "lakeside" },
+                { title: "4–6h • Rainy Indigo Twilight", ambience: "rain" },
+                { title: "6h+ • Starry Aurora Midnight", ambience: "midnight" }
+            ]
+        },
+        train: {
+            name: "Pixel Express",
+            stages: [
+                { title: "0–2h • Sunlit Coastal Viaduct", ambience: "dawn" },
+                { title: "2–4h • Sakura Sunset Valley",   ambience: "lakeside" },
+                { title: "4–6h • Neon Rain Metropolis",   ambience: "rain" },
+                { title: "6h+ • Starlight Sky-Rail",      ambience: "midnight" }
+            ]
+        },
+        observatory: {
+            name: "Observatory",
+            stages: [
+                { title: "0–2h • Sunlit Windmill Terrace", ambience: "dawn" },
+                { title: "2–4h • Floating Lantern Dusk",   ambience: "lakeside" },
+                { title: "4–6h • Rainy Arcane Tower",      ambience: "rain" },
+                { title: "6h+ • Celestial Meteor Watch",   ambience: "midnight" }
+            ]
+        },
+        custom: {
+            name: "Custom Clips",
+            stages: [
+                { title: "0–2h • Custom Clip 1", ambience: "dawn" },
+                { title: "2–4h • Custom Clip 2", ambience: "lakeside" },
+                { title: "4–6h • Custom Clip 3", ambience: "rain" },
+                { title: "6h+ • Custom Clip 4",  ambience: "midnight" }
+            ]
+        }
+    };
 
     const AMBIENCE_LABELS = {
         auto: "Auto-Sync",
@@ -117,7 +149,7 @@
         flowAccumSec: 0,
         label: getLabelsList()[0] || "Study",
         task: "",
-        visualMode: "boy",        // boy | custom
+        visualMode: "boy",        // boy | train | observatory | custom
         ambienceMode: "auto",     // auto | dawn | lakeside | rain | midnight | off
         ambienceMuted: false,
         ambienceVolume: 0.45,
@@ -125,15 +157,16 @@
         pillPos: null
     }, readJSON("ff_unified_engine", {}));
 
-    if (engine.visualMode !== "boy" && engine.visualMode !== "custom") engine.visualMode = "boy";
+    if (!WORLDS[engine.visualMode]) engine.visualMode = "boy";
     if (!AMBIENCE_LABELS[engine.ambienceMode]) engine.ambienceMode = "auto";
     if (!getLabelsList().includes(engine.label)) engine.label = getLabelsList()[0] || "Study";
 
-    let previewStageOverride = null; // Only permitted while completely idle
+    let previewStageOverride = null; // Strictly idle-only
     let isDraggingPill = false;
     let openDrawer = null; // null | "ambience" | "scene"
     let lastCustomStageLoaded = -1;
-    let customVideoFailed = false;
+    let customVideoReady = false;
+    let celebPausedClock = null; // "pomo" | "flow" | null
 
     function saveEngine() { writeJSON("ff_unified_engine", engine); }
 
@@ -190,7 +223,6 @@
     }
 
     function getCurrentStageIndex() {
-        // Strict lock: never allow preview once a session has started
         if (isAnySessionLocked()) {
             previewStageOverride = null;
             return getAutoStageIndex();
@@ -241,11 +273,11 @@
         }
 
         const stIdx = getCurrentStageIndex();
+        const worldObj = WORLDS[engine.visualMode] || WORLDS.boy;
         const targetTrack = engine.ambienceMode === "auto"
-            ? STAGES[stIdx].ambience
+            ? worldObj.stages[stIdx].ambience
             : engine.ambienceMode;
 
-        // Gentle ducking (50% volume) while paused/idle; full volume while running
         const effectiveVol = engine.ambienceVolume * (info.running ? 1 : 0.48);
         window.FocusFlowAudio.setTrack(targetTrack, effectiveVol, Boolean(allowUnlock));
     }
@@ -266,7 +298,6 @@
             <canvas id="ff-stage-canvas"></canvas>
             <video id="ff-custom-video" class="ff-custom-video hidden" autoplay loop muted playsinline></video>
 
-            <!-- Top HUD -->
             <div class="ff-stage-top">
                 <button type="button" id="ff-stage-back" class="ff-stage-btn">← Back</button>
 
@@ -286,14 +317,12 @@
                 </div>
             </div>
 
-            <!-- Milestone Strip (Arrows auto-hide when session is active) -->
             <div class="ff-stage-milestone-bar">
                 <button type="button" id="ff-stage-prev" class="ff-ms-arrow" aria-label="Preview Previous Milestone">◀</button>
                 <button type="button" id="ff-stage-badge" class="ff-ms-badge" title="Live 2-hour milestone">0–2h • Golden Meadow Dawn</button>
                 <button type="button" id="ff-stage-next" class="ff-ms-arrow" aria-label="Preview Next Milestone">▶</button>
             </div>
 
-            <!-- Main Focus HUD -->
             <div class="ff-stage-hud">
                 <div class="ff-stage-mode-row" id="ff-stage-mode-row" role="tablist" aria-label="Stage Clock Mode">
                     <button type="button" class="ff-stage-mode-btn active" data-stage-mode="pomodoro">Pomodoro</button>
@@ -314,7 +343,6 @@
                 <div id="ff-stage-clock" class="ff-stage-clock">25:00</div>
                 <div id="ff-stage-status" class="ff-stage-status">READY • FOCUS</div>
 
-                <!-- Zero-Jump Fixed Action Bar -->
                 <div id="ff-stage-actions" class="ff-stage-actions is-pomo">
                     <button type="button" id="ff-stage-toggle" class="btn-primary ff-act-btn">Start</button>
                     <button type="button" id="ff-stage-finish" class="btn-secondary ff-act-btn" disabled>Finish &amp; Save</button>
@@ -326,7 +354,6 @@
                     <button type="button" id="ff-dock-scene" class="ff-dock-btn">World: Lone Boy</button>
                 </div>
 
-                <!-- Ambience Drawer -->
                 <div id="ff-drawer-ambience" class="ff-stage-drawer hidden">
                     <div class="ff-drawer-pills" id="ff-stage-amb-pills">
                         <button type="button" class="ff-drawer-pill active" data-amb="auto">Auto-Sync</button>
@@ -342,13 +369,14 @@
                     </div>
                 </div>
 
-                <!-- World / Scene Drawer -->
                 <div id="ff-drawer-scene" class="ff-stage-drawer hidden">
                     <div class="ff-drawer-pills" id="ff-stage-scene-pills">
-                        <button type="button" class="ff-drawer-pill active" data-sc="boy">Walking Lone Boy</button>
+                        <button type="button" class="ff-drawer-pill active" data-sc="boy">Lone Boy</button>
+                        <button type="button" class="ff-drawer-pill" data-sc="train">Pixel Express</button>
+                        <button type="button" class="ff-drawer-pill" data-sc="observatory">Observatory</button>
                         <button type="button" class="ff-drawer-pill" data-sc="custom">Custom Clips</button>
                     </div>
-                    <p id="ff-custom-hint" class="ff-custom-hint hidden">Place muted loops in scenes/stage-1.mp4 to stage-4.mp4 (falls back to Walking Lone Boy if missing).</p>
+                    <p id="ff-custom-hint" class="ff-custom-hint hidden">Place loops in scenes/stage-1.mp4 to stage-4.mp4 (stays on Lone Boy if missing).</p>
                 </div>
             </div>
         `;
@@ -393,7 +421,7 @@
                 </div>
                 <div class="ff-celeb-actions">
                     <button type="button" id="ff-celeb-keep" class="btn-primary">Keep Flowing</button>
-                    <button type="button" id="ff-celeb-done" class="btn-secondary">Done for Today</button>
+                    <button type="button" id="ff-celeb-done" class="btn-secondary">Save &amp; Finish</button>
                 </div>
             </div>
         `;
@@ -500,24 +528,24 @@
     })();
 
     // ==========================================
-    // WALKING LONE BOY — 4-LAYER PARALLAX ENGINE
+    // SHARED PARALLAX ENGINE & PROCEDURAL SEEDS
     // ==========================================
     let animRaf = null;
     let animTime = 0;
     let worldDist = 0;
-    let walkFactor = 0; // Smoothly lerps 0 (idle) <-> 1 (walking)
+    let walkFactor = 0; // 0 (paused/idle) <-> 1 (active/moving)
     let walkPhase = 0;
+    let drawerLift = 0; // Smoothly lifts horizon when drawer opens
     let lastFrameTs = 0;
 
     let renderedStageIdx = getCurrentStageIndex();
     let prevStageIdx = renderedStageIdx;
-    let stageFade = 1; // 0..1 crossfade progress
+    let stageFade = 1;
 
-    // Procedural seeds
-    const stars = Array.from({ length: 130 }, (_, i) => ({
+    const stars = Array.from({ length: 135 }, (_, i) => ({
         x: Math.random(),
         y: Math.random() * 0.56,
-        r: 0.7 + (i % 4) * 0.45,
+        r: 0.75 + (i % 4) * 0.45,
         phase: Math.random() * Math.PI * 2,
         tint: i % 5 === 0 ? "#ffe5b4" : (i % 7 === 0 ? "#a8dadc" : "#ffffff")
     }));
@@ -531,25 +559,61 @@
     }));
 
     const rainLayers = [
-        // Far mist rain
-        Array.from({ length: 55 }, () => ({ x: Math.random(), y: Math.random(), sp: 0.48 + Math.random() * 0.2, len: 12, a: 0.14, w: 0.9 })),
-        // Mid-ground rain
-        Array.from({ length: 65 }, () => ({ x: Math.random(), y: Math.random(), sp: 0.78 + Math.random() * 0.25, len: 20, a: 0.28, w: 1.2 })),
-        // Crisp foreground drops
-        Array.from({ length: 35 }, () => ({ x: Math.random(), y: Math.random(), sp: 1.15 + Math.random() * 0.35, len: 28, a: 0.48, w: 1.6 }))
+        Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), sp: 0.52 + Math.random() * 0.22, len: 14, a: 0.22, w: 1.0 })),
+        Array.from({ length: 72 }, () => ({ x: Math.random(), y: Math.random(), sp: 0.85 + Math.random() * 0.26, len: 23, a: 0.42, w: 1.35 })),
+        Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), sp: 1.24 + Math.random() * 0.35, len: 32, a: 0.68, w: 1.85 }))
     ];
 
-    const splashes = Array.from({ length: 18 }, (_, i) => ({
-        x: (i * 0.061 + 0.03) % 1,
+    const splashes = Array.from({ length: 20 }, (_, i) => ({
+        x: (i * 0.053 + 0.02) % 1,
         phase: i * 0.37
     }));
 
-    const fireflies = Array.from({ length: 24 }, (_, i) => ({
+    const petals = Array.from({ length: 42 }, (_, i) => ({
         x: Math.random(),
-        y: 0.42 + Math.random() * 0.22,
-        phase: i * 0.9,
-        sp: 0.015 + Math.random() * 0.02
+        y: Math.random(),
+        spX: 0.08 + Math.random() * 0.08,
+        spY: 0.04 + Math.random() * 0.05,
+        size: 3 + (i % 4) * 1.2,
+        phase: Math.random() * Math.PI * 2
     }));
+
+    const lanterns = Array.from({ length: 24 }, (_, i) => ({
+        x: 0.06 + ((i * 0.19) % 0.88),
+        y: Math.random(),
+        sp: 0.022 + (i % 4) * 0.009,
+        size: 5 + (i % 3) * 2.5,
+        phase: i * 1.3
+    }));
+
+    const fireflies = Array.from({ length: 26 }, (_, i) => ({
+        x: Math.random(),
+        y: 0.4 + Math.random() * 0.24,
+        phase: i * 0.9
+    }));
+
+    function drawTrueCrescent(ctx, cx, cy, r, col) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.24);
+        const glow = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 3.1);
+        glow.addColorStop(0, "rgba(235, 246, 255, 0.34)");
+        glow.addColorStop(1, "transparent");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        const a0 = 0.32 * Math.PI;
+        const a1 = 1.68 * Math.PI;
+        ctx.fillStyle = col || "#f6f9ff";
+        ctx.beginPath();
+        ctx.arc(0, 0, r, a0, a1, false);
+        ctx.quadraticCurveTo(-r * 1.28, 0, r * Math.cos(a0), r * Math.sin(a0));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
 
     function drawRidge(ctx, w, baseY, amp, freq, offset, col, fillBottomY) {
         ctx.fillStyle = col;
@@ -585,10 +649,89 @@
         }
     }
 
-    function drawSceneryLayer(ctx, w, h, groundY, stageIdx, t, dist) {
+    function drawRainDrops(ctx, w, maxY, t, dpr) {
+        rainLayers.forEach((layer) => {
+            ctx.strokeStyle = "#d8f3ff";
+            layer.forEach((r) => {
+                const ry = ((r.y + t * r.sp) % 1.12 - 0.06) * (maxY + 42 * dpr);
+                const rx = ((r.x - t * r.sp * 0.24 + 10) % 1) * w;
+                ctx.globalAlpha = r.a;
+                ctx.lineWidth = r.w * dpr;
+                ctx.beginPath();
+                ctx.moveTo(rx, ry);
+                ctx.lineTo(rx - r.len * 0.24 * dpr, ry + r.len * dpr);
+                ctx.stroke();
+            });
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    function drawStarsAndAurora(ctx, w, h, groundY, t, dpr, includeAurora) {
+        stars.forEach((s) => {
+            const tw = 0.34 + 0.66 * Math.abs(Math.sin(t * 1.9 + s.phase));
+            ctx.fillStyle = s.tint;
+            ctx.globalAlpha = tw;
+            ctx.beginPath();
+            ctx.arc(s.x * w, s.y * h, s.r * dpr, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        if (includeAurora) {
+            ctx.save();
+            for (let ribbon = 0; ribbon < 2; ribbon++) {
+                const baseY = groundY * (0.28 + ribbon * 0.14);
+                const ag = ctx.createLinearGradient(0, baseY - 65 * dpr, 0, baseY + 55 * dpr);
+                if (ribbon === 0) {
+                    ag.addColorStop(0, "rgba(78, 242, 200, 0)");
+                    ag.addColorStop(0.45, "rgba(78, 242, 200, 0.24)");
+                    ag.addColorStop(0.75, "rgba(88, 178, 255, 0.14)");
+                    ag.addColorStop(1, "rgba(168, 118, 255, 0)");
+                } else {
+                    ag.addColorStop(0, "rgba(168, 118, 255, 0)");
+                    ag.addColorStop(0.5, "rgba(130, 215, 255, 0.18)");
+                    ag.addColorStop(1, "rgba(78, 242, 200, 0)");
+                }
+                ctx.fillStyle = ag;
+                ctx.beginPath();
+                ctx.moveTo(0, baseY + 60 * dpr);
+                const step = Math.max(14, Math.floor(w / 32));
+                for (let x = 0; x <= w + step; x += step) {
+                    const wave = Math.sin(x * 0.006 / dpr + t * (0.45 + ribbon * 0.2) + ribbon * 2) * 28 * dpr
+                        + Math.cos(x * 0.011 / dpr - t * 0.35) * 14 * dpr;
+                    ctx.lineTo(x, baseY + wave - 35 * dpr);
+                }
+                ctx.lineTo(w, baseY + 60 * dpr);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // Periodic shooting star
+        const shoot = t % 7.5;
+        if (shoot < 0.72) {
+            const f = shoot / 0.72;
+            const sx = w * (0.16 + f * 0.56);
+            const sy = groundY * (0.14 + f * 0.28);
+            const sg = ctx.createLinearGradient(sx, sy, sx - 68 * dpr, sy - 24 * dpr);
+            sg.addColorStop(0, "rgba(255,255,255,0.95)");
+            sg.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.strokeStyle = sg;
+            ctx.lineWidth = 1.9 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - 68 * dpr, sy - 24 * dpr);
+            ctx.stroke();
+        }
+    }
+
+    // ==========================================
+    // WORLD 1: WALKING LONE BOY
+    // ==========================================
+    function drawBoyScenery(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
 
-        // ================= STAGE 0: GOLDEN MEADOW DAWN =================
         if (stageIdx === 0) {
             const sky = ctx.createLinearGradient(0, 0, 0, groundY);
             sky.addColorStop(0, "#1d2d50");
@@ -598,12 +741,10 @@
             ctx.fillStyle = sky;
             ctx.fillRect(0, 0, w, h);
 
-            // Multi-ring atmospheric rising sun + diagonal god-rays
             const sunX = w * 0.68;
-            const sunY = groundY * 0.58;
+            const sunY = groundY * 0.56;
             const sunR = Math.min(w, h) * 0.068;
 
-            ctx.save();
             for (let r = 0; r < 5; r++) {
                 const ang = -0.75 + r * 0.24 + Math.sin(t * 0.25 + r) * 0.03;
                 ctx.save();
@@ -622,7 +763,6 @@
                 ctx.fill();
                 ctx.restore();
             }
-            ctx.restore();
 
             const bloom = ctx.createRadialGradient(sunX, sunY, sunR * 0.3, sunX, sunY, sunR * 4.2);
             bloom.addColorStop(0, "rgba(255, 248, 220, 0.95)");
@@ -637,7 +777,6 @@
             ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
             ctx.fill();
 
-            // Gliding distant birds
             ctx.strokeStyle = "rgba(42, 30, 52, 0.65)";
             ctx.lineWidth = 1.6 * dpr;
             birds.forEach((b) => {
@@ -652,24 +791,20 @@
                 ctx.stroke();
             });
 
-            // Parallax ridges + morning mist
             drawRidge(ctx, w, groundY * 0.84, h * 0.08, 0.0032 / dpr, dist * 0.12, "#7f5b78", groundY + 10);
             const mist = ctx.createLinearGradient(0, groundY * 0.72, 0, groundY);
             mist.addColorStop(0, "rgba(255, 224, 178, 0)");
             mist.addColorStop(1, "rgba(255, 224, 178, 0.35)");
             ctx.fillStyle = mist;
             ctx.fillRect(0, groundY * 0.72, w, groundY * 0.28);
-
             drawRidge(ctx, w, groundY * 0.93, h * 0.055, 0.0048 / dpr, dist * 0.28, "#3e3c56", groundY + 10);
 
-            // Meadow ground
             const gnd = ctx.createLinearGradient(0, groundY, 0, h);
             gnd.addColorStop(0, "#1d2633");
             gnd.addColorStop(1, "#0d131a");
             ctx.fillStyle = gnd;
             ctx.fillRect(0, groundY, w, h - groundY);
 
-            // Swaying grass blades along path edge
             ctx.strokeStyle = "#2b3847";
             ctx.lineWidth = 1.6 * dpr;
             const gStep = 14 * dpr;
@@ -685,7 +820,6 @@
             return;
         }
 
-        // ================= STAGE 1: CRIMSON LAKESIDE SUNSET =================
         if (stageIdx === 1) {
             const lakeTop = groundY * 0.74;
             const sky = ctx.createLinearGradient(0, 0, 0, lakeTop);
@@ -696,7 +830,6 @@
             ctx.fillStyle = sky;
             ctx.fillRect(0, 0, w, lakeTop);
 
-            // Setting sun on the horizon
             const sunX = w * 0.5;
             const sunY = lakeTop - Math.min(w, h) * 0.025;
             const sunR = Math.min(w, h) * 0.078;
@@ -717,11 +850,9 @@
             ctx.fill();
             ctx.restore();
 
-            // Far shore mountains & pine silhouettes
             drawRidge(ctx, w, lakeTop, h * 0.06, 0.0036 / dpr, dist * 0.1, "#331a38", lakeTop + 4);
             drawPineTreeline(ctx, w, lakeTop + 2, dist * 0.22, "#1c1229", dpr * 0.85);
 
-            // Calm shimmering lake band
             const lakeGrad = ctx.createLinearGradient(0, lakeTop, 0, groundY);
             lakeGrad.addColorStop(0, "#8f3b52");
             lakeGrad.addColorStop(0.55, "#3a2140");
@@ -729,10 +860,8 @@
             ctx.fillStyle = lakeGrad;
             ctx.fillRect(0, lakeTop, w, groundY - lakeTop);
 
-            // Shimmering sun reflection column
-            const rows = 14;
-            for (let i = 0; i < rows; i++) {
-                const frac = i / rows;
+            for (let i = 0; i < 14; i++) {
+                const frac = i / 14;
                 const ry = lakeTop + 4 * dpr + frac * (groundY - lakeTop - 8 * dpr);
                 const rw = (sunR * 1.9) * (1 - frac * 0.45) + Math.sin(t * 2.8 + i * 1.3) * 14 * dpr;
                 const rx = sunX - rw / 2 + Math.sin(t * 1.9 + i) * 6 * dpr;
@@ -740,14 +869,12 @@
                 ctx.fillRect(rx, ry, rw, 2.2 * dpr);
             }
 
-            // Lakeside boardwalk / path
             const gnd = ctx.createLinearGradient(0, groundY, 0, h);
             gnd.addColorStop(0, "#191326");
             gnd.addColorStop(1, "#0b0812");
             ctx.fillStyle = gnd;
             ctx.fillRect(0, groundY, w, h - groundY);
 
-            // Passing warm roadside lanterns
             const lSpace = 220 * dpr;
             const lOff = (dist * 0.82) % lSpace;
             for (let lx = -lSpace; lx < w + lSpace; lx += lSpace) {
@@ -776,7 +903,6 @@
             return;
         }
 
-        // ================= STAGE 2: RAINY INDIGO TWILIGHT =================
         if (stageIdx === 2) {
             const sky = ctx.createLinearGradient(0, 0, 0, groundY);
             sky.addColorStop(0, "#080f1f");
@@ -788,7 +914,6 @@
             drawRidge(ctx, w, groundY * 0.88, h * 0.065, 0.0038 / dpr, dist * 0.14, "#111e36", groundY + 8);
             drawPineTreeline(ctx, w, groundY + 2, dist * 0.3, "#0c1629", dpr * 0.95);
 
-            // Wet twilight road
             const road = ctx.createLinearGradient(0, groundY, 0, h);
             road.addColorStop(0, "#111b2e");
             road.addColorStop(0.3, "#0b1220");
@@ -796,7 +921,6 @@
             ctx.fillStyle = road;
             ctx.fillRect(0, groundY, w, h - groundY);
 
-            // Passing streetlamps + volumetric cones + wet ground reflections
             const lSpace = 240 * dpr;
             const lOff = (dist * 0.85) % lSpace;
             for (let lx = -lSpace; lx < w + lSpace; lx += lSpace) {
@@ -808,10 +932,8 @@
 
                 const bx = px + 14 * dpr;
                 const by = groundY - postH + 4 * dpr;
-
-                // Soft volumetric rain-lit cone
                 const cone = ctx.createLinearGradient(bx, by, bx, groundY + 12 * dpr);
-                cone.addColorStop(0, "rgba(182, 232, 255, 0.28)");
+                cone.addColorStop(0, "rgba(182, 232, 255, 0.32)");
                 cone.addColorStop(1, "rgba(182, 232, 255, 0)");
                 ctx.fillStyle = cone;
                 ctx.beginPath();
@@ -827,48 +949,32 @@
                 ctx.arc(bx, by, 3.6 * dpr, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Wet road reflection streak
-                const ref = ctx.createRadialGradient(bx, groundY + 14 * dpr, 2, bx, groundY + 14 * dpr, 38 * dpr);
-                ref.addColorStop(0, "rgba(160, 224, 255, 0.24)");
+                const ref = ctx.createRadialGradient(bx, groundY + 14 * dpr, 2, bx, groundY + 14 * dpr, 40 * dpr);
+                ref.addColorStop(0, "rgba(160, 224, 255, 0.28)");
                 ref.addColorStop(1, "transparent");
                 ctx.fillStyle = ref;
                 ctx.fillRect(bx - 40 * dpr, groundY, 80 * dpr, 34 * dpr);
             }
 
-            // 3 Depth Layers of Slanted Rain
-            rainLayers.forEach((layer) => {
-                ctx.strokeStyle = "#cdeeff";
-                layer.forEach((r) => {
-                    const ry = ((r.y + t * r.sp) % 1.12 - 0.06) * (groundY + 40 * dpr);
-                    const rx = ((r.x - t * r.sp * 0.22 + 10) % 1) * w;
-                    ctx.globalAlpha = r.a;
-                    ctx.lineWidth = r.w * dpr;
-                    ctx.beginPath();
-                    ctx.moveTo(rx, ry);
-                    ctx.lineTo(rx - r.len * 0.24 * dpr, ry + r.len * dpr);
-                    ctx.stroke();
-                });
-            });
-            ctx.globalAlpha = 1;
+            drawRainDrops(ctx, w, groundY, t, dpr);
 
-            // Micro-splashes hitting the wet path
-            ctx.strokeStyle = "rgba(195, 236, 255, 0.42)";
-            ctx.lineWidth = 1.2 * dpr;
+            ctx.strokeStyle = "rgba(195, 236, 255, 0.52)";
+            ctx.lineWidth = 1.3 * dpr;
             splashes.forEach((s) => {
-                const cycle = (t * 2.2 + s.phase) % 1;
+                const cycle = (t * 2.4 + s.phase) % 1;
                 const sx = ((s.x - dist * 0.0008) % 1 + 1) % 1 * w;
                 const sy = groundY + (3 + (s.phase * 11) % 16) * dpr;
-                const rad = cycle * 7 * dpr;
-                ctx.globalAlpha = (1 - cycle) * 0.55;
+                const rad = cycle * 8 * dpr;
+                ctx.globalAlpha = (1 - cycle) * 0.65;
                 ctx.beginPath();
-                ctx.ellipse(sx, sy, rad, rad * 0.32, 0, 0, Math.PI * 2);
+                ctx.ellipse(sx, sy, rad, rad * 0.34, 0, 0, Math.PI * 2);
                 ctx.stroke();
             });
             ctx.globalAlpha = 1;
             return;
         }
 
-        // ================= STAGE 3: STARRY AURORA MIDNIGHT =================
+        // Stage 3: Starry Aurora Midnight
         const sky = ctx.createLinearGradient(0, 0, 0, groundY);
         sky.addColorStop(0, "#040814");
         sky.addColorStop(0.52, "#0a1730");
@@ -876,86 +982,9 @@
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, w, h);
 
-        // Twinkling multi-tint starfield
-        stars.forEach((s) => {
-            const tw = 0.32 + 0.68 * Math.abs(Math.sin(t * 1.9 + s.phase));
-            ctx.fillStyle = s.tint;
-            ctx.globalAlpha = tw;
-            ctx.beginPath();
-            ctx.arc(s.x * w, s.y * h, s.r * dpr, 0, Math.PI * 2);
-            ctx.fill();
-        });
-        ctx.globalAlpha = 1;
+        drawStarsAndAurora(ctx, w, h, groundY, t, dpr, true);
+        drawTrueCrescent(ctx, w * 0.78, groundY * 0.28, Math.min(w, h) * 0.038, "#f4f8ff");
 
-        // Undulating Aurora Borealis Curtains
-        ctx.save();
-        for (let ribbon = 0; ribbon < 2; ribbon++) {
-            const baseY = groundY * (0.28 + ribbon * 0.14);
-            const ag = ctx.createLinearGradient(0, baseY - 65 * dpr, 0, baseY + 55 * dpr);
-            if (ribbon === 0) {
-                ag.addColorStop(0, "rgba(78, 242, 200, 0)");
-                ag.addColorStop(0.45, "rgba(78, 242, 200, 0.24)");
-                ag.addColorStop(0.75, "rgba(88, 178, 255, 0.14)");
-                ag.addColorStop(1, "rgba(168, 118, 255, 0)");
-            } else {
-                ag.addColorStop(0, "rgba(168, 118, 255, 0)");
-                ag.addColorStop(0.5, "rgba(130, 215, 255, 0.18)");
-                ag.addColorStop(1, "rgba(78, 242, 200, 0)");
-            }
-            ctx.fillStyle = ag;
-            ctx.beginPath();
-            ctx.moveTo(0, baseY + 60 * dpr);
-            const step = Math.max(14, Math.floor(w / 32));
-            for (let x = 0; x <= w + step; x += step) {
-                const wave = Math.sin(x * 0.006 / dpr + t * (0.45 + ribbon * 0.2) + ribbon * 2) * 28 * dpr
-                    + Math.cos(x * 0.011 / dpr - t * 0.35) * 14 * dpr;
-                ctx.lineTo(x, baseY + wave - 35 * dpr);
-            }
-            ctx.lineTo(w, baseY + 60 * dpr);
-            ctx.closePath();
-            ctx.fill();
-        }
-        ctx.restore();
-
-        // Crisp Crescent Moon with soft halo
-        const mx = w * 0.78;
-        const my = groundY * 0.28;
-        const mr = Math.min(w, h) * 0.036;
-        const mGlow = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.2);
-        mGlow.addColorStop(0, "rgba(235, 246, 255, 0.38)");
-        mGlow.addColorStop(1, "transparent");
-        ctx.fillStyle = mGlow;
-        ctx.beginPath();
-        ctx.arc(mx, my, mr * 3.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#f4f8ff";
-        ctx.beginPath();
-        ctx.arc(mx, my, mr, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#081226";
-        ctx.beginPath();
-        ctx.arc(mx + mr * 0.42, my - mr * 0.14, mr * 0.88, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Occasional shooting star
-        const shoot = t % 8.5;
-        if (shoot < 0.7) {
-            const f = shoot / 0.7;
-            const sx = w * (0.18 + f * 0.52);
-            const sy = groundY * (0.16 + f * 0.28);
-            const sg = ctx.createLinearGradient(sx, sy, sx - 64 * dpr, sy - 22 * dpr);
-            sg.addColorStop(0, "rgba(255,255,255,0.95)");
-            sg.addColorStop(1, "rgba(255,255,255,0)");
-            ctx.strokeStyle = sg;
-            ctx.lineWidth = 1.8 * dpr;
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.lineTo(sx - 64 * dpr, sy - 22 * dpr);
-            ctx.stroke();
-        }
-
-        // Alpine ridges + midnight ground + gentle glowing motes
         drawRidge(ctx, w, groundY * 0.86, h * 0.085, 0.0034 / dpr, dist * 0.12, "#0d1f36", groundY + 10);
         drawRidge(ctx, w, groundY * 0.94, h * 0.048, 0.0052 / dpr, dist * 0.26, "#081221", groundY + 10);
 
@@ -968,10 +997,10 @@
         fireflies.forEach((f) => {
             const fx = ((f.x - dist * 0.0004 + Math.sin(t * 0.7 + f.phase) * 0.015) % 1 + 1) % 1 * w;
             const fy = groundY - (10 + ((f.phase * 19) % 44)) * dpr + Math.sin(t * 1.4 + f.phase) * 6 * dpr;
-            const a = 0.2 + 0.65 * Math.abs(Math.sin(t * 1.8 + f.phase));
+            const a = 0.22 + 0.68 * Math.abs(Math.sin(t * 1.8 + f.phase));
             ctx.fillStyle = `rgba(114, 242, 200, ${a.toFixed(2)})`;
             ctx.beginPath();
-            ctx.arc(fx, fy, 1.8 * dpr, 0, Math.PI * 2);
+            ctx.arc(fx, fy, 1.9 * dpr, 0, Math.PI * 2);
             ctx.fill();
         });
     }
@@ -992,13 +1021,12 @@
         const silCol = "#090c14";
         const rimCol = stageIdx === 0 ? "rgba(255, 224, 158, 0.55)"
             : stageIdx === 1 ? "rgba(255, 186, 118, 0.52)"
-            : stageIdx === 2 ? "rgba(168, 224, 255, 0.42)"
-            : "rgba(114, 242, 200, 0.45)";
+            : stageIdx === 2 ? "rgba(168, 224, 255, 0.48)"
+            : "rgba(114, 242, 200, 0.48)";
 
         ctx.save();
         ctx.translate(bx, by);
 
-        // Soft ground contact shadow
         ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
         ctx.beginPath();
         ctx.ellipse(0, 2 * scale, 16 * scale, 3.6 * scale, 0, 0, Math.PI * 2);
@@ -1019,7 +1047,6 @@
             ctx.lineTo(0, 15 * scale);
             ctx.stroke();
 
-            // Lower leg slight knee bend on backswing
             ctx.translate(0, 15 * scale);
             const kneeBend = angle < 0 ? -angle * 0.55 : 0.08 * walkFactor;
             ctx.rotate(kneeBend);
@@ -1031,7 +1058,6 @@
             ctx.restore();
         }
 
-        // Back leg & back arm
         drawLeg(strideB, true);
         ctx.save();
         ctx.translate(0, shoulderY);
@@ -1055,7 +1081,7 @@
         ctx.fill();
         ctx.restore();
 
-        // Torso / Coat silhouette
+        // Torso
         ctx.save();
         ctx.translate(0, shoulderY);
         ctx.rotate(lean);
@@ -1067,7 +1093,6 @@
         ctx.lineTo(-8 * scale, 27 * scale);
         ctx.closePath();
         ctx.fill();
-        // Subtle atmospheric rim light on front edge
         ctx.strokeStyle = rimCol;
         ctx.lineWidth = 1.3 * scale;
         ctx.beginPath();
@@ -1076,26 +1101,32 @@
         ctx.stroke();
         ctx.restore();
 
-        // Front leg
         drawLeg(strideA, false);
 
-        // Physics-swaying scarf trailing behind
+        // Scarf: naturally drapes downward when idle, streams behind when walking
         const scarfCol = stageIdx === 0 ? "#e07a5f"
             : stageIdx === 1 ? "#f2b880"
             : stageIdx === 2 ? "#74c0fc"
             : "#72f2c8";
         ctx.save();
-        ctx.translate(-3 * scale, shoulderY + 2 * scale);
+        ctx.translate(-2 * scale, shoulderY + 2 * scale);
         ctx.strokeStyle = scarfCol;
         ctx.lineWidth = 4.2 * scale;
         ctx.lineCap = "round";
-        const wind = 1 + walkFactor * 0.9;
-        const w1 = Math.sin(t * 4.5) * 3.5 * scale * wind;
-        const w2 = Math.cos(t * 3.8 + 1.2) * 5.2 * scale * wind;
+
+        const idleSway = Math.sin(t * 2.2) * 2.5 * scale;
+        const walkWave1 = Math.sin(t * 5.0) * 4.5 * scale;
+        const walkWave2 = Math.cos(t * 4.2 + 1.1) * 6.0 * scale;
+
+        const cpX = (-6 * (1 - walkFactor) - 13 * walkFactor) * scale;
+        const cpY = (10 * (1 - walkFactor) + 3 * walkFactor) * scale + idleSway * (1 - walkFactor) + walkWave1 * walkFactor;
+        const endX = (-9 * (1 - walkFactor) - 27 * walkFactor) * scale + idleSway * (1 - walkFactor);
+        const endY = (19 * (1 - walkFactor) + 6 * walkFactor) * scale + walkWave2 * walkFactor;
+
         ctx.beginPath();
-        ctx.moveTo(6 * scale, 0);
-        ctx.lineTo(0, 1 * scale);
-        ctx.quadraticCurveTo(-11 * scale, 3 * scale + w1, -22 * scale - walkFactor * 6 * scale, 6 * scale + w2);
+        ctx.moveTo(5 * scale, 0);
+        ctx.lineTo(0, 1.5 * scale);
+        ctx.quadraticCurveTo(cpX, cpY, endX, endY);
         ctx.stroke();
         ctx.restore();
 
@@ -1106,7 +1137,6 @@
         ctx.beginPath();
         ctx.arc(0, 0, 7.6 * scale, 0, Math.PI * 2);
         ctx.fill();
-        // Rim highlight on face/forehead
         ctx.strokeStyle = rimCol;
         ctx.lineWidth = 1.3 * scale;
         ctx.beginPath();
@@ -1114,7 +1144,7 @@
         ctx.stroke();
         ctx.restore();
 
-        // Front arm (holds umbrella during Stage 2 Rainy Twilight)
+        // Front arm & comfortable sheltering umbrella in Rainy Twilight
         if (stageIdx === 2) {
             ctx.save();
             ctx.translate(2 * scale, shoulderY + 3 * scale);
@@ -1123,25 +1153,24 @@
             ctx.lineCap = "round";
             ctx.beginPath();
             ctx.moveTo(0, 0);
-            ctx.lineTo(10 * scale, 6 * scale);
-            ctx.lineTo(12 * scale, -3 * scale);
+            ctx.lineTo(9 * scale, 7 * scale);
+            ctx.lineTo(11 * scale, -2 * scale);
             ctx.stroke();
 
-            // Umbrella shaft & arched canopy
-            const ux = 12 * scale;
-            const uy = -34 * scale;
+            const ux = 10 * scale;
+            const uy = -28 * scale;
             ctx.strokeStyle = "#1b263b";
             ctx.lineWidth = 2.2 * scale;
             ctx.beginPath();
             ctx.moveTo(ux, 3 * scale);
-            ctx.lineTo(ux - 2 * scale, uy);
+            ctx.lineTo(ux - 4 * scale, uy);
             ctx.stroke();
 
-            ctx.fillStyle = "#10192b";
-            ctx.strokeStyle = "rgba(182, 232, 255, 0.55)";
-            ctx.lineWidth = 1.5 * scale;
+            ctx.fillStyle = "#101a2e";
+            ctx.strokeStyle = "rgba(182, 232, 255, 0.65)";
+            ctx.lineWidth = 1.6 * scale;
             ctx.beginPath();
-            ctx.arc(ux - 2 * scale, uy + 14 * scale, 26 * scale, Math.PI * 1.08, Math.PI * 1.92);
+            ctx.arc(ux - 4 * scale, uy + 14 * scale, 28 * scale, Math.PI * 1.05, Math.PI * 1.95);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
@@ -1163,35 +1192,439 @@
         ctx.restore();
     }
 
+    // ==========================================
+    // WORLD 2: PIXEL EXPRESS (MIDNIGHT STUDY TRAIN)
+    // ==========================================
+    function drawTrainWorld(ctx, w, h, groundY, stageIdx, t, dist) {
+        const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
+        const speedDist = dist * 2.4;
+
+        // 1. Sky & Environment per +2h Stage
+        if (stageIdx === 0) {
+            // Sunlit Coastal Viaduct
+            const seaY = groundY * 0.72;
+            const sky = ctx.createLinearGradient(0, 0, 0, seaY);
+            sky.addColorStop(0, "#1c6e8c");
+            sky.addColorStop(0.55, "#65b8d6");
+            sky.addColorStop(1, "#e8f7fa");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, seaY);
+
+            // Warm sun
+            ctx.fillStyle = "#fff8d6";
+            ctx.beginPath();
+            ctx.arc(w * 0.76, seaY * 0.34, Math.min(w, h) * 0.055, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawRidge(ctx, w, seaY, h * 0.06, 0.003 / dpr, speedDist * 0.08, "#3e7b8c", seaY + 4);
+
+            // Sparkling ocean
+            const sea = ctx.createLinearGradient(0, seaY, 0, h);
+            sea.addColorStop(0, "#248f9e");
+            sea.addColorStop(0.5, "#175e73");
+            sea.addColorStop(1, "#0d3545");
+            ctx.fillStyle = sea;
+            ctx.fillRect(0, seaY, w, h - seaY);
+
+            ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+            for (let i = 0; i < 18; i++) {
+                const sx = ((i * 89 - speedDist * 0.25) % w + w) % w;
+                const sy = seaY + 8 * dpr + (i % 6) * 14 * dpr;
+                ctx.fillRect(sx, sy, 20 * dpr, 2 * dpr);
+            }
+        } else if (stageIdx === 1) {
+            // Sakura Sunset Valley
+            const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+            sky.addColorStop(0, "#26163b");
+            sky.addColorStop(0.45, "#9c3d68");
+            sky.addColorStop(0.8, "#eb7c6c");
+            sky.addColorStop(1, "#ffd29d");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = "#ffe5b4";
+            ctx.beginPath();
+            ctx.arc(w * 0.28, groundY * 0.52, Math.min(w, h) * 0.07, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawRidge(ctx, w, groundY * 0.84, h * 0.08, 0.0032 / dpr, speedDist * 0.1, "#5c274d", h);
+            drawRidge(ctx, w, groundY * 0.94, h * 0.06, 0.0045 / dpr, speedDist * 0.22, "#2e1633", h);
+        } else if (stageIdx === 2) {
+            // Neon Rain Metropolis
+            const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+            sky.addColorStop(0, "#090c1a");
+            sky.addColorStop(0.6, "#161d38");
+            sky.addColorStop(1, "#262854");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, h);
+
+            // Distant neon skyline
+            const bSpace = 44 * dpr;
+            const bOff = (speedDist * 0.2) % bSpace;
+            const bStart = Math.floor((speedDist * 0.2) / bSpace) - 1;
+            const bCount = Math.ceil(w / bSpace) + 3;
+            for (let i = bStart; i < bStart + bCount; i++) {
+                const bx = i * bSpace - speedDist * 0.2;
+                const seed = Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1;
+                const bh = (55 + seed * 115) * dpr;
+                const bw = (28 + (seed * 14)) * dpr;
+                ctx.fillStyle = "#0e1326";
+                ctx.fillRect(bx, groundY - bh, bw, bh + 120 * dpr);
+                // Neon roof accent
+                ctx.fillStyle = i % 3 === 0 ? "#5ef2d6" : (i % 3 === 1 ? "#ff70a6" : "#ffd166");
+                ctx.fillRect(bx, groundY - bh, bw, 2.5 * dpr);
+                // Lit windows
+                ctx.fillStyle = "rgba(255, 224, 130, 0.45)";
+                for (let wy = groundY - bh + 10 * dpr; wy < groundY - 12 * dpr; wy += 12 * dpr) {
+                    if ((Math.floor(wy) + i) % 2 === 0) ctx.fillRect(bx + 5 * dpr, wy, 4 * dpr, 5 * dpr);
+                    if ((Math.floor(wy) + i) % 3 !== 0) ctx.fillRect(bx + bw - 9 * dpr, wy, 4 * dpr, 5 * dpr);
+                }
+            }
+        } else {
+            // Starlight Sky-Rail
+            const sky = ctx.createLinearGradient(0, 0, 0, h);
+            sky.addColorStop(0, "#050714");
+            sky.addColorStop(0.5, "#111a3d");
+            sky.addColorStop(1, "#1e2a54");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, w, h);
+
+            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, true);
+            drawTrueCrescent(ctx, w * 0.78, groundY * 0.26, Math.min(w, h) * 0.036, "#f4f8ff");
+
+            // Illuminated cloud sea below viaduct
+            const cSpace = 90 * dpr;
+            const cOff = (speedDist * 0.35) % cSpace;
+            ctx.fillStyle = "rgba(180, 210, 255, 0.14)";
+            for (let cx = -cSpace; cx < w + cSpace; cx += cSpace) {
+                ctx.beginPath();
+                ctx.arc(cx - cOff, groundY + 46 * dpr, 58 * dpr, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 2. Viaduct Bridge & Passing Arches
+        const deckH = 14 * dpr;
+        ctx.fillStyle = stageIdx === 0 ? "#243442" : "#121524";
+        ctx.fillRect(0, groundY, w, deckH);
+        ctx.fillStyle = stageIdx === 2 ? "#5ef2d6" : "rgba(255,255,255,0.22)";
+        ctx.fillRect(0, groundY, w, 2 * dpr);
+
+        const pillarSpace = 110 * dpr;
+        const pOff = (speedDist * 0.9) % pillarSpace;
+        ctx.fillStyle = stageIdx === 0 ? "#1b2833" : "#0b0d17";
+        for (let px = -pillarSpace; px < w + pillarSpace; px += pillarSpace) {
+            const x = px - pOff;
+            ctx.fillRect(x, groundY + deckH, 18 * dpr, h - groundY);
+            // Overhead catenary poles
+            ctx.fillRect(x + 6 * dpr, groundY - 58 * dpr, 3 * dpr, 58 * dpr);
+        }
+        // Overhead wire
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY - 52 * dpr);
+        ctx.lineTo(w, groundY - 52 * dpr);
+        ctx.stroke();
+
+        // 3. Sleek Retro 3-Car Study Train
+        const carW = Math.min(115 * dpr, w * 0.27);
+        const carH = 30 * dpr;
+        const gap = 5 * dpr;
+        const totalW = carW * 3 + gap * 2;
+        const startX = (w - totalW) * 0.5;
+        const bounce = Math.sin(t * 22) * 0.8 * dpr * walkFactor;
+        const ty = groundY - carH - 3 * dpr + bounce;
+
+        // Warm under-glow & headlight cone
+        const headX = startX + totalW;
+        const hl = ctx.createLinearGradient(headX, ty + carH * 0.6, headX + 110 * dpr, ty + carH);
+        hl.addColorStop(0, "rgba(255, 240, 175, 0.55)");
+        hl.addColorStop(1, "rgba(255, 240, 175, 0)");
+        ctx.fillStyle = hl;
+        ctx.beginPath();
+        ctx.moveTo(headX, ty + carH * 0.45);
+        ctx.lineTo(headX + 115 * dpr, ty + carH * 0.1);
+        ctx.lineTo(headX + 115 * dpr, groundY + 6 * dpr);
+        ctx.lineTo(headX, ty + carH * 0.85);
+        ctx.closePath();
+        ctx.fill();
+
+        for (let c = 0; c < 3; c++) {
+            const cx = startX + c * (carW + gap);
+            const isLead = c === 2;
+            ctx.fillStyle = stageIdx === 0 ? "#e8eef2" : "#1d2236";
+            ctx.strokeStyle = "#090c14";
+            ctx.lineWidth = 2 * dpr;
+            ctx.beginPath();
+            ctx.roundRect(cx, ty, carW, carH, isLead ? [4 * dpr, 12 * dpr, 3 * dpr, 3 * dpr] : 4 * dpr);
+            ctx.fill();
+            ctx.stroke();
+
+            // Accent stripe
+            ctx.fillStyle = stageIdx === 1 ? "#ff70a6" : (stageIdx === 2 ? "#5ef2d6" : "#e07a5f");
+            ctx.fillRect(cx + 2 * dpr, ty + carH - 8 * dpr, carW - 4 * dpr, 3.5 * dpr);
+
+            // Warm glowing passenger windows
+            const winCount = 4;
+            const winW = (carW - 22 * dpr) / winCount - 4 * dpr;
+            for (let wi = 0; wi < winCount; wi++) {
+                const wx = cx + 9 * dpr + wi * (winW + 4.5 * dpr);
+                ctx.fillStyle = "#ffe699";
+                ctx.fillRect(wx, ty + 6 * dpr, winW, 11 * dpr);
+            }
+
+            // Wheels / bogies
+            ctx.fillStyle = "#0a0d14";
+            ctx.fillRect(cx + 12 * dpr, ty + carH, 16 * dpr, 4 * dpr);
+            ctx.fillRect(cx + carW - 28 * dpr, ty + carH, 16 * dpr, 4 * dpr);
+        }
+
+        // Foreground weather particles (Sakura petals in Stage 1, Rain in Stage 2)
+        if (stageIdx === 1) {
+            ctx.fillStyle = "#ffb3c6";
+            petals.forEach((p) => {
+                const px = ((p.x - t * p.spX * (0.4 + walkFactor) + 10) % 1) * w;
+                const py = ((p.y + t * p.spY) % 1) * (groundY + 60 * dpr);
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(t * 2 + p.phase);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.size * dpr, p.size * 0.55 * dpr, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        } else if (stageIdx === 2) {
+            drawRainDrops(ctx, w, h, t, dpr);
+        }
+    }
+
+    // ==========================================
+    // WORLD 3: SKYLINE OBSERVATORY (ROOFTOP SANCTUARY)
+    // ==========================================
+    function drawObservatoryWorld(ctx, w, h, groundY, stageIdx, t) {
+        const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
+
+        // 1. Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+        if (stageIdx === 0) {
+            sky.addColorStop(0, "#24476e");
+            sky.addColorStop(0.55, "#6aa8d6");
+            sky.addColorStop(1, "#ffebd2");
+        } else if (stageIdx === 1) {
+            sky.addColorStop(0, "#1c1233");
+            sky.addColorStop(0.45, "#7d2e46");
+            sky.addColorStop(0.82, "#db6b55");
+            sky.addColorStop(1, "#ffc27a");
+        } else if (stageIdx === 2) {
+            sky.addColorStop(0, "#0a0e1f");
+            sky.addColorStop(0.6, "#18223d");
+            sky.addColorStop(1, "#2a395e");
+        } else {
+            sky.addColorStop(0, "#030612");
+            sky.addColorStop(0.5, "#0b1530");
+            sky.addColorStop(1, "#182a52");
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Occasional soft distant lightning in Stage 2
+        if (stageIdx === 2) {
+            const flash = Math.sin(t * 0.9) > 0.985 ? 0.22 : 0;
+            if (flash > 0) {
+                ctx.fillStyle = `rgba(210, 235, 255, ${flash})`;
+                ctx.fillRect(0, 0, w, groundY);
+            }
+        }
+
+        // Celestial bodies & atmosphere
+        if (stageIdx === 0) {
+            const sx = w * 0.26, sy = groundY * 0.38, sr = Math.min(w, h) * 0.06;
+            const g = ctx.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 3.5);
+            g.addColorStop(0, "rgba(255, 248, 215, 0.9)");
+            g.addColorStop(1, "transparent");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, w, groundY);
+            ctx.fillStyle = "#fff8dc";
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (stageIdx === 1) {
+            // Rising warm sky lanterns
+            lanterns.forEach((l) => {
+                const ly = ((l.y - t * l.sp * (0.35 + walkFactor * 0.9)) % 1 + 1) % 1 * (groundY - 12 * dpr);
+                const lx = l.x * w + Math.sin(t * 0.9 + l.phase) * 12 * dpr;
+                const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, l.size * 3.2 * dpr);
+                lg.addColorStop(0, "rgba(255, 224, 130, 0.7)");
+                lg.addColorStop(1, "transparent");
+                ctx.fillStyle = lg;
+                ctx.beginPath();
+                ctx.arc(lx, ly, l.size * 3.2 * dpr, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ffd166";
+                ctx.beginPath();
+                ctx.roundRect(lx - l.size * 0.55 * dpr, ly - l.size * 0.7 * dpr, l.size * 1.1 * dpr, l.size * 1.4 * dpr, 2 * dpr);
+                ctx.fill();
+            });
+        } else if (stageIdx === 3) {
+            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, false);
+            drawTrueCrescent(ctx, w * 0.24, groundY * 0.26, Math.min(w, h) * 0.038, "#f4f8ff");
+        }
+
+        // Distant hills
+        drawRidge(ctx, w, groundY * 0.9, h * 0.06, 0.0035 / dpr, 40, stageIdx === 0 ? "#476a85" : "#121629", groundY + 10);
+
+        // Rooftop terrace floor
+        const terr = ctx.createLinearGradient(0, groundY, 0, h);
+        terr.addColorStop(0, "#151929");
+        terr.addColorStop(1, "#070910");
+        ctx.fillStyle = terr;
+        ctx.fillRect(0, groundY, w, h - groundY);
+
+        // Cozy Sanctuary Tower Silhouette (Right-of-center)
+        const tx = w * 0.62;
+        const tw = Math.min(110 * dpr, w * 0.28);
+        const th = 96 * dpr;
+        ctx.fillStyle = "#0e1220";
+        ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 10 * dpr);
+
+        // Observatory Dome on top of tower
+        ctx.beginPath();
+        ctx.arc(tx, groundY - th, tw * 0.46, Math.PI, 0);
+        ctx.fill();
+
+        // Telescope silhouette in Stage 3 (Midnight)
+        if (stageIdx === 3) {
+            ctx.save();
+            ctx.translate(tx - 6 * dpr, groundY - th - tw * 0.36);
+            ctx.rotate(-0.62 + Math.sin(t * 0.25) * 0.06 * walkFactor);
+            ctx.fillStyle = "#1b243d";
+            ctx.fillRect(0, -4 * dpr, 38 * dpr, 8 * dpr);
+            // Subtle starlight beam
+            const beam = ctx.createLinearGradient(36 * dpr, 0, 150 * dpr, 0);
+            beam.addColorStop(0, "rgba(114, 242, 200, 0.22)");
+            beam.addColorStop(1, "transparent");
+            ctx.fillStyle = beam;
+            ctx.beginPath();
+            ctx.moveTo(36 * dpr, -3 * dpr);
+            ctx.lineTo(155 * dpr, -28 * dpr);
+            ctx.lineTo(155 * dpr, 28 * dpr);
+            ctx.lineTo(36 * dpr, 3 * dpr);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Warm glowing arched study window
+        const winW = 24 * dpr;
+        const winH = 34 * dpr;
+        const winY = groundY - th + 24 * dpr;
+        const wGlow = ctx.createRadialGradient(tx, winY + winH / 2, 4, tx, winY + winH / 2, 54 * dpr);
+        wGlow.addColorStop(0, "rgba(255, 214, 120, 0.45)");
+        wGlow.addColorStop(1, "transparent");
+        ctx.fillStyle = wGlow;
+        ctx.beginPath();
+        ctx.arc(tx, winY + winH / 2, 54 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffd97d";
+        ctx.beginPath();
+        ctx.roundRect(tx - winW / 2, winY, winW, winH, [winW / 2, winW / 2, 2 * dpr, 2 * dpr]);
+        ctx.fill();
+        ctx.strokeStyle = "#0e1220";
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(tx, winY);
+        ctx.lineTo(tx, winY + winH);
+        ctx.moveTo(tx - winW / 2, winY + winH * 0.55);
+        ctx.lineTo(tx + winW / 2, winY + winH * 0.55);
+        ctx.stroke();
+
+        // Wooden Windmill on left side of terrace (turns while focusing!)
+        const wx = w * 0.26;
+        const wh = 82 * dpr;
+        ctx.fillStyle = "#111626";
+        ctx.beginPath();
+        ctx.moveTo(wx - 12 * dpr, groundY);
+        ctx.lineTo(wx - 4 * dpr, groundY - wh);
+        ctx.lineTo(wx + 4 * dpr, groundY - wh);
+        ctx.lineTo(wx + 12 * dpr, groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(wx, groundY - wh + 6 * dpr);
+        ctx.rotate(worldDist * 0.025 + 0.4);
+        ctx.strokeStyle = "#1c2338";
+        ctx.lineWidth = 2.6 * dpr;
+        for (let b = 0; b < 4; b++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -34 * dpr);
+            ctx.stroke();
+            ctx.fillStyle = "rgba(255, 240, 210, 0.25)";
+            ctx.fillRect(2 * dpr, -32 * dpr, 9 * dpr, 22 * dpr);
+        }
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.5 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (stageIdx === 2) {
+            drawRainDrops(ctx, w, h, t, dpr);
+        }
+    }
+
+    // ==========================================
+    // SEAMLESS CUSTOM CLIPS (NO BLACK FLASH)
+    // ==========================================
     function syncCustomClip(stageIdx) {
         if (engine.visualMode !== "custom") {
+            customVideoReady = false;
             customVideoEl.classList.add("hidden");
             if (!customVideoEl.paused) customVideoEl.pause();
             lastCustomStageLoaded = -1;
             return;
         }
-        if (lastCustomStageLoaded === stageIdx && !customVideoFailed) {
-            customVideoEl.classList.remove("hidden");
-            if (customVideoEl.paused) customVideoEl.play().catch(() => {});
+        if (lastCustomStageLoaded === stageIdx) {
+            if (customVideoReady) {
+                customVideoEl.classList.remove("hidden");
+                if (customVideoEl.paused) customVideoEl.play().catch(() => {});
+            }
             return;
         }
         lastCustomStageLoaded = stageIdx;
-        customVideoFailed = false;
+        customVideoReady = false;
+        customVideoEl.classList.add("hidden");
         customVideoEl.src = `scenes/stage-${stageIdx + 1}.mp4`;
         customVideoEl.load();
         customVideoEl.play().then(() => {
-            customVideoFailed = false;
+            customVideoReady = true;
             customVideoEl.classList.remove("hidden");
         }).catch(() => {
-            customVideoFailed = true;
+            customVideoReady = false;
             customVideoEl.classList.add("hidden");
         });
     }
 
     customVideoEl.addEventListener("error", () => {
-        customVideoFailed = true;
+        customVideoReady = false;
         customVideoEl.classList.add("hidden");
     });
+
+    function drawActiveWorld(ctx, w, h, groundY, stageIdx, t, dist) {
+        if (engine.visualMode === "train") {
+            drawTrainWorld(ctx, w, h, groundY, stageIdx, t, dist);
+        } else if (engine.visualMode === "observatory") {
+            drawObservatoryWorld(ctx, w, h, groundY, stageIdx, t);
+        } else {
+            drawBoyScenery(ctx, w, h, groundY, stageIdx, t, dist);
+            drawWalkingBoy(ctx, w, groundY, stageIdx, t);
+        }
+    }
 
     function renderStageCanvas(ts) {
         if (!engine.overlayOpen || document.hidden) {
@@ -1209,6 +1642,9 @@
         walkFactor += (targetWalk - walkFactor) * Math.min(1, dt * 3.5);
         worldDist += dt * 52 * walkFactor;
         walkPhase += dt * 5.2 * walkFactor;
+
+        const targetLift = openDrawer ? 1 : 0;
+        drawerLift += (targetLift - drawerLift) * Math.min(1, dt * 7);
 
         const targetStage = getCurrentStageIndex();
         if (targetStage !== renderedStageIdx) {
@@ -1231,21 +1667,22 @@
 
         syncCustomClip(renderedStageIdx);
 
-        if (engine.visualMode === "custom" && !customVideoFailed) {
+        if (engine.visualMode === "custom" && customVideoReady) {
             stageCtx.clearRect(0, 0, w, h);
         } else {
-            // Keep boy clearly above the bottom HUD on portrait phones & desktop
-            const groundY = h > w ? h * 0.53 : h * 0.62;
+            // Lift horizon smoothly when Audio/World drawer opens so character is never buried
+            const baseGround = h > w ? h * 0.50 : h * 0.60;
+            const groundY = baseGround - drawerLift * (h * 0.11);
+
             if (stageFade < 1 && prevStageIdx !== renderedStageIdx) {
-                drawSceneryLayer(stageCtx, w, h, groundY, prevStageIdx, animTime, worldDist);
+                drawActiveWorld(stageCtx, w, h, groundY, prevStageIdx, animTime, worldDist);
                 stageCtx.save();
                 stageCtx.globalAlpha = stageFade;
-                drawSceneryLayer(stageCtx, w, h, groundY, renderedStageIdx, animTime, worldDist);
+                drawActiveWorld(stageCtx, w, h, groundY, renderedStageIdx, animTime, worldDist);
                 stageCtx.restore();
             } else {
-                drawSceneryLayer(stageCtx, w, h, groundY, renderedStageIdx, animTime, worldDist);
+                drawActiveWorld(stageCtx, w, h, groundY, renderedStageIdx, animTime, worldDist);
             }
-            drawWalkingBoy(stageCtx, w, groundY, renderedStageIdx, animTime);
         }
 
         animRaf = requestAnimationFrame(renderStageCanvas);
@@ -1263,7 +1700,7 @@
     });
 
     // ==========================================
-    // GOAL ACHIEVEMENT CELEBRATION
+    // GOAL ACHIEVEMENT CELEBRATION (AUTO-PAUSE & CLEAN SAVE)
     // ==========================================
     let celebRaf = null;
     let confettiPieces = [];
@@ -1271,11 +1708,27 @@
     function triggerGoalCelebration(goalMins, totalSec) {
         localStorage.setItem("ff_goal_celebrated_date", todayKey());
 
+        // Freeze active timer cleanly while celebrating
+        celebPausedClock = null;
+        if (engine.flowRunning) {
+            celebPausedClock = "flow";
+            pauseFlow();
+        } else if (engine.pomoRunning) {
+            celebPausedClock = "pomo";
+            pausePomo();
+        }
+
         const titleEl = document.getElementById("ff-celeb-title");
         const totalEl = document.getElementById("ff-celeb-total");
         const streakEl = document.getElementById("ff-celeb-streak");
+        const doneBtn = document.getElementById("ff-celeb-done");
         if (titleEl) titleEl.textContent = `${formatDurationLabel(goalMins).toUpperCase()} GOAL ACHIEVED!`;
         if (totalEl) totalEl.textContent = formatHMS(totalSec);
+        if (doneBtn) {
+            doneBtn.textContent = (engine.mode === "flow" && getFlowElapsedSec() >= 60)
+                ? "Save & Finish"
+                : "Done for Today";
+        }
         if (streakEl && typeof computeOverviewStats === "function" && typeof historyLog !== "undefined") {
             const st = computeOverviewStats(historyLog);
             streakEl.textContent = `${Math.max(1, st.streak)}d`;
@@ -1343,12 +1796,19 @@
 
     document.getElementById("ff-celeb-keep")?.addEventListener("click", () => {
         celebOverlay.classList.add("hidden");
+        if (celebPausedClock === "flow") startFlow();
+        else if (celebPausedClock === "pomo") startPomo();
+        celebPausedClock = null;
     });
-    document.getElementById("ff-celeb-done")?.addEventListener("click", () => {
+
+    document.getElementById("ff-celeb-done")?.addEventListener("click", async () => {
         celebOverlay.classList.add("hidden");
-        if (engine.flowRunning) pauseFlow();
-        if (engine.pomoRunning) pausePomo();
-        closeStageOverlay(true);
+        celebPausedClock = null;
+        if (engine.mode === "flow" && getFlowElapsedSec() >= 60) {
+            await finishAndSaveFlow();
+        } else {
+            closeStageOverlay(true);
+        }
     });
 
     // ==========================================
@@ -1384,7 +1844,7 @@
     function startPomo() {
         engine.mode = "pomodoro";
         if (engine.pomoRunning) return;
-        previewStageOverride = null; // Lock preview on start
+        previewStageOverride = null;
         if (!engine.pomoLocked && engine.pomoRemaining <= 0) {
             engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
         }
@@ -1440,7 +1900,7 @@
         saveEngine();
         syncAllUI();
 
-        if (cfg.autoStart) {
+        if (cfg.autoStart && celebOverlay.classList.contains("hidden")) {
             setTimeout(() => startPomo(), 900);
         }
     }
@@ -1448,7 +1908,7 @@
     function startFlow() {
         engine.mode = "flow";
         if (engine.flowRunning) return;
-        previewStageOverride = null; // Lock preview on start
+        previewStageOverride = null;
         engine.flowRunning = true;
         engine.flowStartedAt = Date.now();
         saveEngine();
@@ -1550,7 +2010,8 @@
         const info = getActiveSessionInfo();
         const locked = isAnySessionLocked();
         const stIdx = getCurrentStageIndex();
-        const stageTitle = STAGES[stIdx].title + (!locked && previewStageOverride !== null ? " • Preview" : "");
+        const worldObj = WORLDS[engine.visualMode] || WORLDS.boy;
+        const stageTitle = worldObj.stages[stIdx].title + (!locked && previewStageOverride !== null ? " • Preview" : "");
 
         // 1. Home Launchpad
         const masterClockEl = document.getElementById("master-day-clock");
@@ -1580,6 +2041,15 @@
             btn.setAttribute("aria-selected", String(active));
             btn.disabled = locked;
         });
+
+        // Strict lock on Home Session Labels while active/paused
+        const labelPickerEl = document.getElementById("label-picker");
+        if (labelPickerEl) {
+            labelPickerEl.classList.toggle("labels-locked", locked);
+            labelPickerEl.querySelectorAll(".label-pill, #btn-manage-labels").forEach((b) => {
+                b.disabled = locked;
+            });
+        }
 
         const launchStartBtn = document.getElementById("btn-launch-start");
         if (launchStartBtn) {
@@ -1617,7 +2087,6 @@
             stageNextMsEl.textContent = masterSec >= TWO_HOURS * 3 ? "MAX 6H+" : `NEXT ${nextHr}H`;
         }
 
-        // Strict preview lock: hide arrows once active
         prevArrowEl?.classList.toggle("hidden", locked);
         nextArrowEl?.classList.toggle("hidden", locked);
         if (badgeEl) badgeEl.textContent = stageTitle;
@@ -1636,7 +2105,6 @@
         if (stageStatusEl) stageStatusEl.textContent = info.statusText;
         if (stageToggleEl) stageToggleEl.textContent = info.primaryBtnText;
 
-        // Zero-jump fixed action bar
         if (actionsEl) {
             actionsEl.classList.toggle("is-flow", engine.mode === "flow");
             actionsEl.classList.toggle("is-pomo", engine.mode !== "flow");
@@ -1645,7 +2113,6 @@
             stageFinishEl.disabled = engine.mode !== "flow" || getFlowElapsedSec() < 60;
         }
 
-        // Strict Mode & Break Locking (stays locked even when paused!)
         if (modeRowEl) modeRowEl.classList.toggle("is-locked", locked);
         document.querySelectorAll(".ff-stage-mode-btn").forEach((b) => {
             b.classList.toggle("active", b.getAttribute("data-stage-mode") === engine.mode);
@@ -1661,14 +2128,11 @@
             });
         }
 
-        // Drawers
         document.getElementById("ff-drawer-ambience")?.classList.toggle("hidden", openDrawer !== "ambience");
         document.getElementById("ff-drawer-scene")?.classList.toggle("hidden", openDrawer !== "scene");
         document.getElementById("ff-custom-hint")?.classList.toggle("hidden", engine.visualMode !== "custom");
 
-        if (dockSceneBtn) {
-            dockSceneBtn.textContent = engine.visualMode === "custom" ? "World: Custom Clips" : "World: Lone Boy";
-        }
+        if (dockSceneBtn) dockSceneBtn.textContent = `World: ${worldObj.name}`;
         if (dockAmbBtn) {
             const label = engine.ambienceMuted ? "Muted" : (AMBIENCE_LABELS[engine.ambienceMode] || "Auto-Sync");
             dockAmbBtn.textContent = `Audio: ${label}`;
@@ -1684,7 +2148,7 @@
         const volSlider = document.getElementById("ff-stage-amb-vol");
         if (volSlider) volSlider.value = String(Math.round(engine.ambienceVolume * 100));
 
-        // 3. Smart Floating Pill (Hidden on index.html so it never blocks Launchpad buttons)
+        // 3. Smart Floating Pill (Non-home pages only)
         const showPill = !engine.overlayOpen && info.started && !isHomePage;
         const wasHidden = floatingPill.classList.contains("hidden");
         floatingPill.classList.toggle("hidden", !showPill);
@@ -1743,7 +2207,6 @@
     document.getElementById("btn-launch-stage")?.addEventListener("click", openStageOverlay);
     document.getElementById("btn-open-stage-util")?.addEventListener("click", openStageOverlay);
 
-    // Stage Controls
     document.getElementById("ff-stage-back")?.addEventListener("click", () => closeStageOverlay(true));
     document.getElementById("ff-stage-toggle")?.addEventListener("click", toggleCurrentMode);
     document.getElementById("ff-stage-finish")?.addEventListener("click", finishAndSaveFlow);
@@ -1766,7 +2229,6 @@
         else if (stageOverlay.requestFullscreen) stageOverlay.requestFullscreen().catch(() => {});
     });
 
-    // Stage Mode & Pomodoro Shifts (strictly locked when active or paused)
     document.querySelectorAll(".ff-stage-mode-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (isAnySessionLocked()) return;
@@ -1788,7 +2250,6 @@
         });
     });
 
-    // Milestone preview arrows (strictly idle-only)
     document.getElementById("ff-stage-prev")?.addEventListener("click", () => {
         if (isAnySessionLocked()) return;
         previewStageOverride = getCurrentStageIndex() - 1;
@@ -1808,7 +2269,6 @@
         syncAllUI();
     });
 
-    // Drawers
     document.getElementById("ff-dock-ambience")?.addEventListener("click", () => {
         openDrawer = openDrawer === "ambience" ? null : "ambience";
         syncAllUI();
@@ -1838,14 +2298,14 @@
     document.querySelectorAll("#ff-stage-scene-pills .ff-drawer-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
             const sc = btn.getAttribute("data-sc");
-            if (sc !== "boy" && sc !== "custom") return;
+            if (!WORLDS[sc]) return;
             engine.visualMode = sc;
             saveEngine();
+            syncStageAudio(true);
             syncAllUI();
         });
     });
 
-    // Floating Pill Buttons
     pillToggleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         toggleCurrentMode();
@@ -1883,8 +2343,10 @@
         openStage: openStageOverlay,
         closeStage: closeStageOverlay,
         syncAllUI,
+        isLocked: isAnySessionLocked,
         getActiveLabel: () => engine.label,
         setActiveLabel: (lbl) => {
+            if (isAnySessionLocked()) return;
             engine.label = lbl || "Study";
             saveEngine();
             syncAllUI();
