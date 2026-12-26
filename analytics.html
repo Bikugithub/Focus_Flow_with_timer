@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Analytics</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="theme-color" content="#3d8b72">
     <script>
         (function () {
             try {
@@ -33,6 +36,7 @@
                 <a href="index.html" class="nav-link">Timer</a>
                 <a href="history.html" class="nav-link">History</a>
                 <a href="analytics.html" class="nav-link active">Analytics</a>
+                <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
             </nav>
             <div class="nav-actions">
@@ -81,7 +85,7 @@
                 </div>
             </section>
 
-            <!-- Date-Wise Analysis: 3-Column Layout (Left: Inline Calendar, Middle: Day Summary + Timeline, Right: Static Glow Bar) -->
+            <!-- Date-Wise Analysis -->
             <section class="card dwa-card" id="date-wise-section">
                 <div class="dwa-header">
                     <h2 class="card-title" style="margin-bottom: 0;">DATE-WISE ANALYSIS</h2>
@@ -89,7 +93,6 @@
                 </div>
 
                 <div class="dwa-stage">
-                    <!-- Column 1 (Left): Inline Always-Visible Calendar -->
                     <div class="dwa-col-cal">
                         <div class="dwa-cal-title-row">
                             <svg class="dwa-cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -117,9 +120,7 @@
                         </div>
                     </div>
 
-                    <!-- Column 2 (Middle): Compact Day Summary + Scrollable Chronological Timeline -->
                     <div class="dwa-col-middle">
-                        <!-- Top Day Summary Scorecard -->
                         <div class="dwa-summary-card">
                             <div class="dwa-summary-top">
                                 <div>
@@ -150,7 +151,6 @@
                             </div>
                         </div>
 
-                        <!-- Bottom Scrollable Chronological Mini Timeline -->
                         <div class="dwa-timeline-card">
                             <div class="dwa-timeline-head">
                                 <span class="dwa-timeline-title">SESSION TIMELINE</span>
@@ -162,7 +162,6 @@
                         </div>
                     </div>
 
-                    <!-- Column 3 (Right): Tall Rectangular Ghibli Bar with Static Per-Color Glare -->
                     <div class="dwa-col-bar">
                         <div class="ghibli-bar-stack" id="dwa-stacked-bar">
                             <div class="ghibli-empty">No sessions logged on this day.</div>
