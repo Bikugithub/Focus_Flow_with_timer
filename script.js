@@ -45,27 +45,27 @@ const QUOTES = [
 const GUIDE_STEPS = [
     {
         icon: "01",
-        title: "Launchpad & Focus Stage",
-        body: "Pick your label and optional note on the home screen, then launch directly into the full-screen focus stage. Switch between Pomodoro (with Focus & Break shifts) and unbounded Focus Flow right inside the stage.",
-        tip: "Tip: Tap Back anytime to minimize an active session into a draggable floating timer pill."
+        title: "Launchpad & Strict Focus Stage",
+        body: "Pick your label and optional note on the home screen, then launch into the full-screen stage. Choose Pomodoro (with Focus & Break shifts) or Focus Flow before starting—once started, your session stays cleanly locked until completion or reset.",
+        tip: "Tip: Tap Back anytime to minimize an active session into a draggable floating timer pill on other pages."
     },
     {
         icon: "02",
-        title: "2-Hour Milestone Scenes",
-        body: "Choose from 4 atmospheric 60fps scenes—Starfield, Rain Glass, Horizon, or Embers—or drop your own looping clips into scenes/stage-1.mp4 to stage-4.mp4. Scenes evolve every 2 hours of daily focus.",
-        tip: "Tip: Use the ◀ and ▶ arrows on the stage to preview any milestone anytime."
+        title: "Walking Lone Boy & +2h Worlds",
+        body: "As your daily focus climbs every 2 hours, the world transforms from Golden Meadow Dawn to Crimson Lakeside, Rainy Indigo Twilight (with umbrella), and Starry Aurora Midnight—or load your own loops in scenes/stage-1.mp4 to stage-4.mp4.",
+        tip: "Tip: Preview all 4 milestones with ◀ and ▶ while idle before starting your session."
     },
     {
         icon: "03",
-        title: "Daily Goal Celebration",
-        body: "Set a 4h, 6h, 8h, or custom daily focus target on the home screen or in Settings. Crossing your target triggers a full-screen confetti celebration and retro fanfare.",
+        title: "Auto-Synced Soundscapes",
+        body: "Audio automatically crossfades to match each 2-hour scenery and gently softens whenever you pause. Use the top speaker icon for instant mute, or pick a manual soundscape in the Audio drawer.",
         tip: "Tip: Both Pomodoro and Focus Flow feed the same Daily Master Clock."
     },
     {
         icon: "04",
-        title: "Retro Focus Reports",
-        body: "Generate Weekly, Monthly, or Yearly animated 9-scene recaps with selectable calming retro audio, live preview, synchronized .webm video export, and thermal receipts.",
-        tip: "Tip: Open Reports from the top bar or home screen cards anytime."
+        title: "Daily Goal Celebration & Reports",
+        body: "Set a 4h, 6h, 8h, or custom target to unlock a full-screen confetti celebration and fanfare when reached. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
+        tip: "Tip: Adjust your daily target anytime from the home screen or Settings."
     },
     {
         icon: "05",
@@ -171,20 +171,25 @@ window.FocusFlowSetDailyGoal = function (mins) {
 };
 
 // ==========================================
-// WEB AUDIO: CHIMES, GOAL FANFARE & AMBIENCE
+// WEB AUDIO: CHIMES, GOAL FANFARE & 4-STAGE CROSSFADING SOUNDSCAPES
 // ==========================================
 let sharedAudioCtx = null;
-function getAudioCtx() {
+function getAudioCtx(allowCreate) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
-    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume().catch(() => {});
+    if (!sharedAudioCtx) {
+        if (allowCreate === false) return null;
+        sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === "suspended" && allowCreate !== false) {
+        sharedAudioCtx.resume().catch(() => {});
+    }
     return sharedAudioCtx;
 }
 
 function playChime(typeOverride) {
     if (!typeOverride && !settings.sound) return;
-    const ctx = getAudioCtx();
+    const ctx = getAudioCtx(true);
     if (!ctx) return;
 
     const soundType = typeOverride || settings.soundType || "chime";
@@ -226,7 +231,7 @@ function playChime(typeOverride) {
 
 function playGoalFanfare() {
     if (!settings.sound) return;
-    const ctx = getAudioCtx();
+    const ctx = getAudioCtx(true);
     if (!ctx) return;
 
     const now = ctx.currentTime;
@@ -255,87 +260,202 @@ function playGoalFanfare() {
 }
 window.playGoalFanfare = playGoalFanfare;
 
-let ambientNode = null;
-let ambientGain = null;
-let activeAmbientType = "off";
-let ambientVol = 0.45;
+// Auto-Synced Crossfading Soundscape Engine (dawn | lakeside | rain | midnight)
+(function initFocusFlowAudio() {
+    let activeChannel = null;
 
-function stopAmbientSound() {
-    if (ambientNode) {
-        try { ambientNode.stop(); } catch (e) {}
-        try { ambientNode.disconnect(); } catch (e) {}
-        ambientNode = null;
-    }
-    if (ambientGain) {
-        try { ambientGain.disconnect(); } catch (e) {}
-        ambientGain = null;
-    }
-}
-
-function startAmbientSound(type) {
-    stopAmbientSound();
-    activeAmbientType = type || "off";
-    if (activeAmbientType === "off") return;
-
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-
-    const bufferSize = ctx.sampleRate * 3;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let lastOut = 0;
-    for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        if (activeAmbientType === "fire" || activeAmbientType === "river") {
-            lastOut = (lastOut + 0.035 * white) / 1.035;
-            data[i] = lastOut * 3.2;
-        } else {
-            lastOut = (lastOut + 0.08 * white) / 1.08;
-            data[i] = lastOut * 1.8;
+    function createNoiseBuffer(ctx, color) {
+        const len = ctx.sampleRate * 4;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, last = 0;
+        for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            if (color === "brown") {
+                last = (last + 0.025 * white) / 1.025;
+                data[i] = last * 3.4;
+            } else {
+                // Soft pink noise
+                b0 = 0.997 * b0 + white * 0.029;
+                b1 = 0.985 * b1 + white * 0.032;
+                b2 = 0.950 * b2 + white * 0.048;
+                data[i] = (b0 + b1 + b2 + white * 0.015) * 1.4;
+            }
         }
+        return buf;
     }
 
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
+    function teardownChannel(ch, fadeSec) {
+        if (!ch) return;
+        ch.timers.forEach((id) => clearInterval(id));
+        ch.timers = [];
+        try {
+            const now = ch.ctx.currentTime;
+            ch.masterGain.gain.cancelScheduledValues(now);
+            ch.masterGain.gain.setValueAtTime(Math.max(0.0001, ch.masterGain.gain.value), now);
+            ch.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
+        } catch (e) {}
 
-    const filter = ctx.createBiquadFilter();
-    if (activeAmbientType === "rain") {
-        filter.type = "bandpass";
-        filter.frequency.value = 1100;
-        filter.Q.value = 0.7;
-    } else if (activeAmbientType === "fire") {
-        filter.type = "lowpass";
-        filter.frequency.value = 340;
-    } else if (activeAmbientType === "river") {
-        filter.type = "lowpass";
-        filter.frequency.value = 620;
-    } else {
-        filter.type = "bandpass";
-        filter.frequency.value = 460;
-        filter.Q.value = 1.4;
+        setTimeout(() => {
+            ch.sources.forEach((s) => {
+                try { s.stop(); } catch (e) {}
+                try { s.disconnect(); } catch (e) {}
+            });
+            try { ch.masterGain.disconnect(); } catch (e) {}
+        }, Math.round((fadeSec + 0.15) * 1000));
     }
 
-    const gain = ctx.createGain();
-    gain.gain.value = Math.max(0.001, ambientVol * 0.28);
+    function buildChannel(ctx, trackId, targetGain) {
+        const masterGain = ctx.createGain();
+        const now = ctx.currentTime;
+        masterGain.gain.setValueAtTime(0.0001, now);
+        masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, targetGain), now + 1.2);
+        masterGain.connect(ctx.destination);
 
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    src.start();
+        const sources = [];
+        const timers = [];
 
-    ambientNode = src;
-    ambientGain = gain;
-}
+        function addNoiseLayer(color, filterType, freq, qVal, gainVal, lfoRate, lfoDepth) {
+            const src = ctx.createBufferSource();
+            src.buffer = createNoiseBuffer(ctx, color);
+            src.loop = true;
 
-function setAmbientVolume(v) {
-    ambientVol = Math.max(0, Math.min(1, Number(v) || 0));
-    if (ambientGain) ambientGain.gain.value = Math.max(0.001, ambientVol * 0.28);
-}
+            const flt = ctx.createBiquadFilter();
+            flt.type = filterType;
+            flt.frequency.value = freq;
+            if (qVal) flt.Q.value = qVal;
 
-window.startAmbientSound = startAmbientSound;
-window.setAmbientVolume = setAmbientVolume;
-window.getAmbientState = () => ({ type: activeAmbientType, volume: ambientVol });
+            const g = ctx.createGain();
+            g.gain.value = gainVal;
+
+            if (lfoRate && lfoDepth) {
+                const lfo = ctx.createOscillator();
+                const lfoG = ctx.createGain();
+                lfo.frequency.value = lfoRate;
+                lfoG.gain.value = lfoDepth;
+                lfo.connect(lfoG);
+                lfoG.connect(flt.frequency);
+                lfo.start();
+                sources.push(lfo);
+            }
+
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(masterGain);
+            src.start();
+            sources.push(src);
+        }
+
+        function addSoftNote(freq, dur, wave, peak) {
+            if (ctx.state !== "running") return;
+            const t0 = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const flt = ctx.createBiquadFilter();
+            const g = ctx.createGain();
+            osc.type = wave || "sine";
+            osc.frequency.setValueAtTime(freq, t0);
+            flt.type = "lowpass";
+            flt.frequency.value = 1800;
+
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(peak || 0.08, t0 + 0.14);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+            osc.connect(flt);
+            flt.connect(g);
+            g.connect(masterGain);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.08);
+        }
+
+        // 1. GOLDEN MEADOW DAWN: Soft breeze + sparse airy chimes
+        if (trackId === "dawn") {
+            addNoiseLayer("pink", "bandpass", 420, 1.1, 0.36, 0.12, 140);
+            const scale = [523.25, 587.33, 659.25, 783.99, 880.0];
+            let step = 0;
+            timers.push(setInterval(() => {
+                const f = scale[(step * 2 + (step % 3)) % scale.length];
+                addSoftNote(f, 2.8, "sine", 0.065);
+                step++;
+            }, 4200));
+        }
+        // 2. CRIMSON LAKESIDE: Gentle lapping water + warm low-fi pad
+        else if (trackId === "lakeside") {
+            addNoiseLayer("brown", "lowpass", 480, 0.8, 0.45, 0.18, 170);
+            const chords = [
+                [261.63, 329.63, 392.0],
+                [220.0,  261.63, 329.63],
+                [174.61, 220.0,  261.63],
+                [196.0,  246.94, 293.66]
+            ];
+            let cIdx = 0;
+            const playPad = () => {
+                chords[cIdx % chords.length].forEach((f) => addSoftNote(f, 4.6, "triangle", 0.045));
+                cIdx++;
+            };
+            playPad();
+            timers.push(setInterval(playPad, 4400));
+        }
+        // 3. RAINY INDIGO TWILIGHT: 2-layer steady rain + crisp drizzle drops
+        else if (trackId === "rain") {
+            addNoiseLayer("pink", "bandpass", 1050, 0.65, 0.44, 0.09, 120);
+            addNoiseLayer("brown", "lowpass", 360, 0.7, 0.34, 0.14, 70);
+            timers.push(setInterval(() => {
+                const f = 1400 + Math.random() * 900;
+                addSoftNote(f, 0.14, "sine", 0.025);
+            }, 680));
+        }
+        // 4. STARRY AURORA MIDNIGHT: Deep night air + serene harmonic drone
+        else {
+            addNoiseLayer("brown", "lowpass", 260, 0.9, 0.36, 0.08, 60);
+            [130.81, 196.0, 261.63].forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const flt = ctx.createBiquadFilter();
+                const g = ctx.createGain();
+                osc.type = idx === 0 ? "sine" : "triangle";
+                osc.frequency.value = freq;
+                flt.type = "lowpass";
+                flt.frequency.value = 520;
+                g.gain.value = idx === 0 ? 0.085 : 0.032;
+                osc.connect(flt);
+                flt.connect(g);
+                g.connect(masterGain);
+                osc.start();
+                sources.push(osc);
+            });
+        }
+
+        return { ctx, trackId, masterGain, sources, timers };
+    }
+
+    window.FocusFlowAudio = {
+        setTrack(trackId, effectiveVol, allowUnlock) {
+            const ctx = getAudioCtx(allowUnlock);
+            if (!ctx) return;
+            const scaledGain = Math.max(0.0001, Math.min(0.65, Number(effectiveVol || 0) * 0.52));
+
+            if (activeChannel && activeChannel.trackId === trackId) {
+                try {
+                    activeChannel.masterGain.gain.setTargetAtTime(scaledGain, ctx.currentTime, 0.22);
+                } catch (e) {}
+                return;
+            }
+
+            if (activeChannel) teardownChannel(activeChannel, 1.2);
+            activeChannel = buildChannel(ctx, trackId, scaledGain);
+        },
+        stop() {
+            if (!activeChannel) return;
+            const old = activeChannel;
+            activeChannel = null;
+            teardownChannel(old, 0.35);
+        }
+    };
+
+    window.addEventListener("beforeunload", () => {
+        if (window.FocusFlowAudio) window.FocusFlowAudio.stop();
+    });
+})();
 
 // ==========================================
 // SUPABASE CLOUD SYNC HELPERS (TIMESTAMP-SAFE)
@@ -370,7 +490,6 @@ async function syncPreferencesFromCloud() {
         const localThemeTs = parseInt(localStorage.getItem("ff_theme_updated_at") || "0", 10) || 0;
         const localPrefsTs = parseInt(localStorage.getItem("ff_prefs_updated_at") || "0", 10) || 0;
 
-        // Never clobber a newer local theme pick on page navigation
         if (data.theme && cloudTs > localThemeTs) {
             applyTheme(data.theme, false);
         } else if (localThemeTs > cloudTs) {
@@ -884,7 +1003,6 @@ if (launchpadCard) {
     document.getElementById("btn-close-fb-x")?.addEventListener("click", () => fbModal?.classList.add("hidden"));
     wireFeedbackForm("modal-feedback-form", "modal-fb-text", "modal-fb-status", "modal", () => fbModal?.classList.add("hidden"));
 
-    // Boot Launchpad
     renderLabelPills();
     updateTodayWidgets();
 
