@@ -2988,3 +2988,78 @@ if (settingsForm) {
     notifyBtn.addEventListener("click", () => requestDesktopNotifications(updateNotifyStatus));
     updateNotifyStatus();
 }
+// ==========================================
+// PWA OFFLINE ENGINE & INSTALL APP BUTTONS
+// ==========================================
+(function initFocusFlowPWA() {
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+    }
+
+    let deferredPrompt = null;
+    const installBtns = [
+        document.getElementById("btn-install-app"),
+        document.getElementById("btn-install-app-settings")
+    ].filter(Boolean);
+    const statusEl = document.getElementById("pwa-install-status");
+
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+    function updateInstallButtons(installed) {
+        installBtns.forEach((btn) => {
+            if (installed) {
+                btn.textContent = "✓ FocusFlow App Installed";
+                btn.disabled = true;
+            }
+        });
+        if (statusEl && installed) {
+            statusEl.textContent = "FocusFlow is installed and running in standalone app mode.";
+        }
+    }
+
+    if (isStandalone) updateInstallButtons(true);
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (statusEl) statusEl.textContent = "Ready to install! Tap the button below to add FocusFlow to your home screen.";
+    });
+
+    window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        updateInstallButtons(true);
+    });
+
+    installBtns.forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const choice = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                if (choice && choice.outcome === "accepted") {
+                    updateInstallButtons(true);
+                }
+            } else {
+                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                alert(
+                    isIOS
+                        ? "To install FocusFlow on iPhone/iPad: tap the Share button in Safari, then tap 'Add to Home Screen'."
+                        : "To install FocusFlow: open your browser's menu (⋮) and tap 'Install app' or 'Add to Home screen'."
+                );
+            }
+        });
+    });
+
+    // Keep mobile address/status bar color synced with active theme
+    function syncMetaThemeColor() {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) return;
+        const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+        if (accent) meta.setAttribute("content", accent);
+    }
+    syncMetaThemeColor();
+    const obs = new MutationObserver(syncMetaThemeColor);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
