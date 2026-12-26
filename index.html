@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Timer</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="theme-color" content="#3d8b72">
     <script>
         (function () {
             try {
@@ -33,6 +36,7 @@
                 <a href="index.html" class="nav-link active">Timer</a>
                 <a href="history.html" class="nav-link">History</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
+                <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
             </nav>
             <div class="nav-actions">
@@ -133,7 +137,7 @@
                 </div>
             </section>
 
-            <!-- Side Summary & Utilities -->
+            <!-- Side Summary, Retro Reports & Utilities -->
             <aside class="side-stack">
                 <section class="card">
                     <h2 class="card-title">TODAY'S OVERVIEW</h2>
@@ -153,6 +157,29 @@
                     </div>
                 </section>
 
+                <!-- Retro Focus Reports Launcher (Weekly / Monthly / Yearly) -->
+                <section class="card home-reports-card">
+                    <div class="card-header-row" style="margin-bottom: 10px;">
+                        <h2 class="card-title" style="margin-bottom: 0;">RETRO FOCUS REPORTS</h2>
+                        <span class="dwa-sub-pill">VIDEO + RECEIPT</span>
+                    </div>
+                    <p class="muted-text" style="margin-bottom: 12px; font-size: 0.8rem;">Watch your animated recap &amp; export as video or receipt.</p>
+                    <div class="home-report-grid">
+                        <a href="report.html?period=weekly" class="report-launch-btn">
+                            <span class="report-launch-icon" aria-hidden="true">📅</span>
+                            <span class="report-launch-name">WEEKLY</span>
+                        </a>
+                        <a href="report.html?period=monthly" class="report-launch-btn">
+                            <span class="report-launch-icon" aria-hidden="true">🗓️</span>
+                            <span class="report-launch-name">MONTHLY</span>
+                        </a>
+                        <a href="report.html?period=yearly" class="report-launch-btn report-launch-featured">
+                            <span class="report-launch-icon" aria-hidden="true">🏆</span>
+                            <span class="report-launch-name">YEARLY</span>
+                        </a>
+                    </div>
+                </section>
+
                 <section class="card">
                     <div class="card-header-row" style="margin-bottom: 12px;">
                         <h2 class="card-title" style="margin-bottom: 0;">RECENT HISTORY</h2>
@@ -166,6 +193,7 @@
                 <section class="card">
                     <h2 class="card-title">UTILITIES</h2>
                     <div class="quick-actions">
+                        <button type="button" id="btn-install-app" class="btn-primary">⬇ Install FocusFlow App</button>
                         <button type="button" id="btn-quick-notify" class="btn-outline">Enable Desktop Alerts</button>
                         <button type="button" id="btn-guide-card" class="btn-outline">Open Interactive Guide</button>
                     </div>
