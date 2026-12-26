@@ -1,45 +1,35 @@
+// ==========================================
+// FOCUSFLOW UNIFIED STAGE, HYBRID SCENES & GOAL CELEBRATION
+// ==========================================
 (function () {
     const TWO_HOURS = 7200; // 2-hour milestone in seconds
 
-    const SCENE_META = {
-        mole: {
-            name: "Mole Dig",
-            stages: [
-                "0–2h • Backyard Soil",
-                "2–4h • Underground Metro",
-                "4–6h • Fossil Bedrock",
-                "6h+ • Magma Core"
-            ]
+    const SCENES = {
+        starfield: {
+            name: "Starfield",
+            stages: ["0–2h • Dawn Cosmos", "2–4h • Violet Drift", "4–6h • Deep Space", "6h+ • Aurora Gold"]
         },
-        bus: {
-            name: "Bus Stop",
-            stages: [
-                "0–2h • Dusk Drizzle",
-                "2–4h • Midnight Rain",
-                "4–6h • First Flurries",
-                "6h+ • Quiet Snowfall"
-            ]
+        rain: {
+            name: "Rain Glass",
+            stages: ["0–2h • Amber Dusk", "2–4h • Midnight Rain", "4–6h • Stormy Teal", "6h+ • Quiet Dawn"]
         },
-        cabin: {
-            name: "Lakeside Cabin",
-            stages: [
-                "0–2h • Bright Morning",
-                "2–4h • Red Sunset",
-                "4–6h • Violet Blue Hour",
-                "6h+ • Starry Night"
-            ]
+        horizon: {
+            name: "Horizon",
+            stages: ["0–2h • Morning Grid", "2–4h • Sunset Coral", "4–6h • Synth Violet", "6h+ • Midnight Neon"]
         },
-        camp: {
-            name: "Roadside Camp",
-            stages: [
-                "5–8 AM • Dawn Mist",
-                "8 AM–5 PM • Sunny Day",
-                "5–8 PM • Sunset Glow",
-                "8 PM–12 AM • Starry Campfire",
-                "12–5 AM • Deep Midnight"
-            ]
+        embers: {
+            name: "Embers",
+            stages: ["0–2h • Warm Hearth", "2–4h • Deep Amber", "4–6h • Starry Ash", "6h+ • Golden Glow"]
+        },
+        custom: {
+            name: "Custom Clips",
+            stages: ["0–2h • Clip 1", "2–4h • Clip 2", "4–6h • Clip 3", "6h+ • Clip 4"]
         }
     };
+
+    const SVG_PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>`;
+    const SVG_PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+    const SVG_EXPAND = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
 
     function readJSON(key, fallback) {
         try {
@@ -71,10 +61,24 @@
         return `${pad2(m)}:${pad2(sec)}`;
     }
 
+    function formatGoalLabel(mins) {
+        const m = Math.max(10, Math.round(mins));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (h === 0) return `${rem}m`;
+        if (rem === 0) return `${h}h`;
+        return `${h}h ${pad2(rem)}m`;
+    }
+
     function todayKey() {
         if (typeof getLocalDateKey === "function") return getLocalDateKey();
         const d = new Date();
         return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function getSettingsSafe() {
+        if (typeof settings !== "undefined" && settings) return settings;
+        return Object.assign({ focus: 25, short: 5, long: 15, sound: true, autoStart: false }, readJSON("ff_settings", {}));
     }
 
     function getLabelsList() {
@@ -84,45 +88,72 @@
         return readJSON("ff_custom_labels", ["Study", "Coding", "Reading", "Work", "General"]);
     }
 
-    // ==========================================
-    // PERSISTENT FLOW & STAGE STATE
-    // ==========================================
-    let flowState = Object.assign({
-        isRunning: false,
-        startedAt: null,
-        accumulatedSec: 0,
-        label: getLabelsList()[0] || "Study",
-        task: ""
-    }, readJSON("ff_flow_state", {}));
+    function getDailyGoalMins() {
+        if (typeof dailyGoalMins !== "undefined" && dailyGoalMins > 0) return dailyGoalMins;
+        return Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360);
+    }
 
-    let stageUI = Object.assign({
-        activeClock: "pomodoro", // pomodoro | flow
-        scene: "mole",           // mole | bus | cabin | camp
+    function setDailyGoalMins(newMins) {
+        const val = Math.min(960, Math.max(10, parseInt(newMins, 10) || 360));
+        localStorage.setItem("ff_daily_goal", String(val));
+        if (typeof window.FocusFlowSetDailyGoal === "function") {
+            window.FocusFlowSetDailyGoal(val);
+        }
+        syncAllUI();
+    }
+
+    // ==========================================
+    // UNIFIED ENGINE STATE (POMODORO + FOCUS FLOW)
+    // ==========================================
+    const cfgInit = getSettingsSafe();
+    let engine = Object.assign({
+        mode: "pomodoro",         // pomodoro | flow
+        pomoPhase: "focus",       // focus | short | long
+        pomoRemaining: cfgInit.focus * 60,
+        pomoRunning: false,
+        pomoLocked: false,
+        pomoEndTime: null,
+        flowRunning: false,
+        flowStartedAt: null,
+        flowAccumSec: 0,
+        label: getLabelsList()[0] || "Study",
+        task: "",
+        scene: "starfield",       // starfield | rain | horizon | embers | custom
         overlayOpen: false,
         pillPos: null
-    }, readJSON("ff_stage_ui", {}));
+    }, readJSON("ff_unified_engine", {}));
 
-    if (!SCENE_META[stageUI.scene]) stageUI.scene = "mole";
-    let previewStageOverride = null; // null = AUTO
+    if (!SCENES[engine.scene]) engine.scene = "starfield";
+    if (!getLabelsList().includes(engine.label)) engine.label = getLabelsList()[0] || "Study";
 
-    function saveFlowState() { writeJSON("ff_flow_state", flowState); }
-    function saveStageUI() { writeJSON("ff_stage_ui", stageUI); }
+    let previewStageOverride = null; // null = live 2-hour auto milestone
+    let isDraggingPill = false;
+    let openDrawer = null; // null | "ambience" | "scene"
+    let lastCustomStageLoaded = -1;
+    let customVideoFailed = false;
+
+    function saveEngine() { writeJSON("ff_unified_engine", engine); }
+
+    function getPhaseFullSec(phase) {
+        const cfg = getSettingsSafe();
+        if (phase === "short") return (Number(cfg.short) || 5) * 60;
+        if (phase === "long") return (Number(cfg.long) || 15) * 60;
+        return (Number(cfg.focus) || 25) * 60;
+    }
 
     function getFlowElapsedSec() {
-        let total = Math.max(0, Number(flowState.accumulatedSec) || 0);
-        if (flowState.isRunning && flowState.startedAt) {
-            total += Math.max(0, Math.floor((Date.now() - flowState.startedAt) / 1000));
+        let total = Math.max(0, Number(engine.flowAccumSec) || 0);
+        if (engine.flowRunning && engine.flowStartedAt) {
+            total += Math.max(0, Math.floor((Date.now() - engine.flowStartedAt) / 1000));
         }
         return total;
     }
 
-    function getPomodoroState() {
-        const st = readJSON("ff_timer_state", null);
-        if (!st) return null;
-        if (st.isRunning && st.endTime) {
-            st.remainingSeconds = Math.max(0, Math.ceil((st.endTime - Date.now()) / 1000));
+    function getPomoRemainingSec() {
+        if (engine.pomoRunning && engine.pomoEndTime) {
+            return Math.max(0, Math.ceil((engine.pomoEndTime - Date.now()) / 1000));
         }
-        return st;
+        return Math.max(0, Math.floor(Number(engine.pomoRemaining) || 0));
     }
 
     function getTodayLoggedSec() {
@@ -140,104 +171,156 @@
     function getDailyMasterSec() {
         let total = getTodayLoggedSec();
         total += getFlowElapsedSec();
-
-        const pomo = getPomodoroState();
-        if (pomo && pomo.mode === "focus" && (pomo.isRunning || pomo.isLocked)) {
-            const cfg = (typeof settings !== "undefined" && settings) ? settings : readJSON("ff_settings", { focus: 25 });
-            const fullSec = (Number(cfg.focus) || 25) * 60;
-            const elapsed = Math.max(0, fullSec - (Number(pomo.remainingSeconds) || 0));
-            total += elapsed;
+        if (engine.pomoPhase === "focus" && (engine.pomoRunning || engine.pomoLocked)) {
+            const full = getPhaseFullSec("focus");
+            total += Math.max(0, full - getPomoRemainingSec());
         }
         return total;
     }
 
-    function getAutoStageIndex(sceneId) {
-        if (sceneId === "camp") {
-            const hr = new Date().getHours();
-            if (hr >= 5 && hr < 8) return 0;
-            if (hr >= 8 && hr < 17) return 1;
-            if (hr >= 17 && hr < 20) return 2;
-            if (hr >= 20) return 3;
-            return 4;
-        }
-        const masterSec = getDailyMasterSec();
-        return Math.min(3, Math.floor(masterSec / TWO_HOURS));
+    function getAutoStageIndex() {
+        return Math.min(3, Math.floor(getDailyMasterSec() / TWO_HOURS));
     }
 
     function getCurrentStageIndex() {
-        const meta = SCENE_META[stageUI.scene] || SCENE_META.mole;
         if (previewStageOverride !== null) {
-            return ((previewStageOverride % meta.stages.length) + meta.stages.length) % meta.stages.length;
+            return ((previewStageOverride % 4) + 4) % 4;
         }
-        return getAutoStageIndex(stageUI.scene);
+        return getAutoStageIndex();
     }
 
-    function getActiveClockContext() {
-        const pomo = getPomodoroState();
-        const flowSec = getFlowElapsedSec();
-
-        if (flowState.isRunning) {
-            return { type: "flow", running: true, active: true, sec: flowSec, label: flowState.label || "Study", status: "FLOWING" };
+    function getActiveSessionInfo() {
+        if (engine.mode === "flow") {
+            const sec = getFlowElapsedSec();
+            return {
+                mode: "flow",
+                running: engine.flowRunning,
+                started: sec > 0 || engine.flowRunning,
+                sec,
+                clockText: formatHMS(sec),
+                statusText: engine.flowRunning ? "FLOWING" : (sec > 0 ? "PAUSED" : "READY TO FLOW"),
+                primaryBtnText: engine.flowRunning ? "Pause" : (sec > 0 ? "Resume" : "Start")
+            };
         }
-        if (pomo && pomo.isRunning) {
-            const stText = pomo.mode === "focus" ? "FOCUSING" : (pomo.mode === "long" ? "LONG BREAK" : "SHORT BREAK");
-            return { type: "pomodoro", running: true, active: true, sec: pomo.remainingSeconds, label: pomo.label || "Study", status: stText, pomoMode: pomo.mode };
-        }
-        if (stageUI.activeClock === "flow" || flowSec > 0) {
-            return { type: "flow", running: false, active: flowSec > 0, sec: flowSec, label: flowState.label || "Study", status: flowSec > 0 ? "PAUSED" : "READY TO FLOW" };
-        }
-        if (pomo) {
-            return { type: "pomodoro", running: false, active: Boolean(pomo.isLocked), sec: pomo.remainingSeconds, label: pomo.label || "Study", status: pomo.isLocked ? "PAUSED" : "READY", pomoMode: pomo.mode };
-        }
-        return { type: "flow", running: false, active: false, sec: 0, label: flowState.label || "Study", status: "READY" };
+        const rem = getPomoRemainingSec();
+        const phaseName = engine.pomoPhase === "focus" ? "FOCUS" : (engine.pomoPhase === "long" ? "LONG BREAK" : "SHORT BREAK");
+        return {
+            mode: "pomodoro",
+            running: engine.pomoRunning,
+            started: engine.pomoLocked || engine.pomoRunning,
+            sec: rem,
+            clockText: formatMS(rem),
+            statusText: engine.pomoRunning ? `${phaseName} ACTIVE` : (engine.pomoLocked ? "PAUSED" : `READY • ${phaseName}`),
+            primaryBtnText: engine.pomoRunning ? "Pause" : (engine.pomoLocked ? "Resume" : "Start")
+        };
     }
 
     // ==========================================
-    // GLOBAL FULL-SCREEN STAGE + FLOATING PILL DOM
+    // INJECT FULL-SCREEN STAGE, FLOATING PILL & GOAL CELEBRATION
     // ==========================================
     function injectGlobalUI() {
         if (document.getElementById("ff-fullscreen-stage")) return;
 
+        // 1. Full-Screen Animated Stage
         const stageEl = document.createElement("div");
         stageEl.id = "ff-fullscreen-stage";
         stageEl.className = "ff-stage-overlay hidden";
         stageEl.setAttribute("role", "dialog");
         stageEl.setAttribute("aria-modal", "true");
-        stageEl.setAttribute("aria-label", "Full-Screen Focus Stage");
+        stageEl.setAttribute("aria-label", "Focus Stage");
         stageEl.innerHTML = `
-            <canvas id="ff-stage-canvas" width="180" height="320"></canvas>
+            <canvas id="ff-stage-canvas"></canvas>
+            <video id="ff-custom-video" class="ff-custom-video hidden" autoplay loop muted playsinline></video>
+
+            <!-- Top HUD -->
             <div class="ff-stage-top">
                 <button type="button" id="ff-stage-back" class="ff-stage-btn">← Back</button>
-                <div class="ff-stage-scenes" id="ff-stage-scenes">
-                    <button type="button" class="ff-scene-chip" data-scene="mole">Mole</button>
-                    <button type="button" class="ff-scene-chip" data-scene="bus">Bus</button>
-                    <button type="button" class="ff-scene-chip" data-scene="cabin">Cabin</button>
-                    <button type="button" class="ff-scene-chip" data-scene="camp">Camp</button>
+
+                <div class="ff-stage-progress-box">
+                    <div class="ff-stage-progress-top">
+                        <span id="ff-stage-master" class="ff-hud-master">TODAY 00:00:00</span>
+                        <span id="ff-stage-next-ms" class="ff-hud-next">NEXT 2H</span>
+                    </div>
+                    <div class="ff-ms-track">
+                        <div id="ff-ms-fill" class="ff-ms-fill" style="width: 0%;"></div>
+                    </div>
                 </div>
-                <button type="button" id="ff-stage-fs" class="ff-stage-btn" title="Browser Fullscreen" aria-label="Browser Fullscreen">⛶</button>
+
+                <button type="button" id="ff-stage-fs" class="ff-stage-btn ff-icon-only" title="Fullscreen" aria-label="Fullscreen">${SVG_EXPAND}</button>
             </div>
 
+            <!-- Milestone Stage Selector Strip -->
             <div class="ff-stage-milestone-bar">
-                <button type="button" id="ff-stage-prev" class="ff-ms-arrow" aria-label="Previous Stage">◀</button>
-                <button type="button" id="ff-stage-badge" class="ff-ms-badge" title="Tap to return to Auto milestone">0–2h • Backyard Soil</button>
-                <button type="button" id="ff-stage-next" class="ff-ms-arrow" aria-label="Next Stage">▶</button>
+                <button type="button" id="ff-stage-prev" class="ff-ms-arrow" aria-label="Previous Milestone">◀</button>
+                <button type="button" id="ff-stage-badge" class="ff-ms-badge" title="Tap to reset to live milestone">0–2h • Dawn Cosmos</button>
+                <button type="button" id="ff-stage-next" class="ff-ms-arrow" aria-label="Next Milestone">▶</button>
             </div>
 
+            <!-- Main Focus HUD -->
             <div class="ff-stage-hud">
-                <div class="ff-hud-top-row">
-                    <span id="ff-stage-mode-chip" class="ff-hud-chip">FOCUS FLOW • Study</span>
-                    <span id="ff-stage-master" class="ff-hud-master">TODAY 00:00:00</span>
+                <!-- Mode Switcher inside Stage -->
+                <div class="ff-stage-mode-row" role="tablist" aria-label="Stage Clock Mode">
+                    <button type="button" class="ff-stage-mode-btn active" data-stage-mode="pomodoro">Pomodoro</button>
+                    <button type="button" class="ff-stage-mode-btn" data-stage-mode="flow">Focus Flow</button>
                 </div>
-                <div id="ff-stage-clock" class="ff-stage-clock">00:00:00</div>
-                <div id="ff-stage-status" class="ff-stage-status">READY</div>
+
+                <!-- Pomodoro Timing Shifts -->
+                <div id="ff-pomo-shifts" class="ff-pomo-shifts" role="group" aria-label="Pomodoro Shifts">
+                    <button type="button" class="ff-shift-btn active" data-shift="focus">Focus</button>
+                    <button type="button" class="ff-shift-btn" data-shift="short">Short Break</button>
+                    <button type="button" class="ff-shift-btn" data-shift="long">Long Break</button>
+                </div>
+
+                <div class="ff-stage-label-line">
+                    <span id="ff-stage-label-dot" class="ff-stage-dot"></span>
+                    <span id="ff-stage-label-text">Study</span>
+                </div>
+
+                <div id="ff-stage-clock" class="ff-stage-clock">25:00</div>
+                <div id="ff-stage-status" class="ff-stage-status">READY • FOCUS</div>
+
                 <div class="ff-stage-actions">
-                    <button type="button" id="ff-stage-toggle" class="btn-primary ff-act-btn">Pause</button>
+                    <button type="button" id="ff-stage-toggle" class="btn-primary ff-act-btn">Start</button>
                     <button type="button" id="ff-stage-finish" class="btn-secondary ff-act-btn hidden">Finish &amp; Save</button>
-                    <button type="button" id="ff-stage-reset" class="ff-stage-btn" title="Reset">Reset</button>
+                    <button type="button" id="ff-stage-reset" class="ff-stage-btn">Reset</button>
+                </div>
+
+                <!-- Compact Drawers: Ambience & Scene Picker -->
+                <div class="ff-stage-dock">
+                    <button type="button" id="ff-dock-ambience" class="ff-dock-btn">Ambience: Off</button>
+                    <button type="button" id="ff-dock-scene" class="ff-dock-btn">Scene: Starfield</button>
+                </div>
+
+                <!-- Ambience Popover Drawer -->
+                <div id="ff-drawer-ambience" class="ff-stage-drawer hidden">
+                    <div class="ff-drawer-pills" id="ff-stage-amb-pills">
+                        <button type="button" class="ff-drawer-pill active" data-amb="off">Off</button>
+                        <button type="button" class="ff-drawer-pill" data-amb="rain">Rain</button>
+                        <button type="button" class="ff-drawer-pill" data-amb="fire">Fire</button>
+                        <button type="button" class="ff-drawer-pill" data-amb="river">River</button>
+                        <button type="button" class="ff-drawer-pill" data-amb="wind">Wind</button>
+                    </div>
+                    <div class="ff-drawer-vol">
+                        <span>Vol</span>
+                        <input type="range" id="ff-stage-amb-vol" min="0" max="100" value="45" aria-label="Ambience Volume">
+                    </div>
+                </div>
+
+                <!-- Scene Popover Drawer -->
+                <div id="ff-drawer-scene" class="ff-stage-drawer hidden">
+                    <div class="ff-drawer-pills" id="ff-stage-scene-pills">
+                        <button type="button" class="ff-drawer-pill active" data-sc="starfield">Starfield</button>
+                        <button type="button" class="ff-drawer-pill" data-sc="rain">Rain Glass</button>
+                        <button type="button" class="ff-drawer-pill" data-sc="horizon">Horizon</button>
+                        <button type="button" class="ff-drawer-pill" data-sc="embers">Embers</button>
+                        <button type="button" class="ff-drawer-pill" data-sc="custom">Custom Clips</button>
+                    </div>
+                    <p id="ff-custom-hint" class="ff-custom-hint hidden">Place muted loops in scenes/stage-1.mp4 to stage-4.mp4 (falls back smoothly if missing).</p>
                 </div>
             </div>
         `;
 
+        // 2. Draggable Cross-Page Floating Pill (Crisp SVG Icons)
         const pillEl = document.createElement("div");
         pillEl.id = "ff-floating-pill";
         pillEl.className = "ff-floating-pill hidden";
@@ -245,15 +328,48 @@
         pillEl.innerHTML = `
             <span class="ff-pill-dot" id="ff-pill-dot"></span>
             <div class="ff-pill-main">
-                <span class="ff-pill-tag" id="ff-pill-tag">FLOW</span>
-                <strong class="ff-pill-time" id="ff-pill-time">00:00:00</strong>
+                <span class="ff-pill-tag" id="ff-pill-tag">POMO</span>
+                <strong class="ff-pill-time" id="ff-pill-time">25:00</strong>
             </div>
-            <button type="button" id="ff-pill-toggle" class="ff-pill-btn" title="Pause or Resume" aria-label="Pause or Resume">⏸</button>
-            <button type="button" id="ff-pill-expand" class="ff-pill-btn" title="Open Full-Screen Stage" aria-label="Open Full-Screen Stage">⤢</button>
+            <button type="button" id="ff-pill-toggle" class="ff-pill-btn" title="Pause or Resume" aria-label="Pause or Resume">${SVG_PAUSE}</button>
+            <button type="button" id="ff-pill-expand" class="ff-pill-btn" title="Open Focus Stage" aria-label="Open Focus Stage">${SVG_EXPAND}</button>
+        `;
+
+        // 3. Daily Goal Achievement Celebration Overlay
+        const celebEl = document.createElement("div");
+        celebEl.id = "ff-goal-celebration";
+        celebEl.className = "ff-celeb-overlay hidden";
+        celebEl.setAttribute("role", "dialog");
+        celebEl.setAttribute("aria-modal", "true");
+        celebEl.innerHTML = `
+            <canvas id="ff-celeb-canvas"></canvas>
+            <div class="ff-celeb-card">
+                <div class="ff-celeb-trophy" aria-hidden="true">
+                    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                </div>
+                <span class="ff-celeb-kicker">DAILY MILESTONE UNLOCKED</span>
+                <h2 id="ff-celeb-title" class="ff-celeb-title">6H GOAL ACHIEVED!</h2>
+                <p id="ff-celeb-sub" class="ff-celeb-sub">You stayed locked in and crushed your target for today.</p>
+                <div class="ff-celeb-stats">
+                    <div class="ff-celeb-stat">
+                        <span>TODAY</span>
+                        <strong id="ff-celeb-total">06:00:00</strong>
+                    </div>
+                    <div class="ff-celeb-stat">
+                        <span>STREAK</span>
+                        <strong id="ff-celeb-streak">1d</strong>
+                    </div>
+                </div>
+                <div class="ff-celeb-actions">
+                    <button type="button" id="ff-celeb-keep" class="btn-primary">Keep Flowing</button>
+                    <button type="button" id="ff-celeb-done" class="btn-secondary">Done for Today</button>
+                </div>
+            </div>
         `;
 
         document.body.appendChild(stageEl);
         document.body.appendChild(pillEl);
+        document.body.appendChild(celebEl);
     }
 
     injectGlobalUI();
@@ -261,7 +377,7 @@
     const stageOverlay = document.getElementById("ff-fullscreen-stage");
     const stageCanvas = document.getElementById("ff-stage-canvas");
     const stageCtx = stageCanvas.getContext("2d");
-    stageCtx.imageSmoothingEnabled = false;
+    const customVideoEl = document.getElementById("ff-custom-video");
 
     const floatingPill = document.getElementById("ff-floating-pill");
     const pillDot = document.getElementById("ff-pill-dot");
@@ -270,44 +386,46 @@
     const pillToggleBtn = document.getElementById("ff-pill-toggle");
     const pillExpandBtn = document.getElementById("ff-pill-expand");
 
+    const celebOverlay = document.getElementById("ff-goal-celebration");
+    const celebCanvas = document.getElementById("ff-celeb-canvas");
+    const celebCtx = celebCanvas.getContext("2d");
+
     // ==========================================
-    // DRAGGABLE FLOATING PILL (POINTER EVENTS)
+    // DRAGGABLE FLOATING PILL (NO MID-DRAG SNAP-BACK)
     // ==========================================
     function clampPillPosition(x, y) {
         const margin = 10;
         const rect = floatingPill.getBoundingClientRect();
-        const pw = rect.width || 195;
+        const pw = rect.width || 196;
         const ph = rect.height || 52;
-        const maxX = Math.max(margin, window.innerWidth - pw - margin);
-        const maxY = Math.max(margin, window.innerHeight - ph - margin);
         return {
-            x: Math.min(maxX, Math.max(margin, x)),
-            y: Math.min(maxY, Math.max(margin, y))
+            x: Math.min(Math.max(margin, window.innerWidth - pw - margin), Math.max(margin, x)),
+            y: Math.min(Math.max(margin, window.innerHeight - ph - margin), Math.max(margin, y))
         };
     }
 
     function applyPillPosition() {
-        if (!stageUI.pillPos) {
-            const x = Math.max(10, window.innerWidth - 215);
+        if (isDraggingPill) return;
+        if (!engine.pillPos) {
+            const x = Math.max(10, window.innerWidth - 216);
             const y = Math.max(10, window.innerHeight - 78);
             floatingPill.style.left = `${x}px`;
             floatingPill.style.top = `${y}px`;
             return;
         }
-        const c = clampPillPosition(stageUI.pillPos.x, stageUI.pillPos.y);
+        const c = clampPillPosition(engine.pillPos.x, engine.pillPos.y);
         floatingPill.style.left = `${c.x}px`;
         floatingPill.style.top = `${c.y}px`;
     }
 
     (function setupPillDragging() {
-        let dragging = false;
         let moved = false;
         let startX = 0, startY = 0;
         let origLeft = 0, origTop = 0;
 
         floatingPill.addEventListener("pointerdown", (e) => {
             if (e.target.closest("button")) return;
-            dragging = true;
+            isDraggingPill = true;
             moved = false;
             startX = e.clientX;
             startY = e.clientY;
@@ -319,25 +437,25 @@
         });
 
         floatingPill.addEventListener("pointermove", (e) => {
-            if (!dragging) return;
+            if (!isDraggingPill) return;
             const dx = e.clientX - startX;
             const dy = e.clientY - startY;
             if (Math.hypot(dx, dy) > 6) moved = true;
             if (!moved) return;
-            const clamped = clampPillPosition(origLeft + dx, origTop + dy);
-            floatingPill.style.left = `${clamped.x}px`;
-            floatingPill.style.top = `${clamped.y}px`;
+            const c = clampPillPosition(origLeft + dx, origTop + dy);
+            floatingPill.style.left = `${c.x}px`;
+            floatingPill.style.top = `${c.y}px`;
         });
 
         function endDrag(e) {
-            if (!dragging) return;
-            dragging = false;
+            if (!isDraggingPill) return;
+            isDraggingPill = false;
             floatingPill.classList.remove("is-dragging");
             try { floatingPill.releasePointerCapture(e.pointerId); } catch (err) {}
             if (moved) {
                 const rect = floatingPill.getBoundingClientRect();
-                stageUI.pillPos = { x: Math.round(rect.left), y: Math.round(rect.top) };
-                saveStageUI();
+                engine.pillPos = { x: Math.round(rect.left), y: Math.round(rect.top) };
+                saveEngine();
             } else {
                 openStageOverlay();
             }
@@ -351,334 +469,264 @@
     })();
 
     // ==========================================
-    // 60FPS PIXEL-ART SCENE RENDERER (180x320)
+    // HYBRID BACKGROUND ENGINE (4 ATMOSPHERIC SCENES + CUSTOM CLIPS)
     // ==========================================
-    const PW = 180;
-    const PH = 320;
     let animRaf = null;
     let animTime = 0;
     let lastFrameTs = 0;
 
-    // Pre-generated particle seeds for zero GC stutter
-    const drops = Array.from({ length: 48 }, (_, i) => ({
-        x: (i * 37) % PW,
-        y: (i * 53) % PH,
-        speed: 45 + (i % 5) * 18,
-        len: 5 + (i % 4) * 2
+    const starField = Array.from({ length: 120 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        z: 0.25 + (i % 5) * 0.2,
+        r: 0.9 + (i % 3) * 0.85,
+        phase: Math.random() * Math.PI * 2
     }));
 
-    const stars = Array.from({ length: 42 }, (_, i) => ({
-        x: (i * 29 + 11) % PW,
-        y: (i * 19 + 8) % 160,
-        phase: i * 0.9
+    const rainStreaks = Array.from({ length: 90 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        speed: 0.45 + Math.random() * 0.65,
+        len: 14 + Math.random() * 26,
+        alpha: 0.16 + Math.random() * 0.34
     }));
 
-    const embers = Array.from({ length: 24 }, (_, i) => ({
-        x: 20 + ((i * 23) % (PW - 40)),
-        y: PH - ((i * 17) % 140),
-        speed: 14 + (i % 4) * 7
+    const bokehOrbs = Array.from({ length: 14 }, (_, i) => ({
+        x: 0.08 + ((i * 0.17) % 0.86),
+        y: 0.12 + ((i * 0.23) % 0.65),
+        r: 22 + (i % 5) * 14,
+        phase: i * 1.1
     }));
 
-    function rect(x, y, w, h, col) {
-        stageCtx.fillStyle = col;
-        stageCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    const emberParticles = Array.from({ length: 65 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        speed: 0.04 + Math.random() * 0.09,
+        size: 1.5 + Math.random() * 3.2,
+        drift: (Math.random() - 0.5) * 0.05,
+        phase: Math.random() * Math.PI * 2
+    }));
+
+    function syncCustomClip(stageIdx) {
+        if (engine.scene !== "custom") {
+            customVideoEl.classList.add("hidden");
+            if (!customVideoEl.paused) customVideoEl.pause();
+            lastCustomStageLoaded = -1;
+            return;
+        }
+        if (lastCustomStageLoaded === stageIdx && !customVideoFailed) {
+            customVideoEl.classList.remove("hidden");
+            if (customVideoEl.paused) customVideoEl.play().catch(() => {});
+            return;
+        }
+        lastCustomStageLoaded = stageIdx;
+        customVideoFailed = false;
+        const src = `scenes/stage-${stageIdx + 1}.mp4`;
+        customVideoEl.src = src;
+        customVideoEl.load();
+        customVideoEl.play().then(() => {
+            customVideoFailed = false;
+            customVideoEl.classList.remove("hidden");
+        }).catch(() => {
+            customVideoFailed = true;
+            customVideoEl.classList.add("hidden");
+        });
     }
 
-    function drawMoleScene(stage, t) {
-        // 0: Backyard Soil, 1: Underground Metro, 2: Fossil Bedrock, 3: Magma Core
+    customVideoEl.addEventListener("error", () => {
+        customVideoFailed = true;
+        customVideoEl.classList.add("hidden");
+    });
+
+    function drawStarfield(ctx, w, h, stage, t) {
         const palettes = [
-            { bg: "#5d3a24", wall: "#472a18", shaft: "#2b1a10", stripe: "#6f472c" },
-            { bg: "#3a404d", wall: "#2a2f3a", shaft: "#181b22", stripe: "#4d5566" },
-            { bg: "#2e2b38", wall: "#211e29", shaft: "#14121a", stripe: "#403c4f" },
-            { bg: "#2a1215", wall: "#1d0a0c", shaft: "#120608", stripe: "#4a1b1f" }
+            ["#0e1b33", "#1e375a", "#8ecae6", "#ffd166"],
+            ["#15112c", "#2d1f4f", "#c8b6ff", "#ffafcc"],
+            ["#080c18", "#121c33", "#a2d2ff", "#bde0fe"],
+            ["#0b191d", "#183a37", "#72f2c8", "#ffd166"]
         ];
-        const pal = palettes[stage] || palettes[0];
-        const scroll = Math.floor(t * 28) % 24;
+        const [top, bot, starA, starB] = palettes[stage] || palettes[0];
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, top);
+        grad.addColorStop(1, bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
 
-        rect(0, 0, PW, PH, pal.bg);
+        // Subtle nebula glow
+        const neb = ctx.createRadialGradient(w * 0.5, h * 0.36, 10, w * 0.5, h * 0.36, Math.max(w, h) * 0.55);
+        neb.addColorStop(0, stage === 3 ? "rgba(114, 242, 200, 0.16)" : "rgba(180, 160, 255, 0.12)");
+        neb.addColorStop(1, "transparent");
+        ctx.fillStyle = neb;
+        ctx.fillRect(0, 0, w, h);
 
-        // Moving geological strata lines
-        for (let y = -24; y < PH + 24; y += 24) {
-            rect(0, y - scroll, PW, 4, pal.stripe);
-        }
+        starField.forEach((s, idx) => {
+            const x = ((s.x + t * 0.008 * s.z) % 1) * w;
+            const y = ((s.y + t * 0.012 * s.z) % 1) * h;
+            const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.8 + s.phase));
+            ctx.fillStyle = idx % 4 === 0 ? starB : starA;
+            ctx.globalAlpha = tw * 0.9;
+            ctx.beginPath();
+            ctx.arc(x, y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
 
-        // Top surface grass in Stage 0
-        if (stage === 0) {
-            rect(0, 0, PW, 54, "#88c9f2");
-            rect(0, 48, PW, 10, "#4ea854");
-            rect(0, 56, PW, 6, "#377d3b");
-            // Clouds
-            const cx = Math.floor((t * 8) % (PW + 40)) - 20;
-            rect(cx, 18, 22, 6, "#ffffff");
-            rect(cx + 4, 14, 12, 4, "#ffffff");
-        }
-
-        // Stage 1: Passing underground subway train windows behind shaft
-        if (stage === 1) {
-            rect(0, 88, PW, 36, "#1f242d");
-            const tx = Math.floor((t * 70) % (PW + 140)) - 120;
-            rect(tx, 94, 110, 22, "#58687a");
-            for (let i = 0; i < 5; i++) {
-                rect(tx + 8 + i * 20, 99, 12, 9, "#ffe082");
-            }
-        }
-
-        // Stage 2: Fossils & crystals embedded in rock
-        if (stage === 2) {
-            const fy1 = (90 - scroll + PH) % PH;
-            const fy2 = (200 - scroll + PH) % PH;
-            rect(18, fy1, 14, 4, "#e6dfd3");
-            rect(16, fy1 - 2, 4, 8, "#e6dfd3");
-            rect(30, fy1 - 2, 4, 8, "#e6dfd3");
-            rect(142, fy2, 6, 12, "#6ee7e7");
-            rect(148, fy2 + 4, 5, 8, "#4cc9f0");
-        }
-
-        // Stage 3: Glowing magma pools & rising embers
-        if (stage === 3) {
-            const glow = Math.sin(t * 4) > 0 ? "#ff7b00" : "#ff9e00";
-            rect(0, PH - 44, PW, 44, "#d62828");
-            rect(0, PH - 44, PW, 8, glow);
-            embers.forEach((e) => {
-                const ey = ((e.y - t * e.speed) % PH + PH) % PH;
-                rect(e.x, ey, 3, 3, ey > PH - 100 ? "#ffd166" : "#ff6b35");
-            });
-        }
-
-        // Central vertical tunnel shaft
-        rect(58, stage === 0 ? 54 : 0, 64, PH, pal.wall);
-        rect(64, stage === 0 ? 54 : 0, 52, PH, pal.shaft);
-
-        // Pixel Mole with helmet + animated drill
-        const mx = 74;
-        const my = 128 + (Math.floor(t * 14) % 2);
-        // Helmet
-        rect(mx + 6, my, 20, 6, "#ffd166");
-        rect(mx + 12, my - 2, 8, 3, "#fff3b0");
-        // Mole body
-        rect(mx + 4, my + 6, 24, 20, "#6d5959");
-        rect(mx + 8, my + 12, 16, 12, "#b59b8e");
-        // Eyes / glowing visor in magma stage
-        if (stage === 3) {
-            rect(mx + 9, my + 10, 14, 4, "#4cc9f0");
-        } else {
-            rect(mx + 10, my + 11, 3, 3, "#111111");
-            rect(mx + 19, my + 11, 3, 3, "#111111");
-            rect(mx + 14, my + 14, 4, 3, "#e07a5f");
-        }
-        // Spinning silver drill
-        const drillFlip = Math.floor(t * 18) % 2;
-        rect(mx + 8, my + 26, 16, 5, "#adb5bd");
-        rect(mx + 10, my + 31, 12, 5, drillFlip ? "#dee2e6" : "#868e96");
-        rect(mx + 12, my + 36, 8, 5, drillFlip ? "#868e96" : "#dee2e6");
-        rect(mx + 14, my + 41, 4, 4, "#f8f9fa");
-
-        // Flying pixel dirt chips
-        for (let i = 0; i < 6; i++) {
-            const phase = (t * 2.6 + i * 0.45) % 1;
-            const side = i % 2 === 0 ? -1 : 1;
-            const dx = mx + 16 + side * (6 + phase * 18);
-            const dy = my + 40 - phase * 22 + phase * phase * 18;
-            rect(dx, dy, 3, 3, stage === 3 ? "#ff9e00" : "#c9a27c");
+        // Occasional shooting star
+        const cycle = t % 7;
+        if (cycle < 0.75) {
+            const frac = cycle / 0.75;
+            const sx = w * (0.15 + frac * 0.65);
+            const sy = h * (0.14 + frac * 0.24);
+            const lg = ctx.createLinearGradient(sx, sy, sx - 70, sy - 26);
+            lg.addColorStop(0, "rgba(255,255,255,0.9)");
+            lg.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.strokeStyle = lg;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - 70, sy - 26);
+            ctx.stroke();
         }
     }
 
-    function drawBusScene(stage, t) {
-        // 0: Dusk Drizzle, 1: Midnight Rain, 2: First Flurries, 3: Quiet Snowfall
-        const skies = ["#2b2d5c", "#12182b", "#182b3a", "#0d212b"];
-        const lampGlow = stage < 2 ? "rgba(255, 196, 94, 0.22)" : "rgba(116, 224, 232, 0.22)";
-        const bulbCol = stage < 2 ? "#ffd166" : "#90f1ef";
-
-        rect(0, 0, PW, PH, skies[stage] || skies[0]);
-
-        // Distant city skyline silhouettes
-        const buildings = [
-            [6, 120, 26, 95], [34, 138, 22, 77], [60, 112, 30, 103],
-            [94, 130, 28, 85], [126, 118, 24, 97], [152, 136, 28, 79]
+    function drawRainGlass(ctx, w, h, stage, t) {
+        const palettes = [
+            ["#1d1726", "#3a252d", "rgba(255, 196, 112, 0.16)", "#ffd6a5"],
+            ["#0c1624", "#172c42", "rgba(110, 210, 240, 0.15)", "#a8dadc"],
+            ["#0c1d22", "#17373c", "rgba(114, 242, 200, 0.15)", "#9bf6ff"],
+            ["#1a1d30", "#3a3758", "rgba(255, 209, 148, 0.16)", "#f1faee"]
         ];
-        buildings.forEach(([x, y, w, h], idx) => {
-            rect(x, y, w, h, "#0e1320");
-            // Warm lit windows
-            for (let wy = y + 8; wy < y + h - 14; wy += 12) {
-                if ((idx + wy) % 3 !== 0) rect(x + 5, wy, 4, 5, stage < 2 ? "#f4c95d" : "#80ced7");
-                if ((idx + wy) % 2 === 0) rect(x + w - 9, wy, 4, 5, "#f4c95d");
-            }
+        const [top, bot, bokehCol, dropCol] = palettes[stage] || palettes[0];
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, top);
+        grad.addColorStop(1, bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft out-of-focus city bokeh lights
+        bokehOrbs.forEach((b) => {
+            const bx = b.x * w + Math.sin(t * 0.4 + b.phase) * 10;
+            const by = b.y * h + Math.cos(t * 0.35 + b.phase) * 8;
+            const rg = ctx.createRadialGradient(bx, by, 2, bx, by, b.r);
+            rg.addColorStop(0, bokehCol);
+            rg.addColorStop(1, "transparent");
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+            ctx.fill();
         });
 
-        // Road & sidewalk
-        rect(0, 212, PW, 14, stage >= 2 ? "#8da3b0" : "#3a404f");
-        rect(0, 226, PW, 94, "#1b2029");
-        for (let rx = 8; rx < PW; rx += 28) rect(rx, 254, 14, 3, "#5a6375");
+        // Slanted rain streaks
+        ctx.strokeStyle = dropCol;
+        ctx.lineWidth = 1.3;
+        rainStreaks.forEach((r) => {
+            const ry = ((r.y + t * r.speed) % 1.15 - 0.08) * h;
+            const rx = ((r.x - t * r.speed * 0.18 + 10) % 1) * w;
+            ctx.globalAlpha = r.alpha;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - r.len * 0.22, ry + r.len);
+            ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+    }
 
-        // Bus Stop Shelter
-        rect(28, 152, 92, 6, "#252b38"); // roof
-        if (stage >= 2) rect(28, 149, 92, 4, "#e8f7fa"); // snow on roof
-        rect(32, 158, 5, 54, "#323a4c");
-        rect(112, 158, 5, 54, "#323a4c");
-        rect(37, 162, 75, 42, "rgba(180, 220, 240, 0.14)"); // glass
-        // Bench
-        rect(48, 196, 52, 5, "#8d5b4c");
-        rect(52, 201, 4, 11, "#252b38");
-        rect(92, 201, 4, 11, "#252b38");
+    function drawHorizon(ctx, w, h, stage, t) {
+        const palettes = [
+            ["#1e294a", "#4a6fa5", "#ffd166", "rgba(255, 209, 102, 0.38)"],
+            ["#241432", "#8e3b5c", "#ff9e64", "rgba(255, 158, 100, 0.42)"],
+            ["#140d28", "#43226b", "#ff70a6", "rgba(165, 139, 232, 0.45)"],
+            ["#080d1a", "#142642", "#72f2c8", "rgba(114, 242, 200, 0.42)"]
+        ];
+        const [top, bot, sunCol, gridCol] = palettes[stage] || palettes[0];
+        const hy = h * 0.52;
 
-        // Streetlamp & soft glow cone
-        rect(144, 118, 4, 94, "#2c3445");
-        rect(130, 118, 18, 4, "#2c3445");
-        rect(130, 122, 8, 4, bulbCol);
-        stageCtx.fillStyle = lampGlow;
-        stageCtx.beginPath();
-        stageCtx.moveTo(134, 126);
-        stageCtx.lineTo(96, 224);
-        stageCtx.lineTo(172, 224);
-        stageCtx.closePath();
-        stageCtx.fill();
+        const sky = ctx.createLinearGradient(0, 0, 0, hy);
+        sky.addColorStop(0, top);
+        sky.addColorStop(1, bot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, hy);
 
-        // Weather particles: Rain (0-1) vs Snow (2-3)
-        if (stage < 2) {
-            const count = stage === 0 ? 28 : 48;
-            for (let i = 0; i < count; i++) {
-                const d = drops[i];
-                const ry = (d.y + t * d.speed * 1.9) % PH;
-                const rx = (d.x - t * 22 + PW * 10) % PW;
-                rect(rx, ry, 1, d.len, stage === 0 ? "#8ecae6" : "#a8dadc");
-            }
-            // Puddle ripples
-            const rip = Math.floor((t * 12) % 10);
-            rect(118 - rip, 236, rip * 2, 2, "rgba(255,209,102,0.5)");
-        } else {
-            const count = stage === 2 ? 26 : 48;
-            for (let i = 0; i < count; i++) {
-                const d = drops[i];
-                const sy = (d.y + t * (d.speed * 0.45)) % PH;
-                const sx = (d.x + Math.sin(t * 1.5 + i) * 10 + PW) % PW;
-                rect(sx, sy, stage === 3 && i % 3 === 0 ? 3 : 2, 2, "#edf6f9");
-            }
+        // Glowing horizon sun/orb with retro scan stripes
+        const sunR = Math.min(w, h) * 0.14;
+        const sg = ctx.createRadialGradient(w / 2, hy - sunR * 0.3, 4, w / 2, hy - sunR * 0.3, sunR * 1.7);
+        sg.addColorStop(0, sunCol);
+        sg.addColorStop(1, "transparent");
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, w, hy);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(w / 2, hy - sunR * 0.15, sunR, 0, Math.PI * 2);
+        ctx.fillStyle = sunCol;
+        ctx.fill();
+        ctx.restore();
+
+        // Perspective retro floor
+        const floor = ctx.createLinearGradient(0, hy, 0, h);
+        floor.addColorStop(0, "#12101f");
+        floor.addColorStop(1, "#07070d");
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, hy, w, h - hy);
+
+        ctx.strokeStyle = gridCol;
+        ctx.lineWidth = 1.3;
+
+        // Horizontal moving perspective lines
+        const speed = (t * 0.45) % 1;
+        for (let i = 0; i < 14; i++) {
+            const p = (i + speed) / 14;
+            const y = hy + Math.pow(p, 2.2) * (h - hy);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        // Radial perspective verticals
+        for (let j = -8; j <= 8; j++) {
+            ctx.beginPath();
+            ctx.moveTo(w / 2 + j * 14, hy);
+            ctx.lineTo(w / 2 + j * (w * 0.22), h);
+            ctx.stroke();
         }
     }
 
-    function drawCabinScene(stage, t) {
-        // 0: Morning, 1: Sunset, 2: Blue Hour, 3: Starry Night
-        const skyTop = ["#6cc4f4", "#c94c4c", "#2d2a6e", "#0c1329"][stage] || "#6cc4f4";
-        const skyBot = ["#d8f3ff", "#f7a072", "#69529e", "#1d2d50"][stage] || "#d8f3ff";
-        const lakeCol = ["#4aa3df", "#a84a54", "#312e6b", "#13223e"][stage] || "#4aa3df";
-        const pineCol = ["#265947", "#2b1d2e", "#181a36", "#0b1320"][stage] || "#265947";
+    function drawEmbers(ctx, w, h, stage, t) {
+        const palettes = [
+            ["#1a110d", "#3d2214", "#ff9f43", "#ffd166"],
+            ["#170d12", "#3b1721", "#ff6b6b", "#ffa552"],
+            ["#11121c", "#26233b", "#c8b6ff", "#ffd166"],
+            ["#17150d", "#3b3014", "#ffd166", "#fff3b0"]
+        ];
+        const [top, bot, colA, colB] = palettes[stage] || palettes[0];
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, top);
+        grad.addColorStop(1, bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
 
-        rect(0, 0, PW, 90, skyTop);
-        rect(0, 90, PW, 74, skyBot);
+        const hearth = ctx.createRadialGradient(w * 0.5, h * 0.85, 10, w * 0.5, h * 0.85, Math.max(w, h) * 0.55);
+        hearth.addColorStop(0, "rgba(255, 145, 70, 0.24)");
+        hearth.addColorStop(1, "transparent");
+        ctx.fillStyle = hearth;
+        ctx.fillRect(0, 0, w, h);
 
-        // Stars in stages 2 & 3
-        if (stage >= 2) {
-            stars.forEach((s) => {
-                const tw = Math.sin(t * 3 + s.phase) > 0.1;
-                if (tw) rect(s.x, s.y, 2, 2, "#fff8d6");
-            });
-        }
-
-        // Sun / Moon
-        if (stage === 0) rect(126, 36, 20, 20, "#fff3b0");
-        else if (stage === 1) rect(80, 118, 22, 22, "#ffd166");
-        else if (stage === 3) {
-            rect(130, 34, 16, 16, "#fff8d6");
-            rect(136, 34, 12, 12, skyTop);
-        }
-
-        // Clouds in Morning & Sunset
-        if (stage < 2) {
-            const cCol = stage === 0 ? "#ffffff" : "#ffd8be";
-            const cx1 = Math.floor((t * 6) % (PW + 40)) - 20;
-            rect(cx1, 46, 30, 8, cCol);
-            rect(cx1 + 6, 40, 16, 6, cCol);
-        }
-
-        // Pine forest treeline
-        for (let px = -6; px < PW; px += 18) {
-            const h = 24 + ((px * 7) % 18);
-            rect(px + 6, 164 - h, 6, h, pineCol);
-            rect(px + 2, 164 - h + 8, 14, h - 8, pineCol);
-        }
-
-        // Shimmering Lake
-        rect(0, 164, PW, 68, lakeCol);
-        for (let i = 0; i < 7; i++) {
-            const lx = 24 + ((i * 25 + Math.floor(t * 8)) % (PW - 48));
-            const ly = 172 + i * 8;
-            rect(lx, ly, 14, 2, stage === 1 ? "#ffd166" : "rgba(255,255,255,0.45)");
-        }
-
-        // Cozy Wooden Window Frame & Desk Sill
-        rect(0, 0, PW, 14, "#3b2820");
-        rect(0, 0, 12, PH, "#3b2820");
-        rect(PW - 12, 0, 12, PH, "#3b2820");
-        rect(87, 0, 6, 232, "#3b2820");
-        rect(0, 228, PW, 92, "#2b1c17");
-        rect(0, 228, PW, 6, "#5c3d2e");
-
-        // Warm Desk Lamp on right side (lights up in stages 2 & 3)
-        rect(136, 204, 16, 4, "#8d99ae");
-        rect(142, 186, 4, 18, "#8d99ae");
-        rect(132, 174, 24, 12, stage >= 2 ? "#ffd166" : "#6c757d");
-        if (stage >= 2) {
-            stageCtx.fillStyle = "rgba(255, 209, 102, 0.22)";
-            stageCtx.fillRect(114, 186, 56, 46);
-        }
-    }
-
-    function drawCampScene(stage, t) {
-        // 0: Dawn, 1: Day, 2: Sunset, 3: Starry Campfire, 4: Midnight
-        const topCols = ["#e8998d", "#56b4e9", "#9b4dca", "#101b36", "#070b18"];
-        const botCols = ["#ffe5b4", "#bde8ff", "#ff8c61", "#203354", "#111930"];
-        const groundCols = ["#466b4d", "#4c8b52", "#3a4a3f", "#182624", "#0e1718"];
-
-        rect(0, 0, PW, 110, topCols[stage] || topCols[1]);
-        rect(0, 110, PW, 90, botCols[stage] || botCols[1]);
-
-        if (stage >= 3) {
-            stars.forEach((s) => {
-                if (Math.sin(t * 2.8 + s.phase) > 0.05) rect(s.x, s.y, 2, 2, "#fff8d6");
-            });
-        }
-
-        // Mountain silhouette
-        for (let i = 0; i < 5; i++) {
-            const mx = i * 44 - 10;
-            rect(mx + 14, 148, 22, 52, stage >= 3 ? "#131c31" : "#4b6b7a");
-            rect(mx + 4, 164, 42, 36, stage >= 3 ? "#131c31" : "#4b6b7a");
-        }
-
-        // Ground meadow
-        rect(0, 198, PW, 122, groundCols[stage] || groundCols[1]);
-
-        // Retro Campervan
-        const vx = 22, vy = 166;
-        rect(vx, vy, 68, 34, "#4aa39a");
-        rect(vx, vy, 68, 14, "#f4f1de");
-        rect(vx + 8, vy + 5, 16, 10, stage >= 3 ? "#ffd166" : "#a8dadc");
-        rect(vx + 30, vy + 5, 18, 10, stage >= 3 ? "#ffd166" : "#a8dadc");
-        rect(vx + 54, vy + 6, 10, 10, "#264653");
-        // Wheels
-        rect(vx + 10, vy + 30, 12, 10, "#1d1e26");
-        rect(vx + 46, vy + 30, 12, 10, "#1d1e26");
-        rect(vx + 13, vy + 33, 6, 4, "#adb5bd");
-        rect(vx + 49, vy + 33, 6, 4, "#adb5bd");
-
-        // Campfire (lit from Sunset through Midnight)
-        const fx = 124, fy = 202;
-        rect(fx - 6, fy + 8, 24, 5, "#5c3d2e"); // logs
-        if (stage >= 2) {
-            const fl = Math.floor(t * 10) % 2;
-            const big = stage === 3 || stage === 2;
-            rect(fx, fy - (big ? 8 : 2) + fl, 12, big ? 16 : 10, "#ff6b35");
-            rect(fx + 3, fy - (big ? 4 : 0) - fl, 6, big ? 10 : 6, "#ffd166");
-            // Rising sparks
-            for (let i = 0; i < 4; i++) {
-                const sp = (t * 1.4 + i * 0.25) % 1;
-                rect(fx + 5 + Math.sin(t * 4 + i) * 5, fy - 8 - sp * 34, 2, 2, "#ffd166");
-            }
-        }
+        emberParticles.forEach((e, idx) => {
+            const ey = ((e.y - t * e.speed) % 1 + 1) % 1;
+            const ex = (e.x + Math.sin(t * 0.9 + e.phase) * 0.04 + 1) % 1;
+            const alpha = Math.sin(ey * Math.PI) * 0.88;
+            ctx.fillStyle = idx % 2 === 0 ? colA : colB;
+            ctx.globalAlpha = Math.max(0.05, alpha);
+            ctx.beginPath();
+            ctx.arc(ex * w, ey * h, e.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
     }
 
     function renderStageCanvas(ts) {
-        if (!stageUI.overlayOpen || document.hidden) {
+        if (!engine.overlayOpen || document.hidden) {
             animRaf = null;
             lastFrameTs = 0;
             return;
@@ -688,17 +736,34 @@
         lastFrameTs = ts;
         animTime += dt;
 
+        const dpr = Math.min(1.75, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.round(window.innerWidth * dpr));
+        const h = Math.max(400, Math.round(window.innerHeight * dpr));
+        if (stageCanvas.width !== w || stageCanvas.height !== h) {
+            stageCanvas.width = w;
+            stageCanvas.height = h;
+        }
+
         const stIdx = getCurrentStageIndex();
-        if (stageUI.scene === "mole") drawMoleScene(stIdx, animTime);
-        else if (stageUI.scene === "bus") drawBusScene(stIdx, animTime);
-        else if (stageUI.scene === "cabin") drawCabinScene(stIdx, animTime);
-        else drawCampScene(stIdx, animTime);
+        syncCustomClip(stIdx);
+
+        if (engine.scene === "custom" && !customVideoFailed) {
+            stageCtx.clearRect(0, 0, w, h);
+        } else if (engine.scene === "rain") {
+            drawRainGlass(stageCtx, w, h, stIdx, animTime);
+        } else if (engine.scene === "horizon") {
+            drawHorizon(stageCtx, w, h, stIdx, animTime);
+        } else if (engine.scene === "embers") {
+            drawEmbers(stageCtx, w, h, stIdx, animTime);
+        } else {
+            drawStarfield(stageCtx, w, h, stIdx, animTime);
+        }
 
         animRaf = requestAnimationFrame(renderStageCanvas);
     }
 
     function ensureCanvasLoop() {
-        if (stageUI.overlayOpen && !document.hidden && !animRaf) {
+        if (engine.overlayOpen && !document.hidden && !animRaf) {
             lastFrameTs = 0;
             animRaf = requestAnimationFrame(renderStageCanvas);
         }
@@ -709,84 +774,115 @@
     });
 
     // ==========================================
-    // FOCUS FLOW ACTIONS (START / PAUSE / FINISH / RESET)
+    // GOAL ACHIEVEMENT CELEBRATION (CONFETTI + FANFARE)
     // ==========================================
-    function pausePomodoroIfRunning() {
-        const pomo = getPomodoroState();
-        if (!pomo || !pomo.isRunning) return;
-        const btn = document.getElementById("btn-start-pause");
-        if (btn) {
-            btn.click();
-        } else {
-            pomo.isRunning = false;
-            pomo.endTime = null;
-            writeJSON("ff_timer_state", pomo);
+    let celebRaf = null;
+    let confettiPieces = [];
+
+    function triggerGoalCelebration(goalMins, totalSec) {
+        const tk = todayKey();
+        localStorage.setItem("ff_goal_celebrated_date", tk);
+
+        const titleEl = document.getElementById("ff-celeb-title");
+        const totalEl = document.getElementById("ff-celeb-total");
+        const streakEl = document.getElementById("ff-celeb-streak");
+        if (titleEl) titleEl.textContent = `${formatGoalLabel(goalMins).toUpperCase()} GOAL ACHIEVED!`;
+        if (totalEl) totalEl.textContent = formatHMS(totalSec);
+        if (streakEl && typeof computeOverviewStats === "function" && typeof historyLog !== "undefined") {
+            const st = computeOverviewStats(historyLog);
+            streakEl.textContent = `${Math.max(1, st.streak)}d`;
         }
-    }
 
-    function startFlow() {
-        if (flowState.isRunning) return;
-        pausePomodoroIfRunning();
-        flowState.isRunning = true;
-        flowState.startedAt = Date.now();
-        stageUI.activeClock = "flow";
-        saveFlowState();
-        saveStageUI();
-        openStageOverlay();
-        syncAllUI();
-    }
+        if (typeof playGoalFanfare === "function") {
+            playGoalFanfare();
+        } else if (typeof playChime === "function") {
+            playChime("harp");
+        }
 
-    function pauseFlow() {
-        if (!flowState.isRunning) return;
-        flowState.accumulatedSec = getFlowElapsedSec();
-        flowState.isRunning = false;
-        flowState.startedAt = null;
-        saveFlowState();
-        syncAllUI();
-    }
+        const colors = ["#ffd166", "#72f2c8", "#ff70a6", "#65a7d6", "#a58be8", "#ffffff"];
+        confettiPieces = Array.from({ length: 110 }, () => ({
+            x: Math.random() * window.innerWidth,
+            y: -20 - Math.random() * window.innerHeight * 0.6,
+            vx: (Math.random() - 0.5) * 140,
+            vy: 120 + Math.random() * 210,
+            size: 6 + Math.random() * 7,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 8,
+            col: colors[Math.floor(Math.random() * colors.length)]
+        }));
 
-    function resetFlow() {
-        flowState.isRunning = false;
-        flowState.startedAt = null;
-        flowState.accumulatedSec = 0;
-        saveFlowState();
-        syncAllUI();
-    }
+        celebOverlay.classList.remove("hidden");
+        let lastTs = performance.now();
 
-    async function finishAndSaveFlow() {
-        const elapsed = getFlowElapsedSec();
-        const mins = Math.floor(elapsed / 60);
-        const msgEl = document.getElementById("flow-save-msg");
-
-        if (mins < 1) {
-            const warn = "Focus for at least 1 minute before saving.";
-            if (msgEl) {
-                msgEl.textContent = warn;
-                setTimeout(() => { if (msgEl.textContent === warn) msgEl.textContent = ""; }, 2600);
-            } else {
-                alert(warn);
+        function drawConfetti(now) {
+            if (celebOverlay.classList.contains("hidden")) {
+                celebRaf = null;
+                return;
             }
-            return;
-        }
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+            lastTs = now;
+            if (celebCanvas.width !== window.innerWidth || celebCanvas.height !== window.innerHeight) {
+                celebCanvas.width = window.innerWidth;
+                celebCanvas.height = window.innerHeight;
+            }
+            celebCtx.clearRect(0, 0, celebCanvas.width, celebCanvas.height);
 
+            confettiPieces.forEach((p) => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.rot += p.vr * dt;
+                if (p.y > celebCanvas.height + 20) {
+                    p.y = -16;
+                    p.x = Math.random() * celebCanvas.width;
+                }
+                celebCtx.save();
+                celebCtx.translate(p.x, p.y);
+                celebCtx.rotate(p.rot);
+                celebCtx.fillStyle = p.col;
+                celebCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                celebCtx.restore();
+            });
+            celebRaf = requestAnimationFrame(drawConfetti);
+        }
+        if (!celebRaf) celebRaf = requestAnimationFrame(drawConfetti);
+    }
+
+    function checkGoalReached() {
+        const goalMins = getDailyGoalMins();
+        const masterSec = getDailyMasterSec();
+        if (masterSec < goalMins * 60) return;
+        const tk = todayKey();
+        if (localStorage.getItem("ff_goal_celebrated_date") === tk) return;
+        // Only trigger during an active/just-completed session
+        if (!engine.pomoRunning && !engine.flowRunning && !engine.overlayOpen) return;
+        triggerGoalCelebration(goalMins, masterSec);
+    }
+
+    document.getElementById("ff-celeb-keep")?.addEventListener("click", () => {
+        celebOverlay.classList.add("hidden");
+    });
+    document.getElementById("ff-celeb-done")?.addEventListener("click", () => {
+        celebOverlay.classList.add("hidden");
+        if (engine.flowRunning) pauseFlow();
+        if (engine.pomoRunning) pausePomo();
+        closeStageOverlay(true);
+    });
+
+    // ==========================================
+    // CORE CLOCK ACTIONS (POMODORO + FOCUS FLOW)
+    // ==========================================
+    async function logSessionEntry(mins, fallbackTask) {
         const entry = {
             id: Date.now(),
             date: todayKey(),
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            minutes: mins,
-            label: flowState.label || "Study",
-            task: (flowState.task || "").trim() || "Focus Flow Session"
+            minutes: Math.max(1, Math.round(mins)),
+            label: engine.label || "General",
+            task: (engine.task || "").trim() || fallbackTask || "Focused Session"
         };
-
-        resetFlow();
-        closeStageOverlay(false);
-
-        if (typeof playChime === "function") playChime();
-
         let saved = entry;
-        if (typeof addLogToCloud === "function") {
-            saved = await addLogToCloud(entry);
-        }
+        if (typeof addLogToCloud === "function") saved = await addLogToCloud(entry);
+
         if (typeof historyLog !== "undefined" && Array.isArray(historyLog)) {
             historyLog.unshift(saved);
             writeJSON("ff_history", historyLog);
@@ -796,22 +892,142 @@
             writeJSON("ff_history", arr);
         }
 
-        if (typeof window.FocusFlowRefreshToday === "function") {
-            window.FocusFlowRefreshToday();
+        if (typeof window.FocusFlowRefreshToday === "function") window.FocusFlowRefreshToday();
+        if (typeof window.FocusFlowShowQuote === "function") window.FocusFlowShowQuote();
+        checkGoalReached();
+        return saved;
+    }
+
+    function startPomo() {
+        if (engine.flowRunning) pauseFlow();
+        engine.mode = "pomodoro";
+        if (engine.pomoRunning) return;
+        if (!engine.pomoLocked && engine.pomoRemaining <= 0) {
+            engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
         }
-        if (msgEl) {
-            msgEl.textContent = `Saved ${mins} min under ${entry.label}.`;
-            setTimeout(() => { msgEl.textContent = ""; }, 3000);
+        engine.pomoRunning = true;
+        engine.pomoLocked = true;
+        engine.pomoEndTime = Date.now() + getPomoRemainingSec() * 1000;
+        saveEngine();
+        syncAllUI();
+    }
+
+    function pausePomo() {
+        if (!engine.pomoRunning) return;
+        engine.pomoRemaining = getPomoRemainingSec();
+        engine.pomoRunning = false;
+        engine.pomoEndTime = null;
+        saveEngine();
+        syncAllUI();
+    }
+
+    function resetPomo() {
+        engine.pomoRunning = false;
+        engine.pomoLocked = false;
+        engine.pomoEndTime = null;
+        engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+        saveEngine();
+        syncAllUI();
+    }
+
+    async function completePomoBlock() {
+        const completedPhase = engine.pomoPhase;
+        const cfg = getSettingsSafe();
+        engine.pomoRunning = false;
+        engine.pomoLocked = false;
+        engine.pomoEndTime = null;
+
+        if (typeof playChime === "function") playChime();
+
+        if (completedPhase === "focus") {
+            await logSessionEntry(Number(cfg.focus) || 25, "Pomodoro Session");
+            engine.pomoPhase = "short";
+        } else {
+            engine.pomoPhase = "focus";
+        }
+
+        engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+        saveEngine();
+        syncAllUI();
+
+        if (cfg.autoStart) {
+            setTimeout(() => startPomo(), 900);
+        }
+    }
+
+    function startFlow() {
+        if (engine.pomoRunning) pausePomo();
+        engine.mode = "flow";
+        if (engine.flowRunning) return;
+        engine.flowRunning = true;
+        engine.flowStartedAt = Date.now();
+        saveEngine();
+        syncAllUI();
+    }
+
+    function pauseFlow() {
+        if (!engine.flowRunning) return;
+        engine.flowAccumSec = getFlowElapsedSec();
+        engine.flowRunning = false;
+        engine.flowStartedAt = null;
+        saveEngine();
+        syncAllUI();
+    }
+
+    function resetFlow() {
+        engine.flowRunning = false;
+        engine.flowStartedAt = null;
+        engine.flowAccumSec = 0;
+        saveEngine();
+        syncAllUI();
+    }
+
+    async function finishAndSaveFlow() {
+        const elapsed = getFlowElapsedSec();
+        const mins = Math.floor(elapsed / 60);
+        if (mins < 1) {
+            const msg = document.getElementById("launch-status-msg");
+            if (msg) {
+                msg.textContent = "Focus for at least 1 minute before saving.";
+                setTimeout(() => { msg.textContent = ""; }, 2600);
+            } else {
+                alert("Focus for at least 1 minute before saving.");
+            }
+            return;
+        }
+        resetFlow();
+        if (typeof playChime === "function") playChime();
+        await logSessionEntry(mins, "Focus Flow Session");
+        closeStageOverlay(false);
+        const msg = document.getElementById("launch-status-msg");
+        if (msg) {
+            msg.textContent = `Saved ${mins} min under ${engine.label}.`;
+            setTimeout(() => { msg.textContent = ""; }, 3000);
         }
         syncAllUI();
     }
 
+    function toggleCurrentMode() {
+        if (engine.mode === "flow") {
+            if (engine.flowRunning) pauseFlow();
+            else startFlow();
+        } else {
+            if (engine.pomoRunning) pausePomo();
+            else startPomo();
+        }
+    }
+
+    function resetCurrentMode() {
+        if (engine.mode === "flow") resetFlow();
+        else resetPomo();
+    }
+
     // ==========================================
-    // STAGE OPEN / MINIMIZE & CROSS-PAGE CONTROLS
+    // STAGE OPEN / CLOSE
     // ==========================================
     function openStageOverlay() {
-        stageUI.overlayOpen = true;
-        saveStageUI();
+        engine.overlayOpen = true;
+        saveEngine();
         stageOverlay.classList.remove("hidden");
         floatingPill.classList.add("hidden");
         document.body.classList.add("stage-open");
@@ -820,270 +1036,237 @@
     }
 
     function closeStageOverlay(exitFullscreen) {
-        stageUI.overlayOpen = false;
-        saveStageUI();
+        engine.overlayOpen = false;
+        previewStageOverride = null; // Always reset preview on exit
+        openDrawer = null;
+        saveEngine();
         stageOverlay.classList.add("hidden");
         document.body.classList.remove("stage-open");
+        if (!customVideoEl.paused) customVideoEl.pause();
         if (exitFullscreen !== false && document.fullscreenElement) {
             document.exitFullscreen().catch(() => {});
         }
         syncAllUI();
     }
 
-    function toggleActiveClock() {
-        const ctxInfo = getActiveClockContext();
-        if (ctxInfo.type === "flow") {
-            if (flowState.isRunning) pauseFlow();
-            else startFlow();
-            return;
-        }
-        const pomoBtn = document.getElementById("btn-start-pause");
-        if (pomoBtn) {
-            pomoBtn.click();
-        } else {
-            const pomo = getPomodoroState();
-            if (!pomo) return;
-            if (pomo.isRunning) {
-                pomo.isRunning = false;
-                pomo.endTime = null;
-            } else {
-                pomo.isRunning = true;
-                pomo.isLocked = true;
-                pomo.endTime = Date.now() + (pomo.remainingSeconds || 1500) * 1000;
-            }
-            writeJSON("ff_timer_state", pomo);
-        }
-        syncAllUI();
-    }
-
-    function resetActiveClock() {
-        const ctxInfo = getActiveClockContext();
-        if (ctxInfo.type === "flow") {
-            resetFlow();
-            return;
-        }
-        const resetBtn = document.getElementById("btn-reset");
-        if (resetBtn) {
-            resetBtn.click();
-        } else {
-            const pomo = getPomodoroState();
-            if (pomo) {
-                const cfg = readJSON("ff_settings", { focus: 25, short: 5, long: 15 });
-                pomo.isRunning = false;
-                pomo.isLocked = false;
-                pomo.endTime = null;
-                pomo.remainingSeconds = (pomo.mode === "short" ? cfg.short : pomo.mode === "long" ? cfg.long : cfg.focus) * 60;
-                writeJSON("ff_timer_state", pomo);
-            }
-        }
-        syncAllUI();
-    }
-
-    function setScene(sceneId) {
-        if (!SCENE_META[sceneId]) return;
-        stageUI.scene = sceneId;
-        previewStageOverride = null;
-        saveStageUI();
-        syncAllUI();
-    }
-
     // ==========================================
-    // MASTER SYNC & BACKGROUND POMODORO WATCHER
+    // MASTER UI SYNC
     // ==========================================
-    async function checkCrossPagePomodoroCompletion() {
-        // On index.html, script.js handles Pomodoro completion
-        if (document.getElementById("timer-display")) return;
-        const pomo = getPomodoroState();
-        if (!pomo || !pomo.isRunning || !pomo.endTime) return;
-        if (Date.now() < pomo.endTime) return;
-
-        const cfg = readJSON("ff_settings", { focus: 25, short: 5, long: 15 });
-        pomo.isRunning = false;
-        pomo.isLocked = false;
-        pomo.endTime = null;
-
-        if (typeof playChime === "function") playChime();
-
-        if (pomo.mode === "focus") {
-            const entry = {
-                id: Date.now(),
-                date: todayKey(),
-                time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-                minutes: Number(cfg.focus) || 25,
-                label: pomo.label || "General",
-                task: (pomo.task || "").trim() || "Focused Session"
-            };
-            let saved = entry;
-            if (typeof addLogToCloud === "function") saved = await addLogToCloud(entry);
-            const arr = (typeof historyLog !== "undefined" && Array.isArray(historyLog)) ? historyLog : readJSON("ff_history", []);
-            arr.unshift(saved);
-            writeJSON("ff_history", arr);
-            pomo.mode = pomo.preferredBreak || "short";
-        } else {
-            pomo.mode = "focus";
-        }
-        pomo.remainingSeconds = (pomo.mode === "short" ? cfg.short : pomo.mode === "long" ? cfg.long : cfg.focus) * 60;
-        writeJSON("ff_timer_state", pomo);
-    }
-
     function syncAllUI() {
         const masterSec = getDailyMasterSec();
         const masterStr = formatHMS(masterSec);
-        const ctxInfo = getActiveClockContext();
-        const meta = SCENE_META[stageUI.scene] || SCENE_META.mole;
+        const goalMins = getDailyGoalMins();
+        const goalPct = Math.min(100, Math.round((masterSec / (goalMins * 60)) * 100));
+        const info = getActiveSessionInfo();
         const stIdx = getCurrentStageIndex();
-        const stageTitle = meta.stages[stIdx] + (previewStageOverride !== null ? " (Preview)" : "");
+        const sceneMeta = SCENES[engine.scene] || SCENES.starfield;
+        const stageTitle = sceneMeta.stages[stIdx] + (previewStageOverride !== null ? " • Preview" : "");
 
-        // 1. Home screen Master Strip & Flow Pane
+        // 1. Home Launchpad
         const masterClockEl = document.getElementById("master-day-clock");
         if (masterClockEl) masterClockEl.textContent = masterStr;
 
-        const flowDisp = document.getElementById("flow-display");
-        const flowStat = document.getElementById("flow-status");
-        const flowStartBtn = document.getElementById("flow-btn-start");
-        const flowFinishBtn = document.getElementById("flow-btn-finish");
-        const flowMilestonePill = document.getElementById("flow-milestone-pill");
+        const homeMsBadge = document.getElementById("home-milestone-badge");
+        if (homeMsBadge) homeMsBadge.textContent = `${["0–2h", "2–4h", "4–6h", "6h+"][getAutoStageIndex()]} STAGE`;
 
-        if (flowDisp) {
-            const fSec = getFlowElapsedSec();
-            flowDisp.textContent = formatHMS(fSec);
-            if (flowStat) flowStat.textContent = flowState.isRunning ? `FLOWING • ${(flowState.label || "Study").toUpperCase()}` : (fSec > 0 ? "PAUSED" : "READY TO FLOW");
-            if (flowStartBtn) flowStartBtn.textContent = flowState.isRunning ? "Pause Flow" : (fSec > 0 ? "Resume Flow" : "Start Flow");
-            if (flowFinishBtn) flowFinishBtn.disabled = fSec < 60;
-            if (flowMilestonePill) flowMilestonePill.textContent = stageTitle;
+        const homeGoalText = document.getElementById("home-goal-text");
+        const homeGoalFill = document.getElementById("home-goal-fill");
+        if (homeGoalText) {
+            const doneMins = Math.floor(masterSec / 60);
+            homeGoalText.textContent = `${formatGoalLabel(doneMins)} / ${formatGoalLabel(goalMins)} goal`;
+        }
+        if (homeGoalFill) homeGoalFill.style.width = `${goalPct}%`;
+
+        document.querySelectorAll(".goal-preset-btn").forEach((btn) => {
+            const val = parseInt(btn.getAttribute("data-goal-mins"), 10);
+            btn.classList.toggle("active", !isNaN(val) && val === goalMins);
+        });
+
+        document.querySelectorAll(".clock-tab[data-launch-mode]").forEach((btn) => {
+            const active = btn.getAttribute("data-launch-mode") === engine.mode;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-selected", String(active));
+        });
+
+        const launchStartBtn = document.getElementById("btn-launch-start");
+        if (launchStartBtn) {
+            if (info.running) launchStartBtn.textContent = "Return to Active Session";
+            else if (info.started) launchStartBtn.textContent = "Resume Focus Session";
+            else launchStartBtn.textContent = engine.mode === "flow" ? "Start Focus Flow" : "Start Pomodoro";
         }
 
-        // Sync scene pills (home + stage)
-        document.querySelectorAll("[data-sw-scene]").forEach((b) => {
-            b.classList.toggle("active", b.getAttribute("data-sw-scene") === stageUI.scene);
-        });
-        document.querySelectorAll("#ff-stage-scenes .ff-scene-chip").forEach((b) => {
-            b.classList.toggle("active", b.getAttribute("data-scene") === stageUI.scene);
-        });
-
         // 2. Full-Screen Stage HUD
-        const badgeEl = document.getElementById("ff-stage-badge");
-        const modeChipEl = document.getElementById("ff-stage-mode-chip");
         const stageMasterEl = document.getElementById("ff-stage-master");
+        const stageNextMsEl = document.getElementById("ff-stage-next-ms");
+        const msFillEl = document.getElementById("ff-ms-fill");
+        const badgeEl = document.getElementById("ff-stage-badge");
+        const labelDotEl = document.getElementById("ff-stage-label-dot");
+        const labelTextEl = document.getElementById("ff-stage-label-text");
         const stageClockEl = document.getElementById("ff-stage-clock");
         const stageStatusEl = document.getElementById("ff-stage-status");
         const stageToggleEl = document.getElementById("ff-stage-toggle");
         const stageFinishEl = document.getElementById("ff-stage-finish");
+        const pomoShiftsEl = document.getElementById("ff-pomo-shifts");
+        const dockSceneBtn = document.getElementById("ff-dock-scene");
+        const dockAmbBtn = document.getElementById("ff-dock-ambience");
 
-        if (badgeEl) badgeEl.textContent = stageTitle;
-        if (modeChipEl) modeChipEl.textContent = `${ctxInfo.type === "flow" ? "FOCUS FLOW" : "POMODORO"} • ${ctxInfo.label}`;
         if (stageMasterEl) stageMasterEl.textContent = `TODAY ${masterStr}`;
-        if (stageClockEl) stageClockEl.textContent = ctxInfo.type === "flow" ? formatHMS(ctxInfo.sec) : formatMS(ctxInfo.sec);
-        if (stageStatusEl) stageStatusEl.textContent = ctxInfo.status;
-        if (stageToggleEl) stageToggleEl.textContent = ctxInfo.running ? "Pause" : "Resume";
+        if (msFillEl && stageNextMsEl) {
+            const withinBlock = masterSec % TWO_HOURS;
+            const nextHr = (Math.floor(masterSec / TWO_HOURS) + 1) * 2;
+            const pct = masterSec >= TWO_HOURS * 3 ? 100 : Math.round((withinBlock / TWO_HOURS) * 100);
+            msFillEl.style.width = `${pct}%`;
+            stageNextMsEl.textContent = masterSec >= TWO_HOURS * 3 ? "MAX 6H+" : `NEXT ${nextHr}H`;
+        }
+        if (badgeEl) badgeEl.textContent = stageTitle;
+
+        const lblCol = typeof window.getLabelColor === "function" ? window.getLabelColor(engine.label) : "#65a7d6";
+        if (labelDotEl) labelDotEl.style.background = lblCol;
+        if (labelTextEl) labelTextEl.textContent = engine.label || "Study";
+
+        if (stageClockEl) stageClockEl.textContent = info.clockText;
+        if (stageStatusEl) stageStatusEl.textContent = info.statusText;
+        if (stageToggleEl) stageToggleEl.textContent = info.primaryBtnText;
+
         if (stageFinishEl) {
-            const showFinish = ctxInfo.type === "flow" && ctxInfo.sec >= 60;
-            stageFinishEl.classList.toggle("hidden", !showFinish);
+            const canFinish = engine.mode === "flow" && getFlowElapsedSec() >= 60;
+            stageFinishEl.classList.toggle("hidden", !canFinish);
         }
 
-        // 3. Draggable Floating Pill (only when active & stage minimized)
-        const showPill = !stageUI.overlayOpen && ctxInfo.active;
+        // Mode & Pomodoro shifts inside stage
+        document.querySelectorAll(".ff-stage-mode-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-stage-mode") === engine.mode);
+        });
+        if (pomoShiftsEl) {
+            pomoShiftsEl.classList.toggle("hidden", engine.mode !== "pomodoro");
+            pomoShiftsEl.classList.toggle("shifts-locked", engine.pomoRunning);
+            pomoShiftsEl.querySelectorAll(".ff-shift-btn").forEach((b) => {
+                b.classList.toggle("active", b.getAttribute("data-shift") === engine.pomoPhase);
+            });
+        }
+
+        // Drawers
+        document.getElementById("ff-drawer-ambience")?.classList.toggle("hidden", openDrawer !== "ambience");
+        document.getElementById("ff-drawer-scene")?.classList.toggle("hidden", openDrawer !== "scene");
+        document.getElementById("ff-custom-hint")?.classList.toggle("hidden", engine.scene !== "custom");
+
+        if (dockSceneBtn) dockSceneBtn.textContent = `Scene: ${sceneMeta.name}`;
+        if (dockAmbBtn && typeof window.getAmbientState === "function") {
+            const amb = window.getAmbientState();
+            const labelMap = { off: "Off", rain: "Rain", fire: "Fire", river: "River", wind: "Wind" };
+            dockAmbBtn.textContent = `Ambience: ${labelMap[amb.type] || "Off"}`;
+            document.querySelectorAll("#ff-stage-amb-pills .ff-drawer-pill").forEach((b) => {
+                b.classList.toggle("active", b.getAttribute("data-amb") === amb.type);
+            });
+        }
+        document.querySelectorAll("#ff-stage-scene-pills .ff-drawer-pill").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-sc") === engine.scene);
+        });
+
+        // 3. Draggable Floating Pill (only when stage is minimized AND a session is active/paused)
+        const showPill = !engine.overlayOpen && info.started;
+        const wasHidden = floatingPill.classList.contains("hidden");
         floatingPill.classList.toggle("hidden", !showPill);
         if (showPill) {
-            pillTag.textContent = ctxInfo.type === "flow" ? "FLOW" : "POMO";
-            pillTime.textContent = ctxInfo.type === "flow" ? formatHMS(ctxInfo.sec) : formatMS(ctxInfo.sec);
-            pillToggleBtn.textContent = ctxInfo.running ? "⏸" : "▶";
-            pillDot.classList.toggle("is-running", ctxInfo.running);
-            applyPillPosition();
+            pillTag.textContent = engine.mode === "flow" ? "FLOW" : "POMO";
+            pillTime.textContent = info.clockText;
+            pillToggleBtn.innerHTML = info.running ? SVG_PAUSE : SVG_PLAY;
+            pillDot.classList.toggle("is-running", info.running);
+            if (wasHidden) applyPillPosition();
         }
     }
 
     // ==========================================
-    // WIRE HOME SCREEN & STAGE CONTROLS
+    // EVENT WIRING
     // ==========================================
-    function populateFlowLabels() {
-        const sel = document.getElementById("flow-label-select");
-        if (!sel) return;
-        const labels = getLabelsList();
-        if (!labels.includes(flowState.label)) flowState.label = labels[0] || "Study";
-        sel.innerHTML = labels.map((l) => `<option value="${l.replace(/"/g, "&quot;")}">${l}</option>`).join("");
-        sel.value = flowState.label;
-    }
-
-    function switchHomeTab(tab) {
-        stageUI.activeClock = tab === "flow" ? "flow" : "pomodoro";
-        saveStageUI();
-        document.querySelectorAll(".clock-tab").forEach((b) => {
-            const active = b.getAttribute("data-clock-tab") === stageUI.activeClock;
-            b.classList.toggle("active", active);
-            b.setAttribute("aria-selected", String(active));
-        });
-        document.getElementById("pomodoro-pane")?.classList.toggle("hidden", stageUI.activeClock !== "pomodoro");
-        document.getElementById("flow-pane")?.classList.toggle("hidden", stageUI.activeClock !== "flow");
-        syncAllUI();
-    }
-
-    // Home tabs
-    document.querySelectorAll(".clock-tab").forEach((btn) => {
-        btn.addEventListener("click", () => switchHomeTab(btn.getAttribute("data-clock-tab")));
-    });
-
-    // Home Flow controls
-    const flowLabelSel = document.getElementById("flow-label-select");
-    if (flowLabelSel) {
-        populateFlowLabels();
-        flowLabelSel.addEventListener("change", () => {
-            flowState.label = flowLabelSel.value;
-            saveFlowState();
+    // Home Launchpad
+    document.querySelectorAll(".clock-tab[data-launch-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-launch-mode") === "flow" ? "flow" : "pomodoro";
+            engine.mode = target;
+            saveEngine();
             syncAllUI();
         });
-    }
+    });
 
-    const flowTaskInp = document.getElementById("flow-task-input");
-    if (flowTaskInp) {
-        flowTaskInp.value = flowState.task || "";
-        flowTaskInp.addEventListener("input", () => {
-            flowState.task = flowTaskInp.value;
-            saveFlowState();
+    document.querySelectorAll(".goal-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const raw = btn.getAttribute("data-goal-mins");
+            if (raw === "custom") {
+                const input = prompt("Set daily focus goal (minutes, e.g. 360 for 6h):", String(getDailyGoalMins()));
+                const parsed = parseInt(input || "", 10);
+                if (parsed && parsed >= 10 && parsed <= 960) setDailyGoalMins(parsed);
+            } else {
+                setDailyGoalMins(parseInt(raw, 10));
+            }
+        });
+    });
+
+    const taskInput = document.getElementById("task-input");
+    if (taskInput) {
+        taskInput.value = engine.task || "";
+        taskInput.addEventListener("input", () => {
+            engine.task = taskInput.value;
+            saveEngine();
         });
     }
 
-    document.getElementById("flow-btn-start")?.addEventListener("click", () => {
-        if (flowState.isRunning) pauseFlow();
-        else startFlow();
+    document.getElementById("btn-launch-start")?.addEventListener("click", () => {
+        const info = getActiveSessionInfo();
+        if (!info.running) {
+            if (engine.mode === "flow") startFlow();
+            else startPomo();
+        }
+        openStageOverlay();
     });
-    document.getElementById("flow-btn-finish")?.addEventListener("click", finishAndSaveFlow);
-    document.getElementById("flow-btn-reset")?.addEventListener("click", resetFlow);
-    document.getElementById("flow-btn-stage")?.addEventListener("click", openStageOverlay);
+
+    document.getElementById("btn-launch-stage")?.addEventListener("click", openStageOverlay);
     document.getElementById("btn-open-stage-util")?.addEventListener("click", openStageOverlay);
 
-    // Auto-open Full-Screen Stage when Pomodoro START is clicked
-    document.getElementById("btn-start-pause")?.addEventListener("click", () => {
-        setTimeout(() => {
-            const pomo = getPomodoroState();
-            if (pomo && pomo.isRunning) {
-                if (flowState.isRunning) pauseFlow();
-                stageUI.activeClock = "pomodoro";
-                saveStageUI();
-                openStageOverlay();
-            } else {
-                syncAllUI();
-            }
-        }, 30);
+    // Stage Controls
+    document.getElementById("ff-stage-back")?.addEventListener("click", () => closeStageOverlay(true));
+    document.getElementById("ff-stage-toggle")?.addEventListener("click", toggleCurrentMode);
+    document.getElementById("ff-stage-finish")?.addEventListener("click", finishAndSaveFlow);
+    document.getElementById("ff-stage-reset")?.addEventListener("click", resetCurrentMode);
+
+    document.getElementById("ff-stage-fs")?.addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (stageOverlay.requestFullscreen) stageOverlay.requestFullscreen().catch(() => {});
     });
 
-    // Scene pickers
-    document.querySelectorAll("[data-sw-scene]").forEach((btn) => {
-        btn.addEventListener("click", () => setScene(btn.getAttribute("data-sw-scene")));
-    });
-    document.querySelectorAll("#ff-stage-scenes .ff-scene-chip").forEach((btn) => {
-        btn.addEventListener("click", () => setScene(btn.getAttribute("data-scene")));
+    // Stage Mode & Pomodoro Timing Shifts
+    document.querySelectorAll(".ff-stage-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-stage-mode") === "flow" ? "flow" : "pomodoro";
+            if (target === engine.mode) return;
+            if (engine.pomoRunning) pausePomo();
+            if (engine.flowRunning) pauseFlow();
+            engine.mode = target;
+            saveEngine();
+            syncAllUI();
+        });
     });
 
-    // Stage milestone preview arrows & Auto reset
+    document.querySelectorAll(".ff-shift-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (engine.pomoRunning) return; // Lock shift while actively ticking
+            const shift = btn.getAttribute("data-shift");
+            if (!["focus", "short", "long"].includes(shift)) return;
+            engine.pomoPhase = shift;
+            engine.pomoLocked = false;
+            engine.pomoRemaining = getPhaseFullSec(shift);
+            saveEngine();
+            syncAllUI();
+        });
+    });
+
+    // Milestone preview arrows
     document.getElementById("ff-stage-prev")?.addEventListener("click", () => {
-        const cur = getCurrentStageIndex();
-        previewStageOverride = cur - 1;
+        previewStageOverride = getCurrentStageIndex() - 1;
         syncAllUI();
     });
     document.getElementById("ff-stage-next")?.addEventListener("click", () => {
-        const cur = getCurrentStageIndex();
-        previewStageOverride = cur + 1;
+        previewStageOverride = getCurrentStageIndex() + 1;
         syncAllUI();
     });
     document.getElementById("ff-stage-badge")?.addEventListener("click", () => {
@@ -1091,47 +1274,93 @@
         syncAllUI();
     });
 
-    // Stage & Pill action buttons
-    document.getElementById("ff-stage-back")?.addEventListener("click", () => closeStageOverlay(true));
-    document.getElementById("ff-stage-toggle")?.addEventListener("click", toggleActiveClock);
-    document.getElementById("ff-stage-finish")?.addEventListener("click", finishAndSaveFlow);
-    document.getElementById("ff-stage-reset")?.addEventListener("click", resetActiveClock);
-    document.getElementById("ff-stage-fs")?.addEventListener("click", () => {
-        if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
-        } else if (stageOverlay.requestFullscreen) {
-            stageOverlay.requestFullscreen().catch(() => {});
-        }
+    // Drawers
+    document.getElementById("ff-dock-ambience")?.addEventListener("click", () => {
+        openDrawer = openDrawer === "ambience" ? null : "ambience";
+        syncAllUI();
+    });
+    document.getElementById("ff-dock-scene")?.addEventListener("click", () => {
+        openDrawer = openDrawer === "scene" ? null : "scene";
+        syncAllUI();
     });
 
+    document.querySelectorAll("#ff-stage-amb-pills .ff-drawer-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const amb = btn.getAttribute("data-amb") || "off";
+            if (typeof window.startAmbientSound === "function") window.startAmbientSound(amb);
+            syncAllUI();
+        });
+    });
+
+    document.getElementById("ff-stage-amb-vol")?.addEventListener("input", (e) => {
+        const v = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+        if (typeof window.setAmbientVolume === "function") window.setAmbientVolume(v);
+    });
+
+    document.querySelectorAll("#ff-stage-scene-pills .ff-drawer-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const sc = btn.getAttribute("data-sc");
+            if (!SCENES[sc]) return;
+            engine.scene = sc;
+            previewStageOverride = null;
+            saveEngine();
+            syncAllUI();
+        });
+    });
+
+    // Floating Pill Buttons
     pillToggleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        toggleActiveClock();
+        toggleCurrentMode();
     });
     pillExpandBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         openStageOverlay();
     });
 
+    // ==========================================
+    // TICK LOOP & PUBLIC HOOKS
+    // ==========================================
+    setInterval(() => {
+        if (engine.pomoRunning && engine.pomoEndTime) {
+            if (Date.now() >= engine.pomoEndTime) {
+                completePomoBlock();
+                return;
+            }
+        }
+        checkGoalReached();
+        syncAllUI();
+    }, 500);
+
     // Boot
-    if (document.getElementById("main-clock-switcher")) {
-        switchHomeTab(stageUI.activeClock);
+    if (engine.pomoRunning && engine.pomoEndTime && Date.now() >= engine.pomoEndTime) {
+        completePomoBlock();
+    } else if (!engine.pomoLocked && !engine.pomoRunning) {
+        engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
     }
-    if (stageUI.overlayOpen) {
+
+    if (engine.overlayOpen) {
         openStageOverlay();
     } else {
         syncAllUI();
     }
 
-    setInterval(() => {
-        checkCrossPagePomodoroCompletion();
-        syncAllUI();
-    }, 500);
-
     window.FocusFlowEngine = {
         openStage: openStageOverlay,
         closeStage: closeStageOverlay,
-        populateFlowLabels,
-        syncAllUI
+        syncAllUI,
+        getActiveLabel: () => engine.label,
+        setActiveLabel: (lbl) => {
+            engine.label = lbl || "Study";
+            saveEngine();
+            syncAllUI();
+        },
+        onSettingsChanged: () => {
+            if (!engine.pomoRunning && !engine.pomoLocked) {
+                engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+                saveEngine();
+            }
+            syncAllUI();
+        }
     };
 })();
