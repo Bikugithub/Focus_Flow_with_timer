@@ -6,7 +6,7 @@
     <title>FocusFlow | Settings</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#3d8b72">
+    <meta name="theme-color" content="#358a6d">
     <script>
         (function () {
             try {
@@ -40,7 +40,9 @@
                 <a href="settings.html" class="nav-link active">Settings</a>
             </nav>
             <div class="nav-actions">
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">☾</button>
+                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                </button>
             </div>
         </header>
 
@@ -52,10 +54,10 @@
                 <button type="button" id="btn-install-app-settings" class="btn-primary" style="max-width: 280px;">Install FocusFlow App</button>
             </section>
 
-            <!-- Timer & Audio Settings -->
+            <!-- Timer, Goal & Audio Settings -->
             <section class="card">
-                <h1 class="page-heading">Timer &amp; Audio</h1>
-                <p class="muted-text" style="margin-bottom: 16px;">Customize your Pomodoro block durations, completion chime, and auto-start behavior.</p>
+                <h1 class="page-heading">Timer, Goal &amp; Audio</h1>
+                <p class="muted-text" style="margin-bottom: 16px;">Customize Pomodoro shifts, your daily celebration target, and completion chimes.</p>
 
                 <form id="settings-form" class="settings-form">
                     <div class="form-grid-3">
@@ -73,10 +75,15 @@
                         </div>
                     </div>
 
+                    <div class="field">
+                        <label for="set-daily-goal">Daily Focus Goal (min — e.g. 360 for 6h, 480 for 8h)</label>
+                        <input type="number" id="set-daily-goal" min="10" max="960" value="360" required>
+                    </div>
+
                     <div class="toggle-row">
                         <div>
                             <strong>Gentle Audio Alert</strong>
-                            <p class="muted-text">Play a calming chime when a session completes.</p>
+                            <p class="muted-text">Play a chime on session completion and fanfare on daily goal achievement.</p>
                         </div>
                         <input type="checkbox" id="set-sound" class="checkbox-lg" checked>
                     </div>
@@ -96,7 +103,7 @@
                     <div class="toggle-row">
                         <div>
                             <strong>Auto-Start Next Session</strong>
-                            <p class="muted-text">Automatically begin the next break or focus block.</p>
+                            <p class="muted-text">Automatically begin the next break or focus block in Pomodoro mode.</p>
                         </div>
                         <input type="checkbox" id="set-autostart" class="checkbox-lg">
                     </div>
