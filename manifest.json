@@ -1,0 +1,19 @@
+{
+  "name": "FocusFlow — Retro Focus Timer & Reports",
+  "short_name": "FocusFlow",
+  "description": "Tactile retro Pomodoro focus timer with ambient soundscapes, cloud sync, analytics, and downloadable Weekly/Monthly/Yearly video reports.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef6f2",
+  "theme_color": "#3d8b72",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
