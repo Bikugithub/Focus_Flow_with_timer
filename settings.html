@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Settings</title>
-       <script>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="theme-color" content="#3d8b72">
+    <script>
         (function () {
             try {
                 var savedTheme = localStorage.getItem("ff_theme_v3");
@@ -33,6 +36,7 @@
                 <a href="index.html" class="nav-link">Timer</a>
                 <a href="history.html" class="nav-link">History</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
+                <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link active">Settings</a>
             </nav>
             <div class="nav-actions">
@@ -41,9 +45,16 @@
         </header>
 
         <main class="stack-layout">
+            <!-- Install App (Offline PWA) -->
+            <section class="card">
+                <h2 class="card-title">INSTALL FOCUSFLOW APP</h2>
+                <p id="pwa-install-status" class="muted-text" style="margin-bottom: 12px;">Install FocusFlow on your phone or PC to launch fullscreen and work offline.</p>
+                <button type="button" id="btn-install-app-settings" class="btn-primary" style="max-width: 280px;">⬇ Install FocusFlow App</button>
+            </section>
+
             <!-- Timer & Sound Settings -->
             <section class="card">
-                <h2 class="card-title">TIMER & SOUND SETTINGS</h2>
+                <h2 class="card-title">TIMER &amp; SOUND SETTINGS</h2>
                 <form id="settings-form" class="settings-form">
                     <div class="form-grid-3">
                         <div class="field">
@@ -98,8 +109,8 @@
 
             <!-- 10-Theme Palette -->
             <section class="card">
-                <h2 class="card-title">SOOTHING THEME PALETTE (10 THEMES)</h2>
-                <p class="muted-text" style="margin-bottom: 14px;">Pick any light or dark ambient glow theme. Saved automatically across all pages.</p>
+                <h2 class="card-title">RETRO PIXEL THEME PALETTE (10 THEMES)</h2>
+                <p class="muted-text" style="margin-bottom: 14px;">Pick any light or dark retro theme. Saved automatically across all pages.</p>
                 <div class="theme-grid">
                     <button type="button" class="theme-card" data-theme-pick="sage-mist">
                         <span class="swatch" style="background: linear-gradient(135deg, #d7f2e8, #4c8f78);"></span>
