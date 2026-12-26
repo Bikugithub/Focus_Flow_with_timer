@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Time History</title>
+    <title>FocusFlow | Session History</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#3d8b72">
@@ -48,21 +48,16 @@
             <section class="card">
                 <div class="card-header-row">
                     <div>
-                        <h1 class="page-heading">Saved Time History</h1>
-                        <p class="muted-text">All completed focus sessions saved with their labels and timestamps.</p>
+                        <h1 class="page-heading">Session History</h1>
+                        <p class="muted-text">Every completed Pomodoro and Focus Flow session with its label, note, and timestamp.</p>
                     </div>
                     <button type="button" id="btn-clear-history" class="btn-danger-sm">Clear All</button>
                 </div>
 
                 <div class="history-filters">
-                    <input type="search" id="history-search" placeholder="Search by note or label...">
-                    <select id="history-label-filter">
+                    <input type="search" id="history-search" placeholder="Search by note, label, or date...">
+                    <select id="history-label-filter" aria-label="Filter by Label">
                         <option value="ALL">All Labels</option>
-                        <option value="Study">Study</option>
-                        <option value="Coding">Coding</option>
-                        <option value="Reading">Reading</option>
-                        <option value="Work">Work</option>
-                        <option value="General">General</option>
                     </select>
                 </div>
 
@@ -78,5 +73,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
+    <script src="stopwatch.js"></script>
 </body>
 </html>
