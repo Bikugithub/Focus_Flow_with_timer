@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Timer &amp; Stopwatch</title>
+    <title>FocusFlow | Focus Studio</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#3d8b72">
@@ -59,16 +59,28 @@
         </section>
 
         <main class="timer-layout">
-            <!-- Main Focus Clock Card (Timer + Animated Stopwatch) -->
+            <!-- Main Focus Card (Pomodoro + Focus Flow) -->
             <section class="card timer-card" id="timer-card">
-                <!-- Top Clock Type Switcher -->
-                <div class="clock-type-switcher" id="main-clock-switcher" role="tablist" aria-label="Clock Mode">
-                    <button type="button" class="clock-tab active" data-clock-tab="timer" role="tab" aria-selected="true">⏱ TIMER</button>
-                    <button type="button" class="clock-tab" data-clock-tab="stopwatch" role="tab" aria-selected="false">⏱ STOPWATCH</button>
+                <!-- Unified Daily Master Strip -->
+                <div class="master-day-strip">
+                    <span class="master-day-label">TODAY'S FOCUS</span>
+                    <strong id="master-day-clock" class="master-day-clock">00:00:00</strong>
                 </div>
 
-                <!-- ================= PANE 1: POMODORO TIMER ================= -->
-                <div id="timer-pane" class="clock-pane">
+                <!-- Mode Switcher: Pomodoro vs Focus Flow -->
+                <div class="clock-type-switcher" id="main-clock-switcher" role="tablist" aria-label="Session Mode">
+                    <button type="button" class="clock-tab active" data-clock-tab="pomodoro" role="tab" aria-selected="true">
+                        <span>Pomodoro</span>
+                        <small>Structured blocks</small>
+                    </button>
+                    <button type="button" class="clock-tab" data-clock-tab="flow" role="tab" aria-selected="false">
+                        <span>Focus Flow</span>
+                        <small>Open-ended flow</small>
+                    </button>
+                </div>
+
+                <!-- ================= PANE 1: POMODORO ================= -->
+                <div id="pomodoro-pane" class="clock-pane">
                     <div class="timer-top-block">
                         <div class="mode-switcher-unified" id="mode-switcher-unified">
                             <button type="button" id="mode-focus-btn" class="mode-btn active" data-mode="focus">Focus</button>
@@ -82,7 +94,7 @@
 
                         <div class="timer-quick-bar">
                             <span id="mode-lock-note" class="mode-lock-note hidden">Reset timer to switch modes or labels</span>
-                            <a href="settings.html" class="timer-settings-link" title="Change timer durations in Settings">
+                            <a href="settings.html" class="timer-settings-link" title="Adjust durations in Settings">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="12" cy="12" r="3"></circle>
                                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -111,88 +123,73 @@
                             </div>
                             <div class="ambient-pills" id="ambient-pill-group">
                                 <button type="button" class="ambient-pill active" data-ambient="off">Off</button>
-                                <button type="button" class="ambient-pill" data-ambient="rain">🌧 Rain</button>
-                                <button type="button" class="ambient-pill" data-ambient="fire">🔥 Fireplace</button>
-                                <button type="button" class="ambient-pill" data-ambient="river">🌊 River</button>
-                                <button type="button" class="ambient-pill" data-ambient="wind">💨 Wind</button>
+                                <button type="button" class="ambient-pill" data-ambient="rain">Rain</button>
+                                <button type="button" class="ambient-pill" data-ambient="fire">Fireplace</button>
+                                <button type="button" class="ambient-pill" data-ambient="river">River</button>
+                                <button type="button" class="ambient-pill" data-ambient="wind">Wind</button>
                             </div>
                         </div>
 
                         <div class="label-picker" id="label-picker">
                             <div class="label-picker-head">
                                 <span class="field-caption" style="margin-bottom: 0;">SESSION LABEL</span>
-                                <button type="button" id="btn-manage-labels" class="add-session-btn" title="Add, edit, or recolor session labels">
+                                <button type="button" id="btn-manage-labels" class="add-session-btn" title="Create, rename, or recolor labels">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                                    <span>Add Session</span>
+                                    <span>Manage Labels</span>
                                 </button>
                             </div>
                             <div class="pill-group" id="label-pill-group"></div>
                         </div>
 
                         <div class="task-box">
-                            <input type="text" id="task-input" placeholder="Task note (optional)...">
+                            <input type="text" id="task-input" placeholder="Session note (optional)">
                         </div>
 
                         <div class="controls">
-                            <button type="button" id="btn-start-pause" class="btn-primary">START</button>
-                            <button type="button" id="btn-reset" class="btn-secondary">RESET</button>
+                            <button type="button" id="btn-start-pause" class="btn-primary">Start</button>
+                            <button type="button" id="btn-reset" class="btn-secondary">Reset</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- ================= PANE 2: ANIMATED PIXEL STOPWATCH ================= -->
-                <div id="stopwatch-pane" class="clock-pane hidden">
-                    <!-- Scene Picker & 2hr Milestone Preview Bar -->
-                    <div class="sw-scene-bar">
-                        <div class="sw-scene-pills" id="sw-scene-pills">
-                            <button type="button" class="sw-scene-pill active" data-sw-scene="mole">⛏ Mole Dig</button>
-                            <button type="button" class="sw-scene-pill" data-sw-scene="bus">🚌 Bus Stop</button>
-                            <button type="button" class="sw-scene-pill" data-sw-scene="cabin">🏡 Cabin</button>
-                            <button type="button" class="sw-scene-pill" data-sw-scene="camp">⛺ Camp</button>
+                <!-- ================= PANE 2: FOCUS FLOW ================= -->
+                <div id="flow-pane" class="clock-pane hidden">
+                    <div class="flow-hero-box">
+                        <span id="flow-milestone-pill" class="dwa-sub-pill">0–2h • Backyard Soil</span>
+                        <div id="flow-display" class="flow-time-text">00:00:00</div>
+                        <div id="flow-status" class="status-text">READY TO FLOW</div>
+                        <p class="muted-text" style="margin-top: 8px; font-size: 0.78rem;">No time limits. Pause anytime or finish to log your session.</p>
+                    </div>
+
+                    <div class="flow-scene-picker">
+                        <span class="field-caption">FULL-SCREEN SCENE (2H MILESTONES)</span>
+                        <div class="sw-scene-pills" id="home-scene-pills">
+                            <button type="button" class="sw-scene-pill active" data-sw-scene="mole">Mole Dig</button>
+                            <button type="button" class="sw-scene-pill" data-sw-scene="bus">Bus Stop</button>
+                            <button type="button" class="sw-scene-pill" data-sw-scene="cabin">Cabin</button>
+                            <button type="button" class="sw-scene-pill" data-sw-scene="camp">Camp</button>
                         </div>
                     </div>
 
-                    <!-- Full-Bleed Animated Pixel-Art Stage -->
-                    <div class="sw-stage" id="sw-stage">
-                        <canvas id="sw-canvas" width="520" height="580"></canvas>
-
-                        <!-- Top Floating HUD: Stage Indicator + Preview Arrows + Fullscreen -->
-                        <div class="sw-stage-top">
-                            <div class="sw-stage-badge-wrap">
-                                <button type="button" id="sw-prev-stage" class="sw-mini-icon" title="Preview Previous Stage" aria-label="Preview Previous Stage">◀</button>
-                                <span id="sw-stage-badge" class="sw-stage-badge">0–2h • Backyard Soil</span>
-                                <button type="button" id="sw-next-stage" class="sw-mini-icon" title="Preview Next Stage" aria-label="Preview Next Stage">▶</button>
-                            </div>
-                            <button type="button" id="sw-btn-fs" class="sw-mini-icon" title="Fullscreen Stopwatch" aria-label="Fullscreen Stopwatch">⛶</button>
-                        </div>
-
-                        <!-- Bottom Dark-Scrim Stopwatch HUD -->
-                        <div class="sw-hud">
-                            <div class="sw-hud-meta">
-                                <span id="sw-active-label-chip" class="sw-hud-chip">Study</span>
-                                <span id="sw-today-chip" class="sw-hud-today">Today: 0m</span>
-                            </div>
-                            <div id="sw-display" class="sw-time-text">00:00:00</div>
-                            <div id="sw-status-line" class="sw-status-line">READY • 2H MILESTONES ACTIVE</div>
-
-                            <div class="sw-controls">
-                                <button type="button" id="sw-btn-start" class="btn-primary sw-ctrl-btn">START</button>
-                                <button type="button" id="sw-btn-finish" class="btn-secondary sw-ctrl-btn" disabled>FINISH &amp; SAVE</button>
-                                <button type="button" id="sw-btn-reset" class="sw-reset-icon" title="Reset Stopwatch" aria-label="Reset Stopwatch">↺</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Stopwatch Label & Note Selector -->
                     <div class="sw-meta-row">
-                        <select id="sw-label-select" aria-label="Stopwatch Session Label"></select>
-                        <input type="text" id="sw-task-input" placeholder="Stopwatch note (optional)...">
+                        <select id="flow-label-select" aria-label="Focus Flow Label"></select>
+                        <input type="text" id="flow-task-input" placeholder="Session note (optional)">
                     </div>
-                    <p id="sw-save-msg" class="feedback-msg" style="min-height: 18px;"></p>
+
+                    <div class="flow-controls-grid">
+                        <button type="button" id="flow-btn-start" class="btn-primary">Start Flow</button>
+                        <button type="button" id="flow-btn-finish" class="btn-secondary" disabled>Finish &amp; Save</button>
+                    </div>
+
+                    <div class="flow-sub-actions">
+                        <button type="button" id="flow-btn-stage" class="btn-outline">Open Full-Screen Stage</button>
+                        <button type="button" id="flow-btn-reset" class="btn-danger-sm">Reset</button>
+                    </div>
+                    <p id="flow-save-msg" class="feedback-msg"></p>
                 </div>
             </section>
 
-            <!-- Side Summary, Retro Reports & Collapsible Utilities -->
+            <!-- Side Summary, Retro Reports & Collapsible Sections -->
             <aside class="side-stack">
                 <section class="card">
                     <h2 class="card-title">TODAY'S OVERVIEW</h2>
@@ -212,25 +209,25 @@
                     </div>
                 </section>
 
-                <!-- Retro Focus Reports Launcher (Weekly / Monthly / Yearly) -->
+                <!-- Retro Focus Reports Launcher -->
                 <section class="card home-reports-card">
                     <div class="card-header-row" style="margin-bottom: 10px;">
                         <h2 class="card-title" style="margin-bottom: 0;">RETRO FOCUS REPORTS</h2>
                         <span class="dwa-sub-pill">VIDEO + AUDIO</span>
                     </div>
-                    <p class="muted-text" style="margin-bottom: 12px; font-size: 0.78rem;">Watch your animated recap &amp; export with calming retro audio.</p>
+                    <p class="muted-text" style="margin-bottom: 12px; font-size: 0.78rem;">Watch your animated recap and export with calming retro audio.</p>
                     <div class="home-report-grid">
                         <a href="report.html?period=weekly" class="report-launch-btn">
                             <span class="report-launch-icon" aria-hidden="true">📅</span>
-                            <span class="report-launch-name">WEEKLY</span>
+                            <span class="report-launch-name">Weekly</span>
                         </a>
                         <a href="report.html?period=monthly" class="report-launch-btn">
                             <span class="report-launch-icon" aria-hidden="true">🗓️</span>
-                            <span class="report-launch-name">MONTHLY</span>
+                            <span class="report-launch-name">Monthly</span>
                         </a>
                         <a href="report.html?period=yearly" class="report-launch-btn report-launch-featured">
                             <span class="report-launch-icon" aria-hidden="true">🏆</span>
-                            <span class="report-launch-name">YEARLY</span>
+                            <span class="report-launch-name">Yearly</span>
                         </a>
                     </div>
                 </section>
@@ -248,7 +245,7 @@
                         <div id="recent-mini-log" class="mini-log-list">
                             <p class="muted-text">No sessions saved yet.</p>
                         </div>
-                        <a href="history.html" class="text-link" style="display:inline-block; margin-top: 12px;">View All History →</a>
+                        <a href="history.html" class="text-link" style="display:inline-block; margin-top: 12px;">View Full History →</a>
                     </div>
                 </details>
 
@@ -260,9 +257,9 @@
                     </summary>
                     <div class="retro-accordion-body">
                         <div class="quick-actions">
-                            <button type="button" id="btn-install-app" class="btn-primary">⬇ Install FocusFlow App</button>
-                            <button type="button" id="btn-quick-notify" class="btn-outline">Enable Desktop Alerts</button>
-                            <button type="button" id="btn-guide-card" class="btn-outline">Open Interactive Guide</button>
+                            <button type="button" id="btn-install-app" class="btn-primary">Install FocusFlow App</button>
+                            <button type="button" id="btn-open-stage-util" class="btn-secondary">Open Full-Screen Stage</button>
+                            <button type="button" id="btn-guide-card" class="btn-outline">Interactive Guide</button>
                         </div>
                     </div>
                 </details>
@@ -274,17 +271,17 @@
     <div id="label-modal" class="modal-backdrop hidden">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Manage Session Labels</h2>
+                <h2>Manage Labels</h2>
                 <button type="button" id="btn-close-label-x" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
-            <p class="muted-text" style="margin-bottom: 14px;">Create, rename, pick a color, or delete labels for future sessions. Past history logs stay unchanged.</p>
+            <p class="muted-text" style="margin-bottom: 14px;">Create, rename, recolor, or remove labels for future sessions. Past history logs stay unchanged.</p>
 
             <form id="add-label-form" class="add-label-row">
                 <div class="add-label-input-wrap">
-                    <input type="text" id="new-label-input" placeholder="New label (e.g. Exercise, Revision)" maxlength="24" required>
+                    <input type="text" id="new-label-input" placeholder="New label (e.g. Revision, Math)" maxlength="24" required>
                     <input type="color" id="new-label-color" class="label-color-circle" value="#65a7d6" title="Pick label color" aria-label="Pick label color">
                 </div>
-                <button type="submit" class="btn-primary add-label-submit">ADD</button>
+                <button type="submit" class="btn-primary add-label-submit">Add</button>
             </form>
 
             <div id="label-manager-list" class="label-manager-list"></div>
@@ -310,9 +307,9 @@
             <div class="guide-dots" id="guide-dots" aria-hidden="true"></div>
 
             <div class="guide-footer">
-                <button type="button" id="btn-guide-prev" class="btn-secondary guide-nav-btn">BACK</button>
+                <button type="button" id="btn-guide-prev" class="btn-secondary guide-nav-btn">Back</button>
                 <button type="button" id="btn-guide-skip" class="guide-skip-link">Skip</button>
-                <button type="button" id="btn-guide-next" class="btn-primary guide-nav-btn">NEXT →</button>
+                <button type="button" id="btn-guide-next" class="btn-primary guide-nav-btn">Next →</button>
             </div>
         </div>
     </div>
@@ -324,7 +321,7 @@
                 <h2>Send Feedback</h2>
                 <button type="button" id="btn-close-fb-x" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
-            <p class="muted-text" style="margin-bottom: 14px;">Share ideas, bugs, or features you'd like to see next.</p>
+            <p class="muted-text" style="margin-bottom: 14px;">Share ideas, bugs, or features you would like to see next.</p>
             <form id="modal-feedback-form" class="feedback-form">
                 <div class="rating-row" data-rating-group="modal">
                     <button type="button" class="rate-btn" data-val="1">1 ★</button>
@@ -334,7 +331,7 @@
                     <button type="button" class="rate-btn active" data-val="5">5 ★</button>
                 </div>
                 <textarea id="modal-fb-text" rows="4" placeholder="Write your feedback here..." required></textarea>
-                <button type="submit" class="btn-primary">SEND FEEDBACK</button>
+                <button type="submit" class="btn-primary">Send Feedback</button>
                 <p id="modal-fb-status" class="feedback-msg"></p>
             </form>
         </div>
