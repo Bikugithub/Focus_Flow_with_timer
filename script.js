@@ -44,34 +44,34 @@ const QUOTES = [
 
 const GUIDE_STEPS = [
     {
-        icon: "⏱️",
-        title: "Two Ways to Focus",
-        body: "Switch between structured Pomodoro blocks and unbounded Focus Flow. Both feed one Daily Master Clock and automatically open the animated full-screen stage.",
-        tip: "Tip: Tap Back on the full-screen stage anytime to minimize into a draggable floating timer pill."
+        icon: "01",
+        title: "Launchpad & Focus Stage",
+        body: "Pick your label and optional note on the home screen, then launch directly into the full-screen focus stage. Switch between Pomodoro (with Focus & Break shifts) and unbounded Focus Flow right inside the stage.",
+        tip: "Tip: Tap Back anytime to minimize an active session into a draggable floating timer pill."
     },
     {
-        icon: "🎮",
+        icon: "02",
         title: "2-Hour Milestone Scenes",
-        body: "Pick from 4 retro pixel-art scenes—Mole Dig, Bus Stop, Lakeside Cabin, or real-clock Roadside Camp. Scenes evolve automatically every 2 hours of daily focus.",
+        body: "Choose from 4 atmospheric 60fps scenes—Starfield, Rain Glass, Horizon, or Embers—or drop your own looping clips into scenes/stage-1.mp4 to stage-4.mp4. Scenes evolve every 2 hours of daily focus.",
         tip: "Tip: Use the ◀ and ▶ arrows on the stage to preview any milestone anytime."
     },
     {
-        icon: "🗂️",
-        title: "Searchable History & Labels",
-        body: "Every completed session is logged with its color-coded label, note, and timestamp. Use Manage Labels to create, rename, or recolor categories.",
-        tip: "Tip: Your logs stay private to your device—or synced to your personal account when signed in."
+        icon: "03",
+        title: "Daily Goal Celebration",
+        body: "Set a 4h, 6h, 8h, or custom daily focus target on the home screen or in Settings. Crossing your target triggers a full-screen confetti celebration and retro fanfare.",
+        tip: "Tip: Both Pomodoro and Focus Flow feed the same Daily Master Clock."
     },
     {
-        icon: "🎞️",
+        icon: "04",
         title: "Retro Focus Reports",
-        body: "Generate Weekly, Monthly, or Yearly animated 9-scene recaps right from the home screen, complete with selectable calming retro audio and thermal receipts.",
-        tip: "Tip: Export your report as a .webm video or save the final receipt as a .png image."
+        body: "Generate Weekly, Monthly, or Yearly animated 9-scene recaps with selectable calming retro audio, live preview, synchronized .webm video export, and thermal receipts.",
+        tip: "Tip: Open Reports from the top bar or home screen cards anytime."
     },
     {
-        icon: "🎨",
-        title: "10 Retro Pixel Themes & Sync",
-        body: "Tap the palette icon in the top bar to switch between 5 light and 5 dark retro themes. Sign in under Settings to sync logs, labels, and preferences across devices.",
-        tip: "Tip: Fine-tune Pomodoro durations and completion chimes anytime in Settings."
+        icon: "05",
+        title: "10 Retro Themes & Cloud Sync",
+        body: "Tap the palette icon in the top bar to switch between 5 light and 5 dark retro themes. Sign in under Settings to sync your logs, custom labels, and goals across devices.",
+        tip: "Tip: Your theme choice is saved locally first and synced automatically."
     }
 ];
 
@@ -133,7 +133,7 @@ function escapeHTML(str) {
 }
 
 // ==========================================
-// GLOBAL APP STATE (SHARED WITH report.js & stopwatch.js)
+// GLOBAL APP STATE (SHARED WITH stopwatch.js & report.js)
 // ==========================================
 let settings = normalizeSettings(loadJSON("ff_settings", {}));
 let historyLog = loadJSON("ff_history", []);
@@ -143,7 +143,7 @@ let sessionLabels = loadJSON("ff_custom_labels", DEFAULT_LABELS.slice());
 if (!Array.isArray(sessionLabels) || sessionLabels.length === 0) sessionLabels = DEFAULT_LABELS.slice();
 
 let labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, loadJSON("ff_label_colors", {}));
-let dailyGoalMins = Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "60", 10) || 60);
+let dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
 
 let currentUser = null;
 let userProfileName = (localStorage.getItem("ff_user_name") || "").trim();
@@ -160,8 +160,18 @@ function getLabelColor(label) {
 window.getLabelColor = getLabelColor;
 window.getContrastTextColor = getContrastTextColor;
 
+window.FocusFlowSetDailyGoal = function (mins) {
+    const val = Math.min(960, Math.max(10, parseInt(mins, 10) || 360));
+    dailyGoalMins = val;
+    try {
+        localStorage.setItem("ff_daily_goal", String(val));
+        localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
+    } catch (e) {}
+    savePreferencesToCloud();
+};
+
 // ==========================================
-// WEB AUDIO: COMPLETION CHIMES & AMBIENT SOUNDSCAPES
+// WEB AUDIO: CHIMES, GOAL FANFARE & AMBIENCE
 // ==========================================
 let sharedAudioCtx = null;
 function getAudioCtx() {
@@ -208,12 +218,42 @@ function playChime(typeOverride) {
     } else if (soundType === "drops") {
         [680, 920, 760].forEach((f, i) => playTone(f, i * 0.22, 0.32, "sine", 0.14));
     } else {
-        // Default harmonic chime
         playTone(523.25, 0, 0.85, "sine", 0.16);
         playTone(659.25, 0.16, 0.95, "sine", 0.14);
         playTone(783.99, 0.32, 1.25, "sine", 0.14);
     }
 }
+
+function playGoalFanfare() {
+    if (!settings.sound) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = [
+        { f: 523.25, t: 0.00, d: 0.32, w: "triangle", g: 0.16 },
+        { f: 659.25, t: 0.13, d: 0.32, w: "triangle", g: 0.16 },
+        { f: 783.99, t: 0.26, d: 0.36, w: "triangle", g: 0.18 },
+        { f: 1046.5, t: 0.42, d: 0.95, w: "triangle", g: 0.20 },
+        { f: 523.25, t: 0.42, d: 0.95, w: "sine",     g: 0.11 },
+        { f: 783.99, t: 0.42, d: 0.95, w: "sine",     g: 0.10 }
+    ];
+
+    notes.forEach((n) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = n.w;
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        gain.gain.setValueAtTime(0.0001, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(n.g, now + n.t + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.05);
+    });
+}
+window.playGoalFanfare = playGoalFanfare;
 
 let ambientNode = null;
 let ambientGain = null;
@@ -288,20 +328,30 @@ function startAmbientSound(type) {
     ambientGain = gain;
 }
 
+function setAmbientVolume(v) {
+    ambientVol = Math.max(0, Math.min(1, Number(v) || 0));
+    if (ambientGain) ambientGain.gain.value = Math.max(0.001, ambientVol * 0.28);
+}
+
+window.startAmbientSound = startAmbientSound;
+window.setAmbientVolume = setAmbientVolume;
+window.getAmbientState = () => ({ type: activeAmbientType, volume: ambientVol });
+
 // ==========================================
-// SUPABASE CLOUD SYNC HELPERS
+// SUPABASE CLOUD SYNC HELPERS (TIMESTAMP-SAFE)
 // ==========================================
 async function savePreferencesToCloud() {
     if (!db || !currentUser) return;
     try {
+        const nowIso = new Date().toISOString();
         await db.from("user_preferences").upsert({
             user_id: currentUser.id,
-            theme: document.documentElement.getAttribute("data-theme") || "sage-mist",
+            theme: localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme") || "sage-mist",
             settings,
             labels: sessionLabels,
             label_colors: labelColors,
             daily_goal: dailyGoalMins,
-            updated_at: new Date().toISOString()
+            updated_at: nowIso
         }, { onConflict: "user_id" });
     } catch (e) {}
 }
@@ -316,24 +366,37 @@ async function syncPreferencesFromCloud() {
             .maybeSingle();
         if (error || !data) return;
 
-        if (data.theme) applyTheme(data.theme, false);
-        if (data.settings) {
-            settings = normalizeSettings(data.settings);
-            saveJSON("ff_settings", settings);
+        const cloudTs = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+        const localThemeTs = parseInt(localStorage.getItem("ff_theme_updated_at") || "0", 10) || 0;
+        const localPrefsTs = parseInt(localStorage.getItem("ff_prefs_updated_at") || "0", 10) || 0;
+
+        // Never clobber a newer local theme pick on page navigation
+        if (data.theme && cloudTs > localThemeTs) {
+            applyTheme(data.theme, false);
+        } else if (localThemeTs > cloudTs) {
+            savePreferencesToCloud();
         }
-        if (Array.isArray(data.labels) && data.labels.length) {
-            sessionLabels = data.labels;
-            saveJSON("ff_custom_labels", sessionLabels);
+
+        if (cloudTs >= localPrefsTs) {
+            if (data.settings) {
+                settings = normalizeSettings(data.settings);
+                saveJSON("ff_settings", settings);
+            }
+            if (Array.isArray(data.labels) && data.labels.length) {
+                sessionLabels = data.labels;
+                saveJSON("ff_custom_labels", sessionLabels);
+            }
+            if (data.label_colors && typeof data.label_colors === "object") {
+                labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, data.label_colors);
+                saveJSON("ff_label_colors", labelColors);
+            }
+            if (data.daily_goal) {
+                dailyGoalMins = Math.min(960, Math.max(10, parseInt(data.daily_goal, 10) || 360));
+                localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
+            }
+            if (typeof onPreferencesSynced === "function") onPreferencesSynced();
+            if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
         }
-        if (data.label_colors && typeof data.label_colors === "object") {
-            labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, data.label_colors);
-            saveJSON("ff_label_colors", labelColors);
-        }
-        if (data.daily_goal) {
-            dailyGoalMins = Math.max(10, parseInt(data.daily_goal, 10) || 60);
-            localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
-        }
-        if (typeof onPreferencesSynced === "function") onPreferencesSynced();
     } catch (e) {}
 }
 
@@ -421,7 +484,12 @@ const authReady = (async function initAuth() {
 function applyTheme(themeId, shouldSync) {
     const valid = THEMES.some((t) => t.id === themeId) ? themeId : "sage-mist";
     document.documentElement.setAttribute("data-theme", valid);
-    try { localStorage.setItem("ff_theme_v3", valid); } catch (e) {}
+    try {
+        localStorage.setItem("ff_theme_v3", valid);
+        if (shouldSync !== false) {
+            localStorage.setItem("ff_theme_updated_at", String(Date.now()));
+        }
+    } catch (e) {}
 
     document.querySelectorAll(".theme-circle-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-theme-pick") === valid);
@@ -520,7 +588,6 @@ function computeOverviewStats(logs) {
         }
     });
 
-    // Calculate consecutive day streak ending today or yesterday
     let streak = 0;
     const cursor = new Date();
     if (!dateSet.has(getLocalDateKey(cursor))) {
@@ -583,75 +650,56 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
 }
 
 // ==========================================
-// PAGE 1: FOCUS TIMER (index.html)
+// PAGE 1: FOCUS LAUNCHPAD (index.html)
 // ==========================================
-const timerDisplay = document.getElementById("timer-display");
-if (timerDisplay) {
-    const timerStatus = document.getElementById("timer-status");
-    const startPauseBtn = document.getElementById("btn-start-pause");
-    const resetBtn = document.getElementById("btn-reset");
-    const taskInput = document.getElementById("task-input");
-    const modeSwitcher = document.getElementById("mode-switcher-unified");
-    const focusModeBtn = document.getElementById("mode-focus-btn");
-    const breakGlideSwitch = document.getElementById("break-glide-switch");
-    const modeLockNote = document.getElementById("mode-lock-note");
-    const labelPicker = document.getElementById("label-picker");
+const launchpadCard = document.getElementById("launchpad-card");
+if (launchpadCard) {
     const labelPillGroup = document.getElementById("label-pill-group");
     const quoteBanner = document.getElementById("quote-banner");
     const quoteText = document.getElementById("quote-text");
     const quoteAuthor = document.getElementById("quote-author");
 
-    let timerState = Object.assign({
-        mode: "focus",
-        preferredBreak: "short",
-        remainingSeconds: settings.focus * 60,
-        isRunning: false,
-        isLocked: false,
-        endTime: null,
-        label: sessionLabels[0] || "Study",
-        task: ""
-    }, loadJSON("ff_timer_state", {}));
-
-    if (!sessionLabels.includes(timerState.label)) timerState.label = sessionLabels[0] || "Study";
-    if (taskInput) taskInput.value = timerState.task || "";
-
-    function saveTimerState() { saveJSON("ff_timer_state", timerState); }
-
-    function getModeFullSeconds(mode) {
-        if (mode === "short") return settings.short * 60;
-        if (mode === "long") return settings.long * 60;
-        return settings.focus * 60;
+    function getSelectedLabel() {
+        if (window.FocusFlowEngine && typeof window.FocusFlowEngine.getActiveLabel === "function") {
+            return window.FocusFlowEngine.getActiveLabel();
+        }
+        const st = loadJSON("ff_unified_engine", {});
+        return st.label && sessionLabels.includes(st.label) ? st.label : (sessionLabels[0] || "Study");
     }
 
-    function formatMMSS(sec) {
-        const s = Math.max(0, Math.floor(sec));
-        return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    function setSelectedLabel(lbl) {
+        if (window.FocusFlowEngine && typeof window.FocusFlowEngine.setActiveLabel === "function") {
+            window.FocusFlowEngine.setActiveLabel(lbl);
+        } else {
+            const st = loadJSON("ff_unified_engine", {});
+            st.label = lbl;
+            saveJSON("ff_unified_engine", st);
+        }
     }
 
     function renderLabelPills() {
         if (!labelPillGroup) return;
-        if (!sessionLabels.includes(timerState.label)) timerState.label = sessionLabels[0] || "Study";
+        let activeLbl = getSelectedLabel();
+        if (!sessionLabels.includes(activeLbl)) {
+            activeLbl = sessionLabels[0] || "Study";
+            setSelectedLabel(activeLbl);
+        }
         labelPillGroup.innerHTML = "";
 
         sessionLabels.forEach((lbl) => {
             const col = getLabelColor(lbl);
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "label-pill" + (timerState.label === lbl ? " active" : "");
+            btn.className = "label-pill" + (activeLbl === lbl ? " active" : "");
             btn.style.setProperty("--pill-color", col);
             btn.style.setProperty("--pill-text", getContrastTextColor(col));
             btn.innerHTML = `<span class="label-pill-dot" style="background:${col}"></span><span>${escapeHTML(lbl)}</span>`;
             btn.addEventListener("click", () => {
-                if (timerState.isLocked || timerState.isRunning) return;
-                timerState.label = lbl;
-                saveTimerState();
+                setSelectedLabel(lbl);
                 renderLabelPills();
-                renderTimerUI();
             });
             labelPillGroup.appendChild(btn);
         });
-
-        if (window.FocusFlowEngine) window.FocusFlowEngine.populateFlowLabels();
     }
 
     function updateTodayWidgets() {
@@ -694,33 +742,6 @@ if (timerDisplay) {
     }
     window.FocusFlowRefreshToday = updateTodayWidgets;
 
-    function renderTimerUI() {
-        timerDisplay.textContent = formatMMSS(timerState.remainingSeconds);
-        const modeLabel = timerState.mode === "focus" ? "FOCUS" : (timerState.mode === "long" ? "LONG BREAK" : "SHORT BREAK");
-        if (timerStatus) {
-            timerStatus.textContent = timerState.isRunning ? `${modeLabel}ING` : (timerState.isLocked ? "PAUSED" : "READY");
-        }
-        if (startPauseBtn) startPauseBtn.textContent = timerState.isRunning ? "Pause" : "Start";
-
-        document.body.classList.toggle("focus-active", timerState.isRunning && timerState.mode === "focus");
-
-        const locked = Boolean(timerState.isRunning || timerState.isLocked);
-        modeSwitcher?.classList.toggle("mode-locked", locked);
-        labelPicker?.classList.toggle("labels-locked", locked);
-        modeLockNote?.classList.toggle("hidden", !locked);
-
-        focusModeBtn?.classList.toggle("active", timerState.mode === "focus");
-        if (breakGlideSwitch) {
-            breakGlideSwitch.classList.toggle("break-active", timerState.mode !== "focus");
-            breakGlideSwitch.setAttribute("data-active-break", timerState.preferredBreak || "short");
-            breakGlideSwitch.querySelectorAll(".break-glide-opt").forEach((b) => {
-                b.classList.toggle("active-choice", b.getAttribute("data-break") === (timerState.preferredBreak || "short"));
-            });
-        }
-
-        if (window.FocusFlowEngine) window.FocusFlowEngine.syncAllUI();
-    }
-
     function showQuote() {
         if (!quoteBanner || !quoteText || !quoteAuthor) return;
         const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
@@ -728,196 +749,11 @@ if (timerDisplay) {
         quoteAuthor.textContent = `— ${q.author}`;
         quoteBanner.classList.remove("hidden");
     }
-
-    async function handleTimerComplete() {
-        timerState.isRunning = false;
-        timerState.isLocked = false;
-        timerState.endTime = null;
-        playChime();
-
-        if (timerState.mode === "focus") {
-            const entry = {
-                id: Date.now(),
-                date: getLocalDateKey(),
-                time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-                minutes: settings.focus,
-                label: timerState.label || "General",
-                task: (timerState.task || "").trim() || "Focused Session"
-            };
-            const saved = await addLogToCloud(entry);
-            historyLog.unshift(saved);
-            saveJSON("ff_history", historyLog);
-            updateTodayWidgets();
-            showQuote();
-            timerState.mode = timerState.preferredBreak || "short";
-        } else {
-            timerState.mode = "focus";
-        }
-
-        timerState.remainingSeconds = getModeFullSeconds(timerState.mode);
-        saveTimerState();
-        renderTimerUI();
-
-        if (settings.autoStart) {
-            setTimeout(() => startTimer(), 900);
-        }
-    }
-
-    function startTimer() {
-        if (timerState.isRunning) return;
-        timerState.isRunning = true;
-        timerState.isLocked = true;
-        timerState.endTime = Date.now() + timerState.remainingSeconds * 1000;
-        saveTimerState();
-        renderTimerUI();
-    }
-
-    function pauseTimer() {
-        if (!timerState.isRunning) return;
-        if (timerState.endTime) {
-            timerState.remainingSeconds = Math.max(0, Math.ceil((timerState.endTime - Date.now()) / 1000));
-        }
-        timerState.isRunning = false;
-        timerState.endTime = null;
-        saveTimerState();
-        renderTimerUI();
-    }
-
-    function resetTimer() {
-        timerState.isRunning = false;
-        timerState.isLocked = false;
-        timerState.endTime = null;
-        timerState.remainingSeconds = getModeFullSeconds(timerState.mode);
-        saveTimerState();
-        renderTimerUI();
-    }
-
-    // Mode switchers
-    focusModeBtn?.addEventListener("click", () => {
-        if (timerState.isRunning || timerState.isLocked) return;
-        timerState.mode = "focus";
-        timerState.remainingSeconds = getModeFullSeconds("focus");
-        saveTimerState();
-        renderTimerUI();
-    });
-
-    breakGlideSwitch?.querySelectorAll(".break-glide-opt").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            if (timerState.isRunning || timerState.isLocked) return;
-            const brk = btn.getAttribute("data-break") === "long" ? "long" : "short";
-            timerState.preferredBreak = brk;
-            timerState.mode = brk;
-            timerState.remainingSeconds = getModeFullSeconds(brk);
-            saveTimerState();
-            renderTimerUI();
-        });
-    });
-
-    startPauseBtn?.addEventListener("click", () => {
-        if (timerState.isRunning) pauseTimer();
-        else startTimer();
-    });
-
-    resetBtn?.addEventListener("click", resetTimer);
-
-    taskInput?.addEventListener("input", () => {
-        timerState.task = taskInput.value;
-        saveTimerState();
-    });
+    window.FocusFlowShowQuote = showQuote;
 
     document.getElementById("btn-dismiss-quote")?.addEventListener("click", () => {
         quoteBanner?.classList.add("hidden");
     });
-
-    // Ambient soundscape pills
-    document.querySelectorAll("#ambient-pill-group .ambient-pill").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const type = btn.getAttribute("data-ambient") || "off";
-            document.querySelectorAll("#ambient-pill-group .ambient-pill").forEach((b) => b.classList.toggle("active", b === btn));
-            startAmbientSound(type);
-        });
-    });
-
-    const ambVolSlider = document.getElementById("ambient-volume");
-    if (ambVolSlider) {
-        ambVolSlider.addEventListener("input", () => {
-            ambientVol = Math.max(0, Math.min(1, Number(ambVolSlider.value) / 100));
-            if (ambientGain) ambientGain.gain.value = Math.max(0.001, ambientVol * 0.28);
-        });
-    }
-
-    // Celestial Ring Canvas Animation
-    const ringCanvas = document.getElementById("celestial-ring-canvas");
-    if (ringCanvas) {
-        const rCtx = ringCanvas.getContext("2d");
-        const stardust = Array.from({ length: 26 }, (_, i) => ({
-            ang: (i / 26) * Math.PI * 2,
-            dist: 0.94 + (i % 5) * 0.045,
-            size: 1.6 + (i % 3) * 0.9,
-            speed: 0.14 + (i % 4) * 0.06
-        }));
-
-        function drawRing(ts) {
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
-            const rect = ringCanvas.getBoundingClientRect();
-            const w = Math.max(100, Math.round(rect.width * dpr));
-            const h = Math.max(100, Math.round(rect.height * dpr));
-            if (ringCanvas.width !== w || ringCanvas.height !== h) {
-                ringCanvas.width = w;
-                ringCanvas.height = h;
-            }
-            rCtx.clearRect(0, 0, w, h);
-
-            const cx = w / 2;
-            const cy = h / 2;
-            const radius = Math.min(w, h) * 0.34;
-            const fullSec = Math.max(1, getModeFullSeconds(timerState.mode));
-            const frac = Math.max(0, Math.min(1, timerState.remainingSeconds / fullSec));
-
-            const cs = getComputedStyle(document.documentElement);
-            const accent = cs.getPropertyValue("--accent").trim() || "#358a6d";
-            const borderCol = cs.getPropertyValue("--border").trim() || "#182621";
-
-            // Track ring
-            rCtx.beginPath();
-            rCtx.arc(cx, cy, radius, 0, Math.PI * 2);
-            rCtx.strokeStyle = borderCol;
-            rCtx.globalAlpha = 0.2;
-            rCtx.lineWidth = 10 * dpr;
-            rCtx.stroke();
-            rCtx.globalAlpha = 1;
-
-            // Active golden-accent arc
-            const startAng = -Math.PI / 2;
-            const endAng = startAng + frac * Math.PI * 2;
-            rCtx.save();
-            rCtx.beginPath();
-            rCtx.arc(cx, cy, radius, startAng, endAng);
-            rCtx.strokeStyle = accent;
-            rCtx.lineWidth = 10 * dpr;
-            rCtx.lineCap = "round";
-            rCtx.shadowColor = accent;
-            rCtx.shadowBlur = 16 * dpr;
-            rCtx.stroke();
-            rCtx.restore();
-
-            // Drifting stardust pixels
-            const t = (ts || 0) / 1000;
-            stardust.forEach((p, idx) => {
-                const a = p.ang + t * p.speed * (timerState.isRunning ? 1.5 : 0.45);
-                const r = radius * p.dist + Math.sin(t * 2 + idx) * 4 * dpr;
-                const px = cx + Math.cos(a) * r;
-                const py = cy + Math.sin(a) * r;
-                rCtx.fillStyle = idx % 2 === 0 ? "#ffd166" : accent;
-                rCtx.globalAlpha = 0.45 + 0.4 * Math.sin(t * 3 + idx);
-                rCtx.fillRect(px, py, p.size * dpr, p.size * dpr);
-            });
-            rCtx.globalAlpha = 1;
-
-            requestAnimationFrame(drawRing);
-        }
-        requestAnimationFrame(drawRing);
-    }
 
     // Manage Session Labels Modal
     const labelModal = document.getElementById("label-modal");
@@ -951,12 +787,10 @@ if (timerDisplay) {
                 sessionLabels[idx] = newName;
                 if (oldName !== newName) delete labelColors[oldName];
                 labelColors[newName] = colInp.value;
-                if (timerState.label === oldName) {
-                    timerState.label = newName;
-                    saveTimerState();
-                }
+                if (getSelectedLabel() === oldName) setSelectedLabel(newName);
                 saveJSON("ff_custom_labels", sessionLabels);
                 saveJSON("ff_label_colors", labelColors);
+                localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
                 savePreferencesToCloud();
                 renderLabelPills();
                 renderLabelManager();
@@ -969,11 +803,9 @@ if (timerDisplay) {
             row.querySelector(".btn-del-lbl").addEventListener("click", () => {
                 if (sessionLabels.length <= 1) return;
                 const removed = sessionLabels.splice(idx, 1)[0];
-                if (timerState.label === removed) {
-                    timerState.label = sessionLabels[0];
-                    saveTimerState();
-                }
+                if (getSelectedLabel() === removed) setSelectedLabel(sessionLabels[0]);
                 saveJSON("ff_custom_labels", sessionLabels);
+                localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
                 savePreferencesToCloud();
                 renderLabelPills();
                 renderLabelManager();
@@ -984,7 +816,6 @@ if (timerDisplay) {
     }
 
     document.getElementById("btn-manage-labels")?.addEventListener("click", () => {
-        if (timerState.isRunning || timerState.isLocked) return;
         renderLabelManager();
         labelModal?.classList.remove("hidden");
     });
@@ -1000,6 +831,7 @@ if (timerDisplay) {
         labelColors[name] = (colInp && colInp.value) || "#65a7d6";
         saveJSON("ff_custom_labels", sessionLabels);
         saveJSON("ff_label_colors", labelColors);
+        localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
         savePreferencesToCloud();
         inp.value = "";
         renderLabelPills();
@@ -1052,38 +884,13 @@ if (timerDisplay) {
     document.getElementById("btn-close-fb-x")?.addEventListener("click", () => fbModal?.classList.add("hidden"));
     wireFeedbackForm("modal-feedback-form", "modal-fb-text", "modal-fb-status", "modal", () => fbModal?.classList.add("hidden"));
 
-    // Tick loop
-    setInterval(() => {
-        if (!timerState.isRunning || !timerState.endTime) return;
-        const left = Math.ceil((timerState.endTime - Date.now()) / 1000);
-        if (left <= 0) {
-            timerState.remainingSeconds = 0;
-            handleTimerComplete();
-        } else {
-            timerState.remainingSeconds = left;
-            renderTimerUI();
-        }
-    }, 500);
-
-    // Boot Page 1
-    if (timerState.isRunning && timerState.endTime) {
-        const left = Math.ceil((timerState.endTime - Date.now()) / 1000);
-        if (left <= 0) handleTimerComplete();
-        else timerState.remainingSeconds = left;
-    } else if (!timerState.isLocked) {
-        timerState.remainingSeconds = getModeFullSeconds(timerState.mode);
-    }
-
+    // Boot Launchpad
     renderLabelPills();
     updateTodayWidgets();
-    renderTimerUI();
 
     onPreferencesSynced = () => {
-        if (!timerState.isRunning && !timerState.isLocked) {
-            timerState.remainingSeconds = getModeFullSeconds(timerState.mode);
-        }
         renderLabelPills();
-        renderTimerUI();
+        updateTodayWidgets();
     };
 
     authReady.then(() => {
@@ -1197,7 +1004,6 @@ if (focusChartCanvas) {
         document.getElementById("metric-total-mins").textContent = `${stats.totalMins} min`;
         document.getElementById("metric-sessions").textContent = String(stats.totalSessions);
 
-        // 7-day average
         let sum7 = 0;
         const keys7 = [];
         for (let i = 6; i >= 0; i--) {
@@ -1217,7 +1023,6 @@ if (focusChartCanvas) {
         });
         document.getElementById("metric-avg").textContent = `${Math.round(sum7 / 7)} min`;
 
-        // 7-day label breakdown
         const breakdownEl = document.getElementById("label-breakdown");
         if (breakdownEl) {
             const entries = Object.entries(labelTotals).sort((a, b) => b[1] - a[1]);
@@ -1360,7 +1165,6 @@ if (focusChartCanvas) {
         if (dayMinsEl) dayMinsEl.textContent = `${total}m`;
         if (dayCountEl) dayCountEl.textContent = `${dayLogs.length} session${dayLogs.length === 1 ? "" : "s"}`;
 
-        // Compare vs previous day
         const parts = selectedDateKey.split("-").map(Number);
         const prevDate = new Date(parts[0], parts[1] - 1, parts[2] - 1);
         const prevKey = getLocalDateKey(prevDate);
@@ -1381,7 +1185,6 @@ if (focusChartCanvas) {
             }
         }
 
-        // Top label
         const byLbl = {};
         dayLogs.forEach((h) => {
             const l = h.label || "General";
@@ -1400,11 +1203,9 @@ if (focusChartCanvas) {
             if (topDotEl) topDotEl.classList.add("hidden");
         }
 
-        // Goal progress
         if (goalTxtEl) goalTxtEl.textContent = `${total} / ${dailyGoalMins}m goal`;
         if (goalFillEl) goalFillEl.style.width = `${Math.min(100, Math.round((total / dailyGoalMins) * 100))}%`;
 
-        // Timeline
         if (timelineEl) {
             if (!dayLogs.length) {
                 timelineEl.innerHTML = `<p class="dwa-timeline-empty">No sessions logged on this day.</p>`;
@@ -1428,7 +1229,6 @@ if (focusChartCanvas) {
             }
         }
 
-        // Stacked vertical bar
         if (stackEl) {
             stackEl.classList.toggle("is-empty", !sortedLbls.length);
             if (!sortedLbls.length) {
@@ -1457,12 +1257,10 @@ if (focusChartCanvas) {
         renderDWACalendar();
     });
     document.getElementById("btn-edit-goal")?.addEventListener("click", () => {
-        const val = prompt("Set your daily focus goal (minutes):", String(dailyGoalMins));
+        const val = prompt("Set your daily focus goal (minutes, e.g. 360 for 6h):", String(dailyGoalMins));
         const parsed = parseInt(val || "", 10);
         if (parsed && parsed >= 10 && parsed <= 960) {
-            dailyGoalMins = parsed;
-            localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
-            savePreferencesToCloud();
+            window.FocusFlowSetDailyGoal(parsed);
             renderDWADetails();
         }
     });
@@ -1486,6 +1284,7 @@ if (settingsForm) {
     const inpFocus = document.getElementById("set-focus");
     const inpShort = document.getElementById("set-short");
     const inpLong = document.getElementById("set-long");
+    const inpGoal = document.getElementById("set-daily-goal");
     const inpSound = document.getElementById("set-sound");
     const inpSoundType = document.getElementById("set-sound-type");
     const inpAuto = document.getElementById("set-autostart");
@@ -1495,6 +1294,7 @@ if (settingsForm) {
         inpFocus.value = settings.focus;
         inpShort.value = settings.short;
         inpLong.value = settings.long;
+        if (inpGoal) inpGoal.value = dailyGoalMins;
         inpSound.checked = settings.sound;
         if (inpSoundType) inpSoundType.value = settings.soundType || "chime";
         inpAuto.checked = settings.autoStart;
@@ -1516,16 +1316,17 @@ if (settingsForm) {
             autoStart: inpAuto.checked
         });
 
+        if (inpGoal) {
+            dailyGoalMins = Math.min(960, Math.max(10, parseInt(inpGoal.value, 10) || 360));
+            localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
+        }
+
         syncSettingsFormInputs();
         saveJSON("ff_settings", settings);
+        localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
         await savePreferencesToCloud();
 
-        const currentTimer = loadJSON("ff_timer_state", null);
-        if (currentTimer && !currentTimer.isRunning && !currentTimer.isLocked) {
-            const secs = currentTimer.mode === "short" ? settings.short * 60 : currentTimer.mode === "long" ? settings.long * 60 : settings.focus * 60;
-            currentTimer.remainingSeconds = secs;
-            saveJSON("ff_timer_state", currentTimer);
-        }
+        if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
 
         feedback.textContent = currentUser
             ? "Settings saved and synced to your account."
@@ -1538,7 +1339,6 @@ if (settingsForm) {
         playChime(chosen || "chime");
     });
 
-    // Account Auth
     const authForm = document.getElementById("auth-form");
     const authStatus = document.getElementById("auth-status");
     const authFeedback = document.getElementById("auth-feedback");
@@ -1626,7 +1426,7 @@ if (settingsForm) {
 }
 
 // ==========================================
-// PWA OFFLINE ENGINE & INSTALL APP BUTTONS
+// PWA OFFLINE ENGINE & AUTO-HIDE INSTALL UI
 // ==========================================
 (function initFocusFlowPWA() {
     if ("serviceWorker" in navigator) {
