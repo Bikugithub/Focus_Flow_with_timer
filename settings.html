@@ -48,13 +48,15 @@
             <!-- Install App (Auto-hides once installed) -->
             <section class="card" id="pwa-install-card">
                 <h2 class="card-title">INSTALL FOCUSFLOW APP</h2>
-                <p id="pwa-install-status" class="muted-text" style="margin-bottom: 12px;">Install FocusFlow on your phone or PC to launch fullscreen and work offline.</p>
-                <button type="button" id="btn-install-app-settings" class="btn-primary" style="max-width: 280px;">⬇ Install FocusFlow App</button>
+                <p id="pwa-install-status" class="muted-text" style="margin-bottom: 12px;">Install FocusFlow on your phone or desktop for fullscreen launch and offline access.</p>
+                <button type="button" id="btn-install-app-settings" class="btn-primary" style="max-width: 280px;">Install FocusFlow App</button>
             </section>
 
-            <!-- Timer & Sound Settings -->
+            <!-- Timer & Audio Settings -->
             <section class="card">
-                <h2 class="card-title">TIMER &amp; SOUND SETTINGS</h2>
+                <h1 class="page-heading">Timer &amp; Audio</h1>
+                <p class="muted-text" style="margin-bottom: 16px;">Customize your Pomodoro block durations, completion chime, and auto-start behavior.</p>
+
                 <form id="settings-form" class="settings-form">
                     <div class="form-grid-3">
                         <div class="field">
@@ -74,7 +76,7 @@
                     <div class="toggle-row">
                         <div>
                             <strong>Gentle Audio Alert</strong>
-                            <p class="muted-text">Play a calming sound when a timer finishes.</p>
+                            <p class="muted-text">Play a calming chime when a session completes.</p>
                         </div>
                         <input type="checkbox" id="set-sound" class="checkbox-lg" checked>
                     </div>
@@ -100,22 +102,22 @@
                     </div>
 
                     <div class="settings-actions">
-                        <button type="submit" class="btn-primary">SAVE SETTINGS</button>
-                        <button type="button" id="btn-test-sound" class="btn-secondary">TEST SOUND</button>
+                        <button type="submit" class="btn-primary">Save Settings</button>
+                        <button type="button" id="btn-test-sound" class="btn-secondary">Test Sound</button>
                     </div>
                     <p id="save-feedback" class="feedback-msg"></p>
                 </form>
             </section>
 
-            <!-- Account Login (Name + Email + Password) -->
+            <!-- Account & Cloud Sync -->
             <section class="card">
-                <h2 class="card-title">ACCOUNT LOGIN</h2>
-                <p id="auth-status" class="muted-text" style="margin-bottom: 14px;">Log in or sign up to sync your sessions, custom labels, colors, and settings across devices.</p>
+                <h2 class="card-title">ACCOUNT &amp; CLOUD SYNC</h2>
+                <p id="auth-status" class="muted-text" style="margin-bottom: 14px;">Sign in or create an account to sync your sessions, labels, and preferences across devices.</p>
 
                 <form id="auth-form" class="auth-form">
                     <div class="field">
                         <label for="auth-name">Full Name</label>
-                        <input type="text" id="auth-name" placeholder="Your Full Name" maxlength="60" autocomplete="name">
+                        <input type="text" id="auth-name" placeholder="Your full name" maxlength="60" autocomplete="name">
                     </div>
                     <div class="field">
                         <label for="auth-email">Email Address</label>
@@ -126,8 +128,8 @@
                         <input type="password" id="auth-password" placeholder="••••••••" minlength="6" autocomplete="current-password" required>
                     </div>
                     <div class="auth-btn-row">
-                        <button type="submit" id="btn-email-login" class="btn-primary">LOG IN</button>
-                        <button type="button" id="btn-email-signup" class="btn-secondary">SIGN UP</button>
+                        <button type="submit" id="btn-email-login" class="btn-primary">Sign In</button>
+                        <button type="button" id="btn-email-signup" class="btn-secondary">Create Account</button>
                     </div>
                 </form>
 
@@ -138,7 +140,7 @@
             <!-- Send Feedback -->
             <section class="card">
                 <h2 class="card-title">SEND FEEDBACK</h2>
-                <p class="muted-text" style="margin-bottom: 14px;">Tell us what you love or what we should improve next.</p>
+                <p class="muted-text" style="margin-bottom: 14px;">Share ideas, bugs, or features you would like to see next.</p>
                 <form id="settings-feedback-form" class="feedback-form">
                     <div class="rating-row" data-rating-group="settings">
                         <button type="button" class="rate-btn" data-val="1">1 ★</button>
@@ -148,7 +150,7 @@
                         <button type="button" class="rate-btn active" data-val="5">5 ★</button>
                     </div>
                     <textarea id="settings-fb-text" rows="4" placeholder="Write your feedback here..." required></textarea>
-                    <button type="submit" class="btn-primary" style="max-width: 240px;">SEND FEEDBACK</button>
+                    <button type="submit" class="btn-primary" style="max-width: 240px;">Send Feedback</button>
                     <p id="settings-fb-status" class="feedback-msg"></p>
                 </form>
             </section>
@@ -157,5 +159,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
+    <script src="stopwatch.js"></script>
 </body>
 </html>
