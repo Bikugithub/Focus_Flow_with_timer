@@ -9,20 +9,36 @@ const db = (typeof supabase !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY
     : null;
 
 // ==========================================
-// CONSTANTS & THEME PALETTE
+// 4 ICONIC RETRO PIXEL-ART THEMES (2 LIGHT + 2 DARK)
 // ==========================================
 const THEMES = [
-    { id: "sage-mist",      name: "Sage Mist",      swatch: "linear-gradient(135deg, #d7f2e8, #358a6d)" },
-    { id: "ocean-breeze",   name: "Ocean Breeze",   swatch: "linear-gradient(135deg, #d6eefc, #2779b8)" },
-    { id: "lavender-cloud", name: "Lavender Cloud", swatch: "linear-gradient(135deg, #eae2fc, #6c52c4)" },
-    { id: "warm-peach",     name: "Warm Peach",     swatch: "linear-gradient(135deg, #fce7d6, #c96b34)" },
-    { id: "rose-quartz",    name: "Rose Quartz",    swatch: "linear-gradient(135deg, #fae0e8, #bc5276)" },
-    { id: "midnight-pine",  name: "Midnight Pine",  swatch: "linear-gradient(135deg, #162923, #6dc4a6)" },
-    { id: "deep-ocean",     name: "Deep Ocean",     swatch: "linear-gradient(135deg, #102136, #5eb8e6)" },
-    { id: "twilight-plum",  name: "Twilight Plum",  swatch: "linear-gradient(135deg, #1f172e, #a58be8)" },
-    { id: "amber-dusk",     name: "Amber Dusk",     swatch: "linear-gradient(135deg, #291e16, #dfa066)" },
-    { id: "nordic-slate",   name: "Nordic Slate",   swatch: "linear-gradient(135deg, #161d26, #7ea8c7)" }
+    {
+        id: "gameboy-pocket",
+        name: "Game Boy Pocket",
+        tag: "LCD LIGHT",
+        swatch: "linear-gradient(135deg, #e0f8d0 0%, #88c070 48%, #346856 100%)"
+    },
+    {
+        id: "famicom-paper",
+        name: "Famicom Paper",
+        tag: "PAPER LIGHT",
+        swatch: "linear-gradient(135deg, #f7f1e1 0%, #e8c97a 48%, #c83e3b 100%)"
+    },
+    {
+        id: "cyber-crt",
+        name: "Cyber CRT",
+        tag: "CRT DARK",
+        swatch: "linear-gradient(135deg, #0b0f17 0%, #1d2d44 50%, #5ef2d6 100%)"
+    },
+    {
+        id: "lofi-twilight",
+        name: "Lo-Fi Twilight",
+        tag: "DESK DARK",
+        swatch: "linear-gradient(135deg, #171326 0%, #4b2d5e 50%, #ff7aa2 100%)"
+    }
 ];
+
+const PALETTE_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`;
 
 const DEFAULT_LABELS = ["Study", "Coding", "Reading", "Work", "General"];
 const DEFAULT_LABEL_COLORS = {
@@ -46,31 +62,31 @@ const GUIDE_STEPS = [
     {
         icon: "01",
         title: "Launchpad & Strict Focus Stage",
-        body: "Pick your label and optional note on the home screen, then launch into the full-screen stage. Choose Pomodoro (with Focus & Break shifts) or Focus Flow before starting—once started, your session stays cleanly locked until completion or reset.",
+        body: "Pick your label and optional note on the home screen, then launch into the full-screen stage. Choose Pomodoro (with Focus & Break shifts) or Focus Flow before starting—once started, your session and label stay cleanly locked until completion or reset.",
         tip: "Tip: Tap Back anytime to minimize an active session into a draggable floating timer pill on other pages."
     },
     {
         icon: "02",
-        title: "Walking Lone Boy & +2h Worlds",
-        body: "As your daily focus climbs every 2 hours, the world transforms from Golden Meadow Dawn to Crimson Lakeside, Rainy Indigo Twilight (with umbrella), and Starry Aurora Midnight—or load your own loops in scenes/stage-1.mp4 to stage-4.mp4.",
+        title: "3 Living +2h Parallax Worlds",
+        body: "Choose between Walking Lone Boy, Pixel Express (Study Train), and Skyline Observatory—or drop your own loops into scenes/stage-1.mp4 to stage-4.mp4. Every world evolves automatically every 2 hours of daily focus.",
         tip: "Tip: Preview all 4 milestones with ◀ and ▶ while idle before starting your session."
     },
     {
         icon: "03",
         title: "Auto-Synced Soundscapes",
-        body: "Audio automatically crossfades to match each 2-hour scenery and gently softens whenever you pause. Use the top speaker icon for instant mute, or pick a manual soundscape in the Audio drawer.",
+        body: "Audio crossfades automatically to match each 2-hour scenery and gently softens whenever you pause. Use the top speaker button for instant mute, or lock a manual track in the Audio drawer.",
         tip: "Tip: Both Pomodoro and Focus Flow feed the same Daily Master Clock."
     },
     {
         icon: "04",
-        title: "Daily Goal Celebration & Reports",
+        title: "Goal Celebration & Retro Reports",
         body: "Set a 4h, 6h, 8h, or custom target to unlock a full-screen confetti celebration and fanfare when reached. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
         tip: "Tip: Adjust your daily target anytime from the home screen or Settings."
     },
     {
         icon: "05",
-        title: "10 Retro Themes & Cloud Sync",
-        body: "Tap the palette icon in the top bar to switch between 5 light and 5 dark retro themes. Sign in under Settings to sync your logs, custom labels, and goals across devices.",
+        title: "4 Retro Pixel Themes & Sync",
+        body: "Tap the palette icon in the top bar to switch between Game Boy Pocket, Famicom Paper, Cyber CRT, and Lo-Fi Twilight. Sign in under Settings to sync logs, labels, and preferences across devices.",
         tip: "Tip: Your theme choice is saved locally first and synced automatically."
     }
 ];
@@ -130,6 +146,14 @@ function escapeHTML(str) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+}
+
+function migrateThemeId(id) {
+    if (THEMES.some((t) => t.id === id)) return id;
+    if (id === "midnight-pine" || id === "deep-ocean" || id === "nordic-slate") return "cyber-crt";
+    if (id === "twilight-plum" || id === "amber-dusk") return "lofi-twilight";
+    if (id === "warm-peach" || id === "rose-quartz" || id === "lavender-cloud") return "famicom-paper";
+    return "gameboy-pocket";
 }
 
 // ==========================================
@@ -275,7 +299,6 @@ window.playGoalFanfare = playGoalFanfare;
                 last = (last + 0.025 * white) / 1.025;
                 data[i] = last * 3.4;
             } else {
-                // Soft pink noise
                 b0 = 0.997 * b0 + white * 0.029;
                 b1 = 0.985 * b1 + white * 0.032;
                 b2 = 0.950 * b2 + white * 0.048;
@@ -368,7 +391,6 @@ window.playGoalFanfare = playGoalFanfare;
             osc.stop(t0 + dur + 0.08);
         }
 
-        // 1. GOLDEN MEADOW DAWN: Soft breeze + sparse airy chimes
         if (trackId === "dawn") {
             addNoiseLayer("pink", "bandpass", 420, 1.1, 0.36, 0.12, 140);
             const scale = [523.25, 587.33, 659.25, 783.99, 880.0];
@@ -378,9 +400,7 @@ window.playGoalFanfare = playGoalFanfare;
                 addSoftNote(f, 2.8, "sine", 0.065);
                 step++;
             }, 4200));
-        }
-        // 2. CRIMSON LAKESIDE: Gentle lapping water + warm low-fi pad
-        else if (trackId === "lakeside") {
+        } else if (trackId === "lakeside") {
             addNoiseLayer("brown", "lowpass", 480, 0.8, 0.45, 0.18, 170);
             const chords = [
                 [261.63, 329.63, 392.0],
@@ -395,18 +415,14 @@ window.playGoalFanfare = playGoalFanfare;
             };
             playPad();
             timers.push(setInterval(playPad, 4400));
-        }
-        // 3. RAINY INDIGO TWILIGHT: 2-layer steady rain + crisp drizzle drops
-        else if (trackId === "rain") {
+        } else if (trackId === "rain") {
             addNoiseLayer("pink", "bandpass", 1050, 0.65, 0.44, 0.09, 120);
             addNoiseLayer("brown", "lowpass", 360, 0.7, 0.34, 0.14, 70);
             timers.push(setInterval(() => {
                 const f = 1400 + Math.random() * 900;
                 addSoftNote(f, 0.14, "sine", 0.025);
             }, 680));
-        }
-        // 4. STARRY AURORA MIDNIGHT: Deep night air + serene harmonic drone
-        else {
+        } else {
             addNoiseLayer("brown", "lowpass", 260, 0.9, 0.36, 0.08, 60);
             [130.81, 196.0, 261.63].forEach((freq, idx) => {
                 const osc = ctx.createOscillator();
@@ -466,7 +482,7 @@ async function savePreferencesToCloud() {
         const nowIso = new Date().toISOString();
         await db.from("user_preferences").upsert({
             user_id: currentUser.id,
-            theme: localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme") || "sage-mist",
+            theme: migrateThemeId(localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme")),
             settings,
             labels: sessionLabels,
             label_colors: labelColors,
@@ -491,7 +507,7 @@ async function syncPreferencesFromCloud() {
         const localPrefsTs = parseInt(localStorage.getItem("ff_prefs_updated_at") || "0", 10) || 0;
 
         if (data.theme && cloudTs > localThemeTs) {
-            applyTheme(data.theme, false);
+            applyTheme(migrateThemeId(data.theme), false);
         } else if (localThemeTs > cloudTs) {
             savePreferencesToCloud();
         }
@@ -598,10 +614,10 @@ const authReady = (async function initAuth() {
 })();
 
 // ==========================================
-// THEME POPOVER & AMBIENT PIXEL BACKDROP
+// COMPACT 2x2 RETRO THEME POPOVER & UNIFIED PALETTE ICON
 // ==========================================
 function applyTheme(themeId, shouldSync) {
-    const valid = THEMES.some((t) => t.id === themeId) ? themeId : "sage-mist";
+    const valid = migrateThemeId(themeId);
     document.documentElement.setAttribute("data-theme", valid);
     try {
         localStorage.setItem("ff_theme_v3", valid);
@@ -617,21 +633,25 @@ function applyTheme(themeId, shouldSync) {
 }
 
 (function initThemePopover() {
-    const saved = localStorage.getItem("ff_theme_v3") || "sage-mist";
+    const saved = migrateThemeId(localStorage.getItem("ff_theme_v3"));
     applyTheme(saved, false);
 
     const toggleBtn = document.getElementById("theme-toggle");
     if (!toggleBtn) return;
 
+    // Enforce unified crisp palette icon across all 5 HTML pages
+    toggleBtn.innerHTML = PALETTE_ICON_SVG;
+
     const popover = document.createElement("div");
     popover.className = "theme-popover hidden";
     popover.innerHTML = `
-        <div class="theme-popover-title">RETRO THEMES</div>
+        <div class="theme-popover-title">PIXEL THEMES</div>
         <div class="theme-popover-grid">
             ${THEMES.map((t) => `
                 <button type="button" class="theme-circle-btn" data-theme-pick="${t.id}">
                     <span class="theme-circle-dot" style="background:${t.swatch}"></span>
                     <span class="theme-circle-name">${t.name}</span>
+                    <span class="theme-circle-tag">${t.tag}</span>
                 </button>
             `).join("")}
         </div>
@@ -778,6 +798,10 @@ if (launchpadCard) {
     const quoteText = document.getElementById("quote-text");
     const quoteAuthor = document.getElementById("quote-author");
 
+    function isSessionLocked() {
+        return Boolean(window.FocusFlowEngine && typeof window.FocusFlowEngine.isLocked === "function" && window.FocusFlowEngine.isLocked());
+    }
+
     function getSelectedLabel() {
         if (window.FocusFlowEngine && typeof window.FocusFlowEngine.getActiveLabel === "function") {
             return window.FocusFlowEngine.getActiveLabel();
@@ -787,6 +811,7 @@ if (launchpadCard) {
     }
 
     function setSelectedLabel(lbl) {
+        if (isSessionLocked()) return;
         if (window.FocusFlowEngine && typeof window.FocusFlowEngine.setActiveLabel === "function") {
             window.FocusFlowEngine.setActiveLabel(lbl);
         } else {
@@ -804,16 +829,19 @@ if (launchpadCard) {
             setSelectedLabel(activeLbl);
         }
         labelPillGroup.innerHTML = "";
+        const locked = isSessionLocked();
 
         sessionLabels.forEach((lbl) => {
             const col = getLabelColor(lbl);
             const btn = document.createElement("button");
             btn.type = "button";
+            btn.disabled = locked;
             btn.className = "label-pill" + (activeLbl === lbl ? " active" : "");
             btn.style.setProperty("--pill-color", col);
             btn.style.setProperty("--pill-text", getContrastTextColor(col));
             btn.innerHTML = `<span class="label-pill-dot" style="background:${col}"></span><span>${escapeHTML(lbl)}</span>`;
             btn.addEventListener("click", () => {
+                if (isSessionLocked()) return;
                 setSelectedLabel(lbl);
                 renderLabelPills();
             });
@@ -935,6 +963,7 @@ if (launchpadCard) {
     }
 
     document.getElementById("btn-manage-labels")?.addEventListener("click", () => {
+        if (isSessionLocked()) return;
         renderLabelManager();
         labelModal?.classList.remove("hidden");
     });
@@ -1181,8 +1210,8 @@ if (focusChartCanvas) {
         const w = rect.width;
         const h = rect.height;
         const cs = getComputedStyle(document.documentElement);
-        const accent = cs.getPropertyValue("--accent").trim() || "#358a6d";
-        const ink = cs.getPropertyValue("--ink").trim() || "#182621";
+        const accent = cs.getPropertyValue("--accent").trim() || "#346856";
+        const ink = cs.getPropertyValue("--ink").trim() || "#081820";
         const muted = cs.getPropertyValue("--muted").trim() || "#556";
 
         const totals = keys7.map((k) =>
