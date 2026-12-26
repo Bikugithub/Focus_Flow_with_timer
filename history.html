@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="sage-mist">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Time History</title>
-        <script>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="theme-color" content="#3d8b72">
+    <script>
         (function () {
             try {
                 var savedTheme = localStorage.getItem("ff_theme_v3");
@@ -33,10 +36,11 @@
                 <a href="index.html" class="nav-link">Timer</a>
                 <a href="history.html" class="nav-link active">History</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
+                <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
             </nav>
             <div class="nav-actions">
-                <button type="button" id="theme-toggle" class="icon-btn" title="Switch Theme">☾</button>
+                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">☾</button>
             </div>
         </header>
 
@@ -72,6 +76,7 @@
         </main>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
 </body>
 </html>
