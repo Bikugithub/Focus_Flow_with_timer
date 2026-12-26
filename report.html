@@ -49,11 +49,11 @@
             <section class="card report-toolbar-card">
                 <div class="report-toolbar-top">
                     <div>
-                        <h1 class="page-heading">Retro Focus Report Studio</h1>
-                        <p class="muted-text">Play, preview, and export your animated Weekly, Monthly, or Yearly recap video.</p>
+                        <h1 class="page-heading">Retro Focus Reports</h1>
+                        <p class="muted-text">Preview your animated Weekly, Monthly, or Yearly recap and export with retro calming audio.</p>
                     </div>
                     <button type="button" id="btn-sample-toggle" class="btn-secondary report-sample-btn" aria-pressed="false">
-                        Preview Sample Data: OFF
+                        Sample Preview: Off
                     </button>
                 </div>
 
@@ -72,12 +72,13 @@
                 </div>
             </section>
 
-            <!-- Main Studio Split: Left 9:16 Video Player, Right Scene List & Export -->
+            <!-- Main Studio Split -->
             <section class="report-studio-grid">
+                <!-- Left: 9:16 Animated Player -->
                 <div class="card report-stage-card">
                     <div id="report-story-bars" class="report-story-bars" aria-hidden="true"></div>
 
-                    <div class="report-canvas-wrap" id="report-canvas-wrap" title="Tap left/right to switch scenes">
+                    <div class="report-canvas-wrap" id="report-canvas-wrap" title="Tap left or right to switch scenes">
                         <canvas id="report-canvas" width="540" height="960"></canvas>
                         <div id="report-rec-badge" class="report-rec-badge hidden">● REC 0%</div>
                     </div>
@@ -89,13 +90,37 @@
                     </div>
                 </div>
 
+                <!-- Right: Audio Selector, Export, Scene Jump & Snapshot -->
                 <aside class="side-stack">
                     <section class="card">
-                        <h2 class="card-title">EXPORT &amp; DOWNLOAD</h2>
-                        <p class="muted-text" style="margin-bottom: 14px;">Save the complete 9-scene animated report as a video, or download the final thermal receipt as an image.</p>
-                        <div class="quick-actions">
-                            <button type="button" id="btn-download-video" class="btn-primary">⬇ Download Report Video (.webm)</button>
-                            <button type="button" id="btn-download-receipt" class="btn-secondary">🧾 Save Final Receipt (.png)</button>
+                        <div class="card-header-row" style="margin-bottom: 10px;">
+                            <h2 class="card-title" style="margin-bottom: 0;">EXPORT &amp; RETRO AUDIO</h2>
+                            <button type="button" id="btn-audio-preview" class="btn-mini" aria-pressed="false">♪ Preview Audio</button>
+                        </div>
+                        <p class="muted-text" style="margin-bottom: 12px;">Choose a calming retro soundtrack to bundle into your exported video.</p>
+
+                        <div class="report-audio-grid" id="report-audio-group" role="radiogroup" aria-label="Video Soundtrack">
+                            <button type="button" class="report-audio-btn active" data-audio="musicbox" aria-checked="true">
+                                <span class="audio-btn-title">Lo-Fi Music Box</span>
+                                <span class="audio-btn-sub">Gentle 8-bit arpeggio</span>
+                            </button>
+                            <button type="button" class="report-audio-btn" data-audio="rainchimes" aria-checked="false">
+                                <span class="audio-btn-title">Cozy Rain &amp; Chimes</span>
+                                <span class="audio-btn-sub">Soft rain + warm bells</span>
+                            </button>
+                            <button type="button" class="report-audio-btn" data-audio="synthpad" aria-checked="false">
+                                <span class="audio-btn-title">Dreamy Synth Pad</span>
+                                <span class="audio-btn-sub">Warm retro chords</span>
+                            </button>
+                            <button type="button" class="report-audio-btn" data-audio="silent" aria-checked="false">
+                                <span class="audio-btn-title">Silent</span>
+                                <span class="audio-btn-sub">Video only (no audio)</span>
+                            </button>
+                        </div>
+
+                        <div class="quick-actions" style="margin-top: 14px;">
+                            <button type="button" id="btn-download-video" class="btn-primary">Download Video + Audio (.webm)</button>
+                            <button type="button" id="btn-download-receipt" class="btn-secondary">Save Final Receipt (.png)</button>
                         </div>
                         <p id="report-export-status" class="feedback-msg" style="margin-top: 10px;"></p>
                     </section>
@@ -116,6 +141,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
+    <script src="stopwatch.js"></script>
     <script src="report.js"></script>
 </body>
 </html>
