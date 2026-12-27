@@ -1,19 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="sage-mist">
+<html lang="en" data-theme="retro-sage">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Focus Studio</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#358a6d">
+    <meta name="theme-color" content="#5f7a6a">
     <script>
         (function () {
             try {
-                var savedTheme = localStorage.getItem("ff_theme_v3");
-                if (savedTheme) {
-                    document.documentElement.setAttribute("data-theme", savedTheme);
-                }
+                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var map = {
+                    "sage-mist": "retro-sage",
+                    "gameboy-pocket": "retro-sage",
+                    "famicom-paper": "mocha-journal",
+                    "cyber-crt": "slate-harbor",
+                    "lofi-twilight": "charcoal-desk"
+                };
+                var theme = map[raw] || raw;
+                document.documentElement.setAttribute("data-theme", theme);
             } catch (e) {}
         })();
     </script>
@@ -50,7 +56,6 @@
             </div>
         </header>
 
-        <!-- Motivational Quote Banner -->
         <section id="quote-banner" class="card quote-banner hidden">
             <div>
                 <span class="quote-tag">SESSION COMPLETE</span>
@@ -61,7 +66,7 @@
         </section>
 
         <main class="timer-layout">
-            <!-- Lean Focus Launchpad -->
+            <!-- Focus Launchpad -->
             <section class="card launchpad-card" id="launchpad-card">
                 <!-- Unified Daily Master Clock & Goal Progress -->
                 <div class="master-hero">
@@ -71,10 +76,9 @@
                     </div>
                     <div id="master-day-clock" class="master-hero-clock">00:00:00</div>
 
-                    <!-- Daily Goal Progress & Quick Target Presets -->
                     <div class="home-goal-box">
                         <div class="home-goal-head">
-                            <span id="home-goal-text" class="home-goal-text">0h 00m / 6h 00m goal</span>
+                            <span id="home-goal-text" class="home-goal-text">0m / 6h goal</span>
                             <div class="goal-preset-row" role="group" aria-label="Daily Goal Target">
                                 <button type="button" class="goal-preset-btn" data-goal-mins="240">4h</button>
                                 <button type="button" class="goal-preset-btn" data-goal-mins="360">6h</button>
@@ -88,41 +92,58 @@
                     </div>
                 </div>
 
-                <!-- Session Mode Selector -->
-                <div class="launch-section">
-                    <span class="field-caption">SESSION MODE</span>
-                    <div class="clock-type-switcher" id="launch-mode-switcher" role="tablist" aria-label="Session Mode">
-                        <button type="button" class="clock-tab active" data-launch-mode="pomodoro" role="tab" aria-selected="true">
-                            <span>Pomodoro</span>
-                            <small>Focus &amp; break shifts</small>
+                <!-- 2-Column Animated Collapsible Pickers (Session Mode & Session Label) -->
+                <div class="picker-duo-grid">
+                    <!-- Session Mode Collapsible -->
+                    <div class="retro-drawer" id="mode-drawer">
+                        <button type="button" class="retro-drawer-trigger" id="btn-toggle-mode-drawer" aria-expanded="false" aria-controls="mode-drawer-panel">
+                            <span class="drawer-trig-left">
+                                <span class="drawer-trig-title">Session Mode</span>
+                                <span class="drawer-trig-pill" id="active-mode-pill">Pomodoro</span>
+                            </span>
+                            <span class="drawer-chevron" aria-hidden="true">▾</span>
                         </button>
-                        <button type="button" class="clock-tab" data-launch-mode="flow" role="tab" aria-selected="false">
-                            <span>Focus Flow</span>
-                            <small>Unbounded flow</small>
+                        <div class="retro-drawer-panel" id="mode-drawer-panel">
+                            <div class="retro-drawer-inner">
+                                <div class="mode-stack-list" id="launch-mode-switcher" role="tablist" aria-label="Session Mode">
+                                    <button type="button" class="mode-cascade-btn active" data-launch-mode="pomodoro" role="tab" aria-selected="true">
+                                        <strong>Pomodoro</strong>
+                                        <small>Focus &amp; break shifts</small>
+                                    </button>
+                                    <button type="button" class="mode-cascade-btn" data-launch-mode="flow" role="tab" aria-selected="false">
+                                        <strong>Focus Flow</strong>
+                                        <small>Unbounded flow</small>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Session Label Collapsible -->
+                    <div class="retro-drawer" id="label-picker">
+                        <button type="button" class="retro-drawer-trigger" id="btn-toggle-label-drawer" aria-expanded="false" aria-controls="label-drawer-panel">
+                            <span class="drawer-trig-left">
+                                <span class="drawer-trig-title">Session Label</span>
+                                <span class="drawer-trig-pill" id="active-label-pill">Study</span>
+                            </span>
+                            <span class="drawer-chevron" aria-hidden="true">▾</span>
                         </button>
+                        <div class="retro-drawer-panel" id="label-drawer-panel">
+                            <div class="retro-drawer-inner">
+                                <div class="label-cascade-grid" id="label-pill-group"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Session Label Picker -->
-                <div class="label-picker" id="label-picker">
-                    <div class="label-picker-head">
-                        <span class="field-caption" style="margin-bottom: 0;">SESSION LABEL</span>
-                        <button type="button" id="btn-manage-labels" class="add-session-btn" title="Create, rename, or recolor labels">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>Manage Labels</span>
-                        </button>
-                    </div>
-                    <div class="pill-group" id="label-pill-group"></div>
-                </div>
-
-                <!-- Session Note -->
+                <!-- Optional Session Note -->
                 <div class="task-box">
                     <input type="text" id="task-input" placeholder="Session note (optional)" maxlength="80">
                 </div>
 
                 <!-- Launch Actions -->
                 <div class="launch-actions">
-                    <button type="button" id="btn-launch-start" class="btn-primary launch-main-btn">Start Focus Session</button>
+                    <button type="button" id="btn-launch-start" class="btn-primary launch-main-btn">Start</button>
                     <button type="button" id="btn-launch-stage" class="btn-secondary">Open Stage</button>
                 </div>
                 <p id="launch-status-msg" class="feedback-msg"></p>
@@ -148,7 +169,6 @@
                     </div>
                 </section>
 
-                <!-- Retro Focus Reports Launcher -->
                 <section class="card home-reports-card">
                     <div class="card-header-row" style="margin-bottom: 10px;">
                         <h2 class="card-title" style="margin-bottom: 0;">RETRO FOCUS REPORTS</h2>
@@ -171,7 +191,6 @@
                     </div>
                 </section>
 
-                <!-- Collapsible Recent History -->
                 <details class="card retro-accordion" id="recent-history-accordion">
                     <summary class="retro-accordion-head">
                         <span class="card-title" style="margin-bottom: 0;">RECENT HISTORY</span>
@@ -188,7 +207,6 @@
                     </div>
                 </details>
 
-                <!-- Collapsible Utilities -->
                 <details class="card retro-accordion" id="utilities-accordion">
                     <summary class="retro-accordion-head">
                         <span class="card-title" style="margin-bottom: 0;">UTILITIES</span>
@@ -218,7 +236,7 @@
             <form id="add-label-form" class="add-label-row">
                 <div class="add-label-input-wrap">
                     <input type="text" id="new-label-input" placeholder="New label (e.g. Revision, Math)" maxlength="24" required>
-                    <input type="color" id="new-label-color" class="label-color-circle" value="#65a7d6" title="Pick label color" aria-label="Pick label color">
+                    <input type="color" id="new-label-color" class="label-color-circle" value="#5f7a6a" title="Pick label color" aria-label="Pick label color">
                 </div>
                 <button type="submit" class="btn-primary add-label-submit">Add</button>
             </form>
