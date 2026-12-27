@@ -6,7 +6,7 @@
     <title>FocusFlow | To-Do &amp; Habit</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#5f7a6a">
+    <meta name="theme-color" content="#c85a3a">
     <script>
         (function () {
             try {
@@ -61,7 +61,7 @@
         </div>
 
         <main class="todo-habit-split">
-            <!-- LEFT COLUMN: Clean To-Do List -->
+            <!-- LEFT COLUMN: Animated To-Do List -->
             <section class="card td-clean-card" id="todo">
                 <div class="habits-head">
                     <div class="garden-title-wrap">
@@ -73,12 +73,16 @@
 
                 <div class="td-prog-box">
                     <div class="garden-meter-row">
-                        <span>DAILY COMPLETION</span>
+                        <span id="td-prog-label">DAILY COMPLETION</span>
                         <span id="td-prog-text">0%</span>
                     </div>
-                    <div class="garden-track">
-                        <div id="td-prog-fill" class="garden-fill" style="width: 0%;"></div>
+                    <div id="td-prog-track" class="garden-track td-prog-track">
+                        <div id="td-prog-fill" class="garden-fill td-prog-fill" style="width: 0%;"></div>
                     </div>
+                </div>
+
+                <div id="td-all-done-badge" class="garden-bloom-banner hidden" role="status" aria-live="polite">
+                    ALL TASKS CLEARED! Great momentum today.
                 </div>
 
                 <form id="td-add-form" class="td-add-form">
@@ -94,16 +98,15 @@
                     </div>
                 </form>
 
-                <div class="todo-filter-bar">
-                    <div id="td-label-filters" class="todo-label-filters" aria-label="Filter by subject"></div>
+                <!-- Clean Status Filter Row (Subject Filter Pill Block Removed) -->
+                <div class="todo-filter-bar todo-filter-compact">
+                    <span class="todo-gesture-hint" style="text-align: left;">Swipe right ✓ • Swipe left ✕ • Tap <strong>Focus ▶</strong></span>
                     <div class="todo-status-pills" id="td-status-pills" role="group" aria-label="Filter status">
                         <button type="button" class="todo-mini-filter active" data-status="all">All</button>
                         <button type="button" class="todo-mini-filter" data-status="active">Active</button>
                         <button type="button" class="todo-mini-filter" data-status="done">Done</button>
                     </div>
                 </div>
-
-                <p class="todo-gesture-hint">Swipe right to complete • Swipe left to delete • Tap <strong>Focus ▶</strong> to launch Timer</p>
 
                 <div id="td-task-list" class="td-clean-list"></div>
             </section>
@@ -171,7 +174,7 @@
                     </div>
                 </form>
 
-                <!-- Individual Habit Cards (Flame + Streak + Dot Sheet) -->
+                <!-- Individual Habit Cards (Flame + Streak + Edit + Dot Sheet) -->
                 <div id="hb-list" class="hb-list"></div>
             </section>
         </main>
