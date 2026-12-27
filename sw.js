@@ -1,4 +1,4 @@
-const CACHE_NAME = "focusflow-retro-v11";
+const CACHE_NAME = "focusflow-retro-v12";
 const CORE_ASSETS = [
     "./",
     "./index.html",
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
     "./stopwatch.js",
     "./habits.js",
     "./todo.js",
+    "./articles.js",
     "./zen.js",
     "./report.js",
     "./manifest.json",
