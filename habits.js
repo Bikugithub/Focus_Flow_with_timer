@@ -1,6 +1,7 @@
 // ==========================================
 // FOCUSFLOW DAILY HABITS ENGINE (habits.js)
 // Individual Dot Sheets • Color-Matched Animated Flames
+// Inline Habit Name & Color Editing (Preserves Full History)
 // Highlighted 10-Stage Year-Long Achievement Ladder
 // ==========================================
 (function () {
@@ -132,7 +133,6 @@
             unlockedStages: {},
             selectedColor: HABIT_COLORS[0].hex
         };
-        // Safe one-time migration from earlier ff_garden_v1 habits if present
         const legacy = readJSON("ff_garden_v1", null);
         if (legacy && Array.isArray(legacy.habits) && legacy.habits.length) {
             const today = dateKey();
@@ -163,13 +163,14 @@
     if (!store.selectedColor) store.selectedColor = HABIT_COLORS[0].hex;
 
     let stagesOpen = false;
+    let editingHabitId = null;
+    let editingDraftColor = null;
     let undoPayload = null;
     let undoTimer = null;
     let bannerTimer = null;
 
     function saveStore() { writeJSON("ff_habits_v1", store); }
 
-    // Pure Streak Calculator (counts today backwards, or yesterday backwards if today is still pending)
     function computeStreak(dateMap) {
         if (!dateMap || typeof dateMap !== "object") return 0;
         const today = dateKey();
@@ -211,11 +212,8 @@
         const hadToday = Boolean(store.perfectDates[today]);
         const allDone = store.habits.length > 0 && store.habits.every((h) => h.history && h.history[today]);
 
-        if (allDone) {
-            store.perfectDates[today] = true;
-        } else {
-            delete store.perfectDates[today];
-        }
+        if (allDone) store.perfectDates[today] = true;
+        else delete store.perfectDates[today];
 
         const curStreak = computeStreak(store.perfectDates);
         if (curStreak > (Number(store.bestStreak) || 0)) {
@@ -296,13 +294,11 @@
             masterFlame.innerHTML = buildFlameSVG(masterCol, isPerfectToday || curStreak > 0);
         }
 
-        // Highest unlocked stage
         const unlockedList = ACHIEVEMENT_STAGES.filter((s) => Boolean(store.unlockedStages[s.id]));
         const latestStage = unlockedList.length ? unlockedList[unlockedList.length - 1] : null;
         document.getElementById("hb-current-stage-title").textContent = latestStage ? `${latestStage.num} • ${latestStage.title}` : "Starter";
         document.getElementById("hb-unlocked-ratio").textContent = `${unlockedList.length} / 10 unlocked`;
 
-        // Next milestone progress
         const nextStage = ACHIEVEMENT_STAGES.find((s) => curStreak < s.days) || ACHIEVEMENT_STAGES[ACHIEVEMENT_STAGES.length - 1];
         const prevDays = ACHIEVEMENT_STAGES.reduce((acc, s) => (s.days < nextStage.days ? s.days : acc), 0);
         const pct = curStreak >= 365
@@ -315,7 +311,6 @@
         document.getElementById("hb-next-stage-rem").textContent = curStreak >= 365 ? "365d+" : `${Math.max(0, nextStage.days - curStreak)}d left`;
         document.getElementById("hb-next-stage-fill").style.width = `${pct}%`;
 
-        // 10-Stage Trophy Grid
         const grid = document.getElementById("hb-stages-grid");
         if (grid) {
             grid.innerHTML = ACHIEVEMENT_STAGES.map((st) => {
@@ -350,9 +345,43 @@
         renderAll();
     }
 
+    function startEditHabit(habit) {
+        playSFX("click");
+        editingHabitId = habit.id;
+        editingDraftColor = getColorObj(habit.color).hex;
+        renderHabitCards();
+        const inp = document.querySelector(`.hb-item[data-habit-id="${habit.id}"] .hb-edit-input`);
+        if (inp) {
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+    }
+
+    function saveEditHabit(habit, newTitle) {
+        const clean = String(newTitle || "").trim().slice(0, 56);
+        if (!clean) return;
+        habit.title = clean;
+        if (editingDraftColor) habit.color = editingDraftColor;
+        editingHabitId = null;
+        editingDraftColor = null;
+        playSFX("click");
+        saveStore();
+        renderAll();
+    }
+
+    function cancelEditHabit() {
+        editingHabitId = null;
+        editingDraftColor = null;
+        renderHabitCards();
+    }
+
     function deleteHabit(habit) {
         const idx = store.habits.findIndex((h) => h.id === habit.id);
         if (idx === -1) return;
+        if (editingHabitId === habit.id) {
+            editingHabitId = null;
+            editingDraftColor = null;
+        }
         playSFX("delete");
         const removed = store.habits.splice(idx, 1)[0];
         undoPayload = { habit: removed, idx };
@@ -390,12 +419,14 @@
 
         listEl.innerHTML = "";
         store.habits.forEach((habit) => {
-            const colObj = getColorObj(habit.color);
+            const isEditing = editingHabitId === habit.id;
+            const colObj = getColorObj(isEditing && editingDraftColor ? editingDraftColor : habit.color);
             const doneToday = Boolean(habit.history && habit.history[today]);
             const indStreak = computeStreak(habit.history);
 
             const card = document.createElement("div");
-            card.className = `hb-item ${doneToday ? "is-done-today" : ""}`;
+            card.className = `hb-item ${doneToday ? "is-done-today" : ""} ${isEditing ? "is-editing" : ""}`;
+            card.setAttribute("data-habit-id", String(habit.id));
             card.style.setProperty("--hb-col", colObj.hex);
             card.style.setProperty("--hb-core", colObj.core);
 
@@ -406,32 +437,78 @@
                 return `<span class="hb-dot ${isDone ? "is-filled" : ""} ${isToday ? "is-today" : ""}" data-dot-today="${isToday ? "1" : "0"}" title="${label}"></span>`;
             }).join("");
 
-            card.innerHTML = `
-                <div class="hb-item-top">
-                    <button type="button" class="hb-check-btn ${doneToday ? "checked" : ""}" aria-pressed="${doneToday}" aria-label="Toggle ${esc(habit.title)}">
-                        ${doneToday ? "✓" : ""}
-                    </button>
-                    <span class="hb-item-title">${esc(habit.title)}</span>
-                    <div class="hb-item-right">
-                        <span class="hb-flame-pill ${doneToday ? "is-lit" : ""}" title="Individual streak: ${indStreak} days">
-                            ${buildFlameSVG(colObj, doneToday)}
-                            <span class="hb-flame-num">${indStreak}d</span>
-                        </span>
-                        <button type="button" class="garden-del-btn hb-del-btn" title="Delete habit" aria-label="Delete ${esc(habit.title)}">✕</button>
-                    </div>
-                </div>
-                <div class="hb-dots-wrap">
-                    <div class="hb-dots-grid" style="--dot-cols:${dotCount};">${dotsHTML}</div>
-                    <div class="hb-dots-meta">
-                        <span>Last ${dotCount} days</span>
-                        <span>${doneToday ? "Done today" : "Tap ✓ to light flame"}</span>
-                    </div>
-                </div>
-            `;
+            if (isEditing) {
+                const editSwatches = HABIT_COLORS.map((c) =>
+                    `<button type="button" class="hb-swatch-btn hb-edit-swatch ${colObj.hex === c.hex ? "active" : ""}" data-edit-col="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
+                ).join("");
 
-            card.querySelector(".hb-check-btn").addEventListener("click", () => toggleHabitToday(habit));
-            card.querySelector(".hb-del-btn").addEventListener("click", () => deleteHabit(habit));
-            card.querySelector('.hb-dot[data-dot-today="1"]')?.addEventListener("click", () => toggleHabitToday(habit));
+                card.innerHTML = `
+                    <form class="hb-edit-form">
+                        <div class="hb-edit-row">
+                            <input type="text" class="hb-edit-input" value="${esc(habit.title)}" maxlength="56" required aria-label="Edit habit name">
+                            <button type="submit" class="btn-mini hb-edit-save">Save</button>
+                            <button type="button" class="btn-mini hb-edit-cancel">Cancel</button>
+                        </div>
+                        <div class="hb-swatch-bar">
+                            <span class="hb-swatch-label">COLOR</span>
+                            <div class="hb-color-swatches">${editSwatches}</div>
+                        </div>
+                    </form>
+                    <div class="hb-dots-wrap">
+                        <div class="hb-dots-grid" style="--dot-cols:${dotCount};">${dotsHTML}</div>
+                    </div>
+                `;
+
+                const formEl = card.querySelector(".hb-edit-form");
+                const inputEl = card.querySelector(".hb-edit-input");
+                formEl.addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    saveEditHabit(habit, inputEl.value);
+                });
+                card.querySelector(".hb-edit-cancel").addEventListener("click", cancelEditHabit);
+                inputEl.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape") cancelEditHabit();
+                });
+                card.querySelectorAll(".hb-edit-swatch").forEach((sw) => {
+                    sw.addEventListener("click", () => {
+                        playSFX("click");
+                        editingDraftColor = sw.getAttribute("data-edit-col");
+                        const liveVal = inputEl.value;
+                        renderHabitCards();
+                        const nextInp = document.querySelector(`.hb-item[data-habit-id="${habit.id}"] .hb-edit-input`);
+                        if (nextInp) { nextInp.value = liveVal; nextInp.focus(); }
+                    });
+                });
+            } else {
+                card.innerHTML = `
+                    <div class="hb-item-top">
+                        <button type="button" class="hb-check-btn ${doneToday ? "checked" : ""}" aria-pressed="${doneToday}" aria-label="Toggle ${esc(habit.title)}">
+                            ${doneToday ? "✓" : ""}
+                        </button>
+                        <span class="hb-item-title">${esc(habit.title)}</span>
+                        <div class="hb-item-right">
+                            <span class="hb-flame-pill ${doneToday ? "is-lit" : ""}" title="Individual streak: ${indStreak} days">
+                                ${buildFlameSVG(colObj, doneToday)}
+                                <span class="hb-flame-num">${indStreak}d</span>
+                            </span>
+                            <button type="button" class="garden-del-btn hb-edit-btn" title="Rename habit or change color" aria-label="Edit ${esc(habit.title)}">✎</button>
+                            <button type="button" class="garden-del-btn hb-del-btn" title="Delete habit" aria-label="Delete ${esc(habit.title)}">✕</button>
+                        </div>
+                    </div>
+                    <div class="hb-dots-wrap">
+                        <div class="hb-dots-grid" style="--dot-cols:${dotCount};">${dotsHTML}</div>
+                        <div class="hb-dots-meta">
+                            <span>Last ${dotCount} days</span>
+                            <span>${doneToday ? "Done today" : "Tap ✓ to light flame"}</span>
+                        </div>
+                    </div>
+                `;
+
+                card.querySelector(".hb-check-btn").addEventListener("click", () => toggleHabitToday(habit));
+                card.querySelector(".hb-edit-btn").addEventListener("click", () => startEditHabit(habit));
+                card.querySelector(".hb-del-btn").addEventListener("click", () => deleteHabit(habit));
+                card.querySelector('.hb-dot[data-dot-today="1"]')?.addEventListener("click", () => toggleHabitToday(habit));
+            }
 
             listEl.appendChild(card);
         });
@@ -487,7 +564,9 @@
     let resizeT = null;
     window.addEventListener("resize", () => {
         clearTimeout(resizeT);
-        resizeT = setTimeout(renderHabitCards, 180);
+        resizeT = setTimeout(() => {
+            if (!editingHabitId) renderHabitCards();
+        }, 180);
     });
 
     evaluatePerfectDay(false);
