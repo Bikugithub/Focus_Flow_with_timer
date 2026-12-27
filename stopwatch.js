@@ -1,6 +1,6 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE: 3 POLISHED +2h WORLDS,
-// COLLAPSIBLE MOBILE HUD, STRICT LOCK & AUTO-SYNC AUDIO
+// FOCUSFLOW STAGE ENGINE: POLISHED 3 WORLDS,
+// MULTI-STOP LIGHTING, STRICT LOCK & FOCUS GARDEN HOOK
 // ==========================================
 (function () {
     const TWO_HOURS = 7200;
@@ -10,7 +10,7 @@
             name: "Lone Boy",
             stages: [
                 { short: "0–2h • Dawn",     title: "0–2h • Golden Meadow Dawn",    ambience: "dawn" },
-                { short: "2–4h • Lakeside", "title": "2–4h • Crimson Lakeside",      ambience: "lakeside" },
+                { short: "2–4h • Lakeside", title: "2–4h • Crimson Lakeside",      ambience: "lakeside" },
                 { short: "4–6h • Rain",     title: "4–6h • Rainy Indigo Twilight", ambience: "rain" },
                 { short: "6h+ • Aurora",    title: "6h+ • Starry Aurora Midnight", ambience: "midnight" }
             ]
@@ -270,25 +270,27 @@
             <canvas id="ff-stage-canvas"></canvas>
             <video id="ff-custom-video" class="ff-custom-video hidden" autoplay loop muted playsinline></video>
 
-            <div class="ff-stage-top">
-                <button type="button" id="ff-stage-back" class="ff-stage-btn">← Back</button>
-                <div class="ff-stage-progress-box">
-                    <div class="ff-stage-progress-top">
-                        <span id="ff-stage-master" class="ff-hud-master">TODAY 00:00:00</span>
-                        <span id="ff-stage-next-ms" class="ff-hud-next">NEXT 2H</span>
+            <div class="ff-stage-header-wrap">
+                <div class="ff-stage-top">
+                    <button type="button" id="ff-stage-back" class="ff-stage-btn">← Back</button>
+                    <div class="ff-stage-progress-box">
+                        <div class="ff-stage-progress-top">
+                            <span id="ff-stage-master" class="ff-hud-master">TODAY 00:00:00</span>
+                            <span id="ff-stage-next-ms" class="ff-hud-next">NEXT 2H</span>
+                        </div>
+                        <div class="ff-ms-track"><div id="ff-ms-fill" class="ff-ms-fill" style="width: 0%;"></div></div>
                     </div>
-                    <div class="ff-ms-track"><div id="ff-ms-fill" class="ff-ms-fill" style="width: 0%;"></div></div>
+                    <div class="ff-stage-top-actions">
+                        <button type="button" id="ff-stage-mute" class="ff-stage-btn ff-icon-only" title="Toggle Soundscape" aria-label="Toggle Soundscape">${SVG_VOL_ON}</button>
+                        <button type="button" id="ff-stage-fs" class="ff-stage-btn ff-icon-only" title="Fullscreen" aria-label="Fullscreen">${SVG_EXPAND}</button>
+                    </div>
                 </div>
-                <div class="ff-stage-top-actions">
-                    <button type="button" id="ff-stage-mute" class="ff-stage-btn ff-icon-only" title="Toggle Soundscape" aria-label="Toggle Soundscape">${SVG_VOL_ON}</button>
-                    <button type="button" id="ff-stage-fs" class="ff-stage-btn ff-icon-only" title="Fullscreen" aria-label="Fullscreen">${SVG_EXPAND}</button>
-                </div>
-            </div>
 
-            <div class="ff-stage-milestone-bar">
-                <button type="button" id="ff-stage-prev" class="ff-ms-arrow" aria-label="Preview Previous Milestone">◀</button>
-                <button type="button" id="ff-stage-badge" class="ff-ms-badge" title="Live 2-hour milestone">0–2h • Dawn</button>
-                <button type="button" id="ff-stage-next" class="ff-ms-arrow" aria-label="Preview Next Milestone">▶</button>
+                <div class="ff-stage-milestone-bar">
+                    <button type="button" id="ff-stage-prev" class="ff-ms-arrow" aria-label="Preview Previous Milestone">◀</button>
+                    <button type="button" id="ff-stage-badge" class="ff-ms-badge" title="Live 2-hour milestone">0–2h • Dawn</button>
+                    <button type="button" id="ff-stage-next" class="ff-ms-arrow" aria-label="Preview Next Milestone">▶</button>
+                </div>
             </div>
 
             <div class="ff-stage-hud" id="ff-stage-hud">
@@ -349,7 +351,6 @@
                     </div>
                 </div>
 
-                <!-- Slim Folded Bar (Mobile/Desktop when collapsed) -->
                 <div class="ff-hud-folded-row hidden" id="ff-hud-folded-row">
                     <strong id="ff-folded-clock" class="ff-folded-clock">25:00</strong>
                     <button type="button" id="ff-folded-toggle" class="btn-primary ff-folded-btn">Start</button>
@@ -417,7 +418,6 @@
     const celebCanvas = document.getElementById("ff-celeb-canvas");
     const celebCtx = celebCanvas.getContext("2d");
 
-    // Draggable Floating Pill (non-home pages only)
     function clampPillPosition(x, y) {
         const margin = 10;
         const rect = floatingPill.getBoundingClientRect();
@@ -445,13 +445,10 @@
         let moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
         floatingPill.addEventListener("pointerdown", (e) => {
             if (e.target.closest("button")) return;
-            isDraggingPill = true;
-            moved = false;
-            startX = e.clientX;
-            startY = e.clientY;
+            isDraggingPill = true; moved = false;
+            startX = e.clientX; startY = e.clientY;
             const rect = floatingPill.getBoundingClientRect();
-            origLeft = rect.left;
-            origTop = rect.top;
+            origLeft = rect.left; origTop = rect.top;
             floatingPill.setPointerCapture(e.pointerId);
             floatingPill.classList.add("is-dragging");
         });
@@ -485,15 +482,15 @@
     })();
 
     // ==========================================
-    // PARALLAX ENGINE + SMOOTH ATMOSPHERE DIP TRANSITIONS
+    // PARALLAX ENGINE + MULTI-STOP LIGHTING + ATMOSPHERE DIP
     // ==========================================
     let animRaf = null, animTime = 0, worldDist = 0, walkFactor = 0, walkPhase = 0, drawerLift = 0, lastFrameTs = 0;
     let renderedStageIdx = getCurrentStageIndex();
     let pendingStageIdx = renderedStageIdx;
-    let transitionPhase = "none"; // none | dip | rise
+    let transitionPhase = "none";
     let transitionAlpha = 0;
 
-    const stars = Array.from({ length: 135 }, (_, i) => ({
+    const stars = Array.from({ length: 140 }, (_, i) => ({
         x: Math.random(), y: Math.random() * 0.56, r: 0.75 + (i % 4) * 0.45,
         phase: Math.random() * Math.PI * 2, tint: i % 5 === 0 ? "#ffe5b4" : (i % 7 === 0 ? "#a8dadc" : "#ffffff")
     }));
@@ -509,32 +506,45 @@
     const petals = Array.from({ length: 38 }, (_, i) => ({
         x: Math.random(), y: Math.random(), spX: 0.07 + Math.random() * 0.07, spY: 0.04 + Math.random() * 0.05, size: 3 + (i % 3) * 1.1, phase: Math.random() * Math.PI * 2
     }));
-    const lanterns = Array.from({ length: 22 }, (_, i) => ({
-        x: 0.06 + ((i * 0.19) % 0.88), y: Math.random(), sp: 0.02 + (i % 4) * 0.008, size: 4.5 + (i % 3) * 2.2, phase: i * 1.3
+    const lanterns = Array.from({ length: 20 }, (_, i) => ({
+        x: 0.06 + ((i * 0.19) % 0.88), y: Math.random(), sp: 0.018 + (i % 4) * 0.007, size: 5 + (i % 3) * 2.2, phase: i * 1.3
     }));
-    const wildflowers = Array.from({ length: 28 }, (_, i) => ({
-        x: (i * 0.038 + 0.015) % 1,
-        yOff: 6 + (i % 5) * 7,
+    const wildflowers = Array.from({ length: 34 }, (_, i) => ({
+        x: (i * 0.031 + 0.012) % 1,
+        yOff: 4 + (i % 6) * 5.5,
         hue: i % 3,
-        phase: i * 0.85
+        phase: i * 0.85,
+        tall: 9 + (i % 4) * 3.5
+    }));
+    const groundPebbles = Array.from({ length: 32 }, (_, i) => ({
+        x: (i * 0.037 + 0.01) % 1,
+        yFrac: 0.08 + ((i * 19) % 75) / 100,
+        w: 2.5 + (i % 4) * 1.8
     }));
     const subObservatories = [
-        { xRatio: 0.14, yRatio: 0.84, scale: 0.42 },
-        { xRatio: 0.86, yRatio: 0.80, scale: 0.50 },
-        { xRatio: 0.93, yRatio: 0.90, scale: 0.34 }
+        { xRatio: 0.13, yShift: 26, scale: 0.56 },
+        { xRatio: 0.84, yShift: 34, scale: 0.64 },
+        { xRatio: 0.92, yShift: 14, scale: 0.44 }
     ];
+
+    function drawSoftGlow(ctx, cx, cy, r, rgb, peakAlpha) {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0.00, `rgba(${rgb}, ${peakAlpha})`);
+        g.addColorStop(0.22, `rgba(${rgb}, ${(peakAlpha * 0.58).toFixed(3)})`);
+        g.addColorStop(0.50, `rgba(${rgb}, ${(peakAlpha * 0.22).toFixed(3)})`);
+        g.addColorStop(0.78, `rgba(${rgb}, ${(peakAlpha * 0.06).toFixed(3)})`);
+        g.addColorStop(1.00, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     function drawTrueCrescent(ctx, cx, cy, r, col) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(-0.24);
-        const glow = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 3.0);
-        glow.addColorStop(0, "rgba(235, 246, 255, 0.32)");
-        glow.addColorStop(1, "transparent");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 3.0, 0, Math.PI * 2);
-        ctx.fill();
+        drawSoftGlow(ctx, 0, 0, r * 3.4, "230, 244, 255", 0.34);
 
         const a0 = 0.32 * Math.PI, a1 = 1.68 * Math.PI;
         ctx.fillStyle = col || "#f6f9ff";
@@ -597,9 +607,9 @@
         ctx.globalAlpha = 1;
     }
 
-    function drawStarsAndAurora(ctx, w, h, groundY, t, dpr, includeAurora) {
+    function drawStarsAndAurora(ctx, w, h, groundY, t, dpr, auroraBoost) {
         stars.forEach((s) => {
-            const tw = 0.34 + 0.66 * Math.abs(Math.sin(t * 1.9 + s.phase));
+            const tw = 0.36 + 0.64 * Math.abs(Math.sin(t * 1.9 + s.phase));
             ctx.fillStyle = s.tint;
             ctx.globalAlpha = tw;
             ctx.beginPath();
@@ -608,29 +618,31 @@
         });
         ctx.globalAlpha = 1;
 
-        if (includeAurora) {
+        if (auroraBoost > 0) {
             ctx.save();
             for (let ribbon = 0; ribbon < 2; ribbon++) {
-                const baseY = groundY * (0.28 + ribbon * 0.14);
-                const ag = ctx.createLinearGradient(0, baseY - 62 * dpr, 0, baseY + 52 * dpr);
+                const baseY = groundY * (0.26 + ribbon * 0.15);
+                const ag = ctx.createLinearGradient(0, baseY - 72 * dpr, 0, baseY + 60 * dpr);
                 if (ribbon === 0) {
                     ag.addColorStop(0, "rgba(78, 242, 200, 0)");
-                    ag.addColorStop(0.5, "rgba(78, 242, 200, 0.22)");
+                    ag.addColorStop(0.45, `rgba(78, 242, 200, ${(0.24 * auroraBoost).toFixed(2)})`);
+                    ag.addColorStop(0.75, `rgba(105, 185, 255, ${(0.15 * auroraBoost).toFixed(2)})`);
                     ag.addColorStop(1, "rgba(168, 118, 255, 0)");
                 } else {
                     ag.addColorStop(0, "rgba(168, 118, 255, 0)");
-                    ag.addColorStop(0.5, "rgba(130, 215, 255, 0.16)");
+                    ag.addColorStop(0.5, `rgba(140, 218, 255, ${(0.20 * auroraBoost).toFixed(2)})`);
                     ag.addColorStop(1, "rgba(78, 242, 200, 0)");
                 }
                 ctx.fillStyle = ag;
                 ctx.beginPath();
-                ctx.moveTo(0, baseY + 58 * dpr);
+                ctx.moveTo(0, baseY + 62 * dpr);
                 const step = Math.max(14, Math.floor(w / 32));
                 for (let x = 0; x <= w + step; x += step) {
-                    const wave = Math.sin(x * 0.006 / dpr + t * (0.45 + ribbon * 0.2) + ribbon * 2) * 26 * dpr;
-                    ctx.lineTo(x, baseY + wave - 32 * dpr);
+                    const wave = Math.sin(x * 0.0058 / dpr + t * (0.45 + ribbon * 0.18) + ribbon * 2) * 28 * dpr
+                        + Math.cos(x * 0.01 / dpr - t * 0.3) * 12 * dpr;
+                    ctx.lineTo(x, baseY + wave - 38 * dpr);
                 }
-                ctx.lineTo(w, baseY + 58 * dpr);
+                ctx.lineTo(w, baseY + 62 * dpr);
                 ctx.closePath();
                 ctx.fill();
             }
@@ -653,7 +665,9 @@
         }
     }
 
-    // WORLD 1: WALKING LONE BOY
+    // ==========================================
+    // WORLD 1: WALKING LONE BOY (SMOOTH LIGHTS + TEXTURED GROUND)
+    // ==========================================
     function drawBoyScenery(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         if (stageIdx === 0) {
@@ -661,20 +675,9 @@
             sky.addColorStop(0, "#1d2d50"); sky.addColorStop(0.38, "#6f4e7c"); sky.addColorStop(0.72, "#e07a5f"); sky.addColorStop(1, "#ffdfa8");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
 
-            const sunX = w * 0.68, sunY = groundY * 0.56, sunR = Math.min(w, h) * 0.064;
-            for (let r = 0; r < 4; r++) {
-                ctx.save();
-                ctx.translate(sunX, sunY);
-                ctx.rotate(-0.6 + r * 0.28 + Math.sin(t * 0.22 + r) * 0.03);
-                const rg = ctx.createLinearGradient(0, 0, 0, h * 0.6);
-                rg.addColorStop(0, "rgba(255, 232, 168, 0.14)"); rg.addColorStop(1, "transparent");
-                ctx.fillStyle = rg;
-                ctx.beginPath(); ctx.moveTo(-sunR * 0.4, 0); ctx.lineTo(sunR * 0.4, 0); ctx.lineTo(sunR * 2.4, h * 0.6); ctx.lineTo(-sunR * 2.4, h * 0.6); ctx.closePath(); ctx.fill();
-                ctx.restore();
-            }
-            const bloom = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, sunR * 5.2);
-            bloom.addColorStop(0, "rgba(255, 248, 220, 0.92)"); bloom.addColorStop(0.3, "rgba(255, 214, 130, 0.35)"); bloom.addColorStop(1, "transparent");
-            ctx.fillStyle = bloom; ctx.fillRect(0, 0, w, groundY + 60);
+            const sunX = w * 0.68, sunY = groundY * 0.56, sunR = Math.min(w, h) * 0.062;
+            drawSoftGlow(ctx, sunX, sunY, sunR * 5.6, "255, 224, 155", 0.55);
+            drawSoftGlow(ctx, sunX, sunY, sunR * 2.4, "255, 248, 220", 0.85);
             ctx.fillStyle = "#fff8dc"; ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
 
             ctx.strokeStyle = "rgba(42, 30, 52, 0.65)"; ctx.lineWidth = 1.6 * dpr;
@@ -693,10 +696,8 @@
             sky.addColorStop(0, "#16112e"); sky.addColorStop(0.36, "#5c254d"); sky.addColorStop(0.74, "#c94f4c"); sky.addColorStop(1, "#f7a960");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, lakeTop);
 
-            const sunX = w * 0.5, sunY = lakeTop - Math.min(w, h) * 0.022, sunR = Math.min(w, h) * 0.072;
-            const bloom = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, sunR * 4.5);
-            bloom.addColorStop(0, "rgba(255, 232, 165, 0.9)"); bloom.addColorStop(0.4, "rgba(247, 138, 86, 0.32)"); bloom.addColorStop(1, "transparent");
-            ctx.fillStyle = bloom; ctx.fillRect(0, 0, w, lakeTop);
+            const sunX = w * 0.5, sunY = lakeTop - Math.min(w, h) * 0.02, sunR = Math.min(w, h) * 0.07;
+            drawSoftGlow(ctx, sunX, sunY, sunR * 4.8, "255, 198, 128", 0.52);
 
             ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, lakeTop); ctx.clip();
             ctx.fillStyle = "#ffe5a3"; ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
@@ -714,7 +715,7 @@
                 const ry = lakeTop + 4 * dpr + frac * (groundY - lakeTop - 8 * dpr);
                 const rw = (sunR * 1.85) * (1 - frac * 0.45) + Math.sin(t * 2.8 + i * 1.3) * 14 * dpr;
                 const rx = sunX - rw / 2 + Math.sin(t * 1.9 + i) * 6 * dpr;
-                ctx.fillStyle = `rgba(255, 210, 128, ${(0.52 - frac * 0.32).toFixed(2)})`;
+                ctx.fillStyle = `rgba(255, 210, 128, ${(0.5 - frac * 0.3).toFixed(2)})`;
                 ctx.fillRect(rx, ry, rw, 2.2 * dpr);
             }
         } else if (stageIdx === 2) {
@@ -727,44 +728,63 @@
             const sky = ctx.createLinearGradient(0, 0, 0, groundY);
             sky.addColorStop(0, "#040814"); sky.addColorStop(0.52, "#0a1730"); sky.addColorStop(1, "#132c47");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, groundY + 10);
-            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, true);
+            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, 1.1);
             drawTrueCrescent(ctx, w * 0.78, groundY * 0.28, Math.min(w, h) * 0.038, "#f4f8ff");
             drawRidge(ctx, w, groundY * 0.86, h * 0.085, 0.0034 / dpr, dist * 0.12, "#0d1f36", groundY + 10);
             drawRidge(ctx, w, groundY * 0.94, h * 0.048, 0.0052 / dpr, dist * 0.26, "#081221", groundY + 10);
         }
 
-        // Layered foreground terrain (eliminates empty dark void)
+        // Layered textured ground (no flat dark slab)
         const gnd = ctx.createLinearGradient(0, groundY, 0, h);
-        gnd.addColorStop(0, "#1d2635"); gnd.addColorStop(0.45, "#111824"); gnd.addColorStop(1, "#080c14");
+        gnd.addColorStop(0, stageIdx === 0 ? "#283542" : "#1b2434");
+        gnd.addColorStop(0.32, "#121a28");
+        gnd.addColorStop(1, "#080c14");
         ctx.fillStyle = gnd; ctx.fillRect(0, groundY, w, h - groundY);
 
-        // Soft path band
-        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
-        ctx.fillRect(0, groundY - 2 * dpr, w, 18 * dpr);
+        // Walking path band + roadside verge
+        ctx.fillStyle = "rgba(255, 255, 255, 0.065)";
+        ctx.fillRect(0, groundY - 1 * dpr, w, 24 * dpr);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
+        ctx.fillRect(0, groundY + 23 * dpr, w, 2 * dpr);
 
+        // Subtle scrolling ground pebbles / grain
+        ctx.fillStyle = "rgba(210, 225, 240, 0.08)";
+        groundPebbles.forEach((p) => {
+            const px = ((p.x - dist * 0.0014) % 1 + 1) % 1 * w;
+            const py = groundY + p.yFrac * (h - groundY) * 0.65;
+            ctx.fillRect(px, py, p.w * dpr, 1.6 * dpr);
+        });
+
+        // Passing streetlamps with multi-stop soft glow & wet path bounce
         if (stageIdx === 1 || stageIdx === 2) {
-            const lSpace = 230 * dpr, lOff = (dist * 0.85) % lSpace;
+            const lSpace = 235 * dpr, lOff = (dist * 0.85) % lSpace;
+            const lampRgb = stageIdx === 2 ? "172, 226, 255" : "255, 212, 132";
             for (let lx = -lSpace; lx < w + lSpace; lx += lSpace) {
-                const px = lx - lOff, postH = (stageIdx === 2 ? 84 : 66) * dpr;
-                ctx.fillStyle = "#0a0e18";
+                const px = lx - lOff, postH = (stageIdx === 2 ? 86 : 68) * dpr;
+                ctx.fillStyle = "#0b101b";
                 ctx.fillRect(px - 2 * dpr, groundY - postH, 4 * dpr, postH);
                 ctx.fillRect(px - 2 * dpr, groundY - postH, 16 * dpr, 3 * dpr);
                 const bx = px + 13 * dpr, by = groundY - postH + 4 * dpr;
-                const lg = ctx.createRadialGradient(bx, by, 1, bx, by, 54 * dpr);
-                lg.addColorStop(0, stageIdx === 2 ? "rgba(182, 232, 255, 0.82)" : "rgba(255, 224, 130, 0.82)");
-                lg.addColorStop(1, "transparent");
-                ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(bx, by, 54 * dpr, 0, Math.PI * 2); ctx.fill();
+                drawSoftGlow(ctx, bx, by, 74 * dpr, lampRgb, 0.42);
+                ctx.fillStyle = stageIdx === 2 ? "#e2f7ff" : "#fff2c6";
+                ctx.beginPath(); ctx.arc(bx, by, 3.2 * dpr, 0, Math.PI * 2); ctx.fill();
+
+                // Soft light bounce / puddle reflection on ground below lamp
+                ctx.save();
+                ctx.scale(1, 0.32);
+                drawSoftGlow(ctx, bx, (groundY + 14 * dpr) / 0.32, 56 * dpr, lampRgb, stageIdx === 2 ? 0.30 : 0.20);
+                ctx.restore();
             }
         }
 
         if (stageIdx === 2) {
             drawRainDrops(ctx, w, groundY, t, dpr);
-            ctx.strokeStyle = "rgba(195, 236, 255, 0.55)"; ctx.lineWidth = 1.3 * dpr;
+            ctx.strokeStyle = "rgba(195, 236, 255, 0.5)"; ctx.lineWidth = 1.3 * dpr;
             splashes.forEach((s) => {
                 const cyc = (t * 2.4 + s.phase) % 1;
                 const sx = ((s.x - dist * 0.0008) % 1 + 1) % 1 * w;
                 const sy = groundY + (4 + (s.phase * 14) % 18) * dpr;
-                ctx.globalAlpha = (1 - cyc) * 0.65;
+                ctx.globalAlpha = (1 - cyc) * 0.62;
                 ctx.beginPath(); ctx.ellipse(sx, sy, cyc * 8 * dpr, cyc * 2.8 * dpr, 0, 0, Math.PI * 2); ctx.stroke();
             });
             ctx.globalAlpha = 1;
@@ -773,61 +793,65 @@
 
     function drawWalkingBoy(ctx, w, groundY, stageIdx, t) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
-        const scale = Math.min(1.24, Math.max(0.88, (w / dpr) / 420)) * dpr;
+        const scale = Math.min(1.28, Math.max(0.92, (w / dpr) / 410)) * dpr;
         const bx = w * 0.34;
-        const bob = Math.abs(Math.sin(walkPhase)) * 3.2 * scale * walkFactor;
+        const bob = Math.abs(Math.sin(walkPhase)) * 3.0 * scale * walkFactor;
         const breathe = Math.sin(t * 2.0) * 1.1 * scale * (1 - walkFactor);
         const by = groundY - bob;
-        const strideA = Math.sin(walkPhase) * 0.52 * walkFactor, strideB = -strideA;
-        const armSwing = Math.sin(walkPhase) * 0.38 * walkFactor, lean = 0.08 * walkFactor;
+        const strideA = Math.sin(walkPhase) * 0.5 * walkFactor, strideB = -strideA;
+        const armSwing = Math.sin(walkPhase) * 0.36 * walkFactor, lean = 0.07 * walkFactor;
         const silCol = "#0a0e17";
-        const rimCol = stageIdx === 0 ? "rgba(255, 224, 158, 0.58)" : stageIdx === 1 ? "rgba(255, 186, 118, 0.54)" : stageIdx === 2 ? "rgba(168, 224, 255, 0.5)" : "rgba(114, 242, 200, 0.5)";
+        const rimCol = stageIdx === 0 ? "rgba(255, 224, 158, 0.56)" : stageIdx === 1 ? "rgba(255, 186, 118, 0.52)" : stageIdx === 2 ? "rgba(168, 224, 255, 0.48)" : "rgba(114, 242, 200, 0.48)";
 
         ctx.save();
         ctx.translate(bx, by);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
-        ctx.beginPath(); ctx.ellipse(0, 2 * scale, 18 * scale, 4 * scale, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+        ctx.beginPath(); ctx.ellipse(0, 2 * scale, 19 * scale, 4.2 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
         const hipY = -27 * scale, shoulderY = -53 * scale + breathe;
         function drawLeg(angle, isBack) {
             ctx.save(); ctx.translate(0, hipY); ctx.rotate(angle);
-            ctx.strokeStyle = isBack ? "#151d2e" : silCol; ctx.lineWidth = 7.4 * scale; ctx.lineCap = "round";
+            ctx.strokeStyle = isBack ? "#172033" : silCol; ctx.lineWidth = 7.8 * scale; ctx.lineCap = "round";
             ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14 * scale); ctx.stroke();
             ctx.translate(0, 14 * scale); ctx.rotate(angle < 0 ? -angle * 0.5 : 0.06 * walkFactor);
-            ctx.lineWidth = 6.2 * scale; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(2 * scale, 13 * scale); ctx.stroke(); ctx.restore();
+            ctx.lineWidth = 6.5 * scale; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(2 * scale, 13 * scale); ctx.stroke(); ctx.restore();
         }
         drawLeg(strideB, true);
 
         // Backpack
         ctx.save(); ctx.translate(-7 * scale, shoulderY + 3 * scale); ctx.rotate(lean);
-        ctx.fillStyle = "#161f30"; ctx.beginPath(); ctx.roundRect(-10 * scale, 0, 12 * scale, 22 * scale, 5 * scale); ctx.fill(); ctx.restore();
+        ctx.fillStyle = "#182236"; ctx.beginPath(); ctx.roundRect(-10 * scale, 0, 13 * scale, 22 * scale, 5 * scale); ctx.fill(); ctx.restore();
 
-        // Fuller coat/torso
+        // Fuller coat silhouette
         ctx.save(); ctx.translate(0, shoulderY); ctx.rotate(lean);
         ctx.fillStyle = silCol; ctx.beginPath();
-        ctx.moveTo(-7 * scale, 0); ctx.lineTo(8 * scale, 0); ctx.lineTo(10 * scale, 28 * scale); ctx.lineTo(-9 * scale, 28 * scale);
+        ctx.moveTo(-8 * scale, 0); ctx.lineTo(8 * scale, 0); ctx.lineTo(11 * scale, 29 * scale); ctx.lineTo(-10 * scale, 29 * scale);
         ctx.closePath(); ctx.fill();
         ctx.strokeStyle = rimCol; ctx.lineWidth = 1.4 * scale;
-        ctx.beginPath(); ctx.moveTo(8 * scale, 1 * scale); ctx.lineTo(10 * scale, 27 * scale); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(8 * scale, 1 * scale); ctx.lineTo(11 * scale, 28 * scale); ctx.stroke(); ctx.restore();
 
         drawLeg(strideA, false);
 
-        // Natural draping scarf (never a neon rod)
-        const scarfCol = stageIdx === 0 ? "#c86d51" : stageIdx === 1 ? "#d99b66" : stageIdx === 2 ? "#6aa4d6" : "#64b8a6";
+        // Soft curved scarf (relaxes over shoulder when idle, streams smoothly when walking)
+        const scarfCol = stageIdx === 0 ? "#c87358" : stageIdx === 1 ? "#d49664" : stageIdx === 2 ? "#6f9ec7" : "#649e96";
         ctx.save(); ctx.translate(-2 * scale, shoulderY + 2 * scale);
-        ctx.strokeStyle = scarfCol; ctx.lineWidth = 4.2 * scale; ctx.lineCap = "round";
-        const idleSway = Math.sin(t * 2.0) * 2.2 * scale;
-        const cpX = (-5 * (1 - walkFactor) - 13 * walkFactor) * scale;
-        const cpY = (11 * (1 - walkFactor) + 3 * walkFactor) * scale + idleSway;
-        const endX = (-7 * (1 - walkFactor) - 25 * walkFactor) * scale + idleSway * 0.8;
-        const endY = (20 * (1 - walkFactor) + 6 * walkFactor) * scale + Math.cos(t * 3.8) * 4 * scale * walkFactor;
-        ctx.beginPath(); ctx.moveTo(5 * scale, 0); ctx.lineTo(0, 1.5 * scale); ctx.quadraticCurveTo(cpX, cpY, endX, endY); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = scarfCol; ctx.lineWidth = 3.8 * scale; ctx.lineCap = "round";
+        const idleSway = Math.sin(t * 1.8) * 1.8 * scale;
+        const cpX = (-6 * (1 - walkFactor) - 14 * walkFactor) * scale;
+        const cpY = (9 * (1 - walkFactor) + 2.5 * walkFactor) * scale + idleSway * 0.6;
+        const endX = (-4 * (1 - walkFactor) - 25 * walkFactor) * scale + idleSway;
+        const endY = (17 * (1 - walkFactor) + 5 * walkFactor) * scale + Math.cos(t * 3.6) * 3.8 * scale * walkFactor;
+        ctx.beginPath();
+        ctx.moveTo(5 * scale, 0);
+        ctx.quadraticCurveTo(1 * scale, 2.2 * scale, -1 * scale, 2.2 * scale);
+        ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+        ctx.stroke(); ctx.restore();
 
-        // Head + hood silhouette
+        // Head
         ctx.save(); ctx.translate(2 * scale * lean * 4, shoulderY - 9 * scale);
-        ctx.fillStyle = silCol; ctx.beginPath(); ctx.arc(0, 0, 8.2 * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = silCol; ctx.beginPath(); ctx.arc(0, 0, 8.4 * scale, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = rimCol; ctx.lineWidth = 1.3 * scale;
-        ctx.beginPath(); ctx.arc(0, 0, 8.0 * scale, -0.7, 0.7); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(0, 0, 8.2 * scale, -0.7, 0.7); ctx.stroke(); ctx.restore();
 
         if (stageIdx === 2) {
             ctx.save(); ctx.translate(2 * scale, shoulderY + 3 * scale);
@@ -847,7 +871,9 @@
         ctx.restore();
     }
 
-    // WORLD 2: PIXEL EXPRESS (ARCHED VIADUCT, NO JAIL BARS)
+    // ==========================================
+    // WORLD 2: PIXEL EXPRESS (CURVED ARCH VIADUCT + 3-PLANE SKYLINE)
+    // ==========================================
     function drawTrainWorld(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         const speedDist = dist * 2.2;
@@ -857,12 +883,10 @@
             const sky = ctx.createLinearGradient(0, 0, 0, seaY);
             sky.addColorStop(0, "#1c6e8c"); sky.addColorStop(0.55, "#65b8d6"); sky.addColorStop(1, "#e8f7fa");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, seaY);
-            const bloom = ctx.createRadialGradient(w * 0.76, seaY * 0.34, 4, w * 0.76, seaY * 0.34, Math.min(w, h) * 0.22);
-            bloom.addColorStop(0, "rgba(255, 248, 214, 0.92)"); bloom.addColorStop(1, "transparent");
-            ctx.fillStyle = bloom; ctx.fillRect(0, 0, w, seaY);
+            drawSoftGlow(ctx, w * 0.76, seaY * 0.34, Math.min(w, h) * 0.22, "255, 248, 214", 0.72);
             drawRidge(ctx, w, seaY, h * 0.055, 0.003 / dpr, speedDist * 0.08, "#3e7b8c", seaY + 4);
             const sea = ctx.createLinearGradient(0, seaY, 0, h);
-            sea.addColorStop(0, "#248f9e"); sea.addColorStop(1, "#0b2c3b");
+            sea.addColorStop(0, "#248f9e"); sea.addColorStop(0.5, "#155469"); sea.addColorStop(1, "#0b2c3b");
             ctx.fillStyle = sea; ctx.fillRect(0, seaY, w, h - seaY);
         } else if (stageIdx === 1) {
             const sky = ctx.createLinearGradient(0, 0, 0, groundY);
@@ -872,49 +896,81 @@
             drawRidge(ctx, w, groundY * 0.94, h * 0.06, 0.0045 / dpr, speedDist * 0.22, "#2e1633", h);
         } else if (stageIdx === 2) {
             const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-            sky.addColorStop(0, "#090c1a"); sky.addColorStop(0.6, "#161d38"); sky.addColorStop(1, "#262854");
+            sky.addColorStop(0, "#090c1a"); sky.addColorStop(0.6, "#161e3a"); sky.addColorStop(1, "#2a315e");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-            const bSpace = 48 * dpr, bStart = Math.floor((speedDist * 0.18) / bSpace) - 1, bCount = Math.ceil(w / bSpace) + 3;
-            for (let i = bStart; i < bStart + bCount; i++) {
-                const bx = i * bSpace - speedDist * 0.18;
-                const seed = Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1;
-                const bh = (50 + seed * 95) * dpr, bw = (30 + seed * 14) * dpr;
-                ctx.fillStyle = "#0e1326"; ctx.fillRect(bx, groundY - bh, bw, bh);
-                ctx.fillStyle = i % 3 === 0 ? "#5ef2d6" : (i % 3 === 1 ? "#ff70a6" : "#ffd166");
-                ctx.fillRect(bx, groundY - bh, bw, 2.2 * dpr);
+
+            // Plane 1: Far hazy skyscrapers
+            const farSpace = 62 * dpr, farStart = Math.floor((speedDist * 0.08) / farSpace) - 1, farCount = Math.ceil(w / farSpace) + 3;
+            for (let i = farStart; i < farStart + farCount; i++) {
+                const bx = i * farSpace - speedDist * 0.08;
+                const seed = Math.abs(Math.sin(i * 41.13) * 43758.5453) % 1;
+                const bh = (75 + seed * 120) * dpr, bw = (38 + seed * 18) * dpr;
+                ctx.fillStyle = "#1a2242"; ctx.fillRect(bx, groundY - bh, bw, bh);
             }
-            const mist = ctx.createLinearGradient(0, groundY - 24 * dpr, 0, groundY + 12 * dpr);
-            mist.addColorStop(0, "rgba(22, 29, 56, 0)"); mist.addColorStop(1, "rgba(22, 29, 56, 0.72)");
-            ctx.fillStyle = mist; ctx.fillRect(0, groundY - 24 * dpr, w, 36 * dpr);
+            // Atmospheric haze between far & mid skyline
+            const haze1 = ctx.createLinearGradient(0, groundY - 120 * dpr, 0, groundY);
+            haze1.addColorStop(0, "rgba(42, 49, 94, 0)"); haze1.addColorStop(1, "rgba(42, 49, 94, 0.45)");
+            ctx.fillStyle = haze1; ctx.fillRect(0, groundY - 120 * dpr, w, 120 * dpr);
+
+            // Plane 2: Mid-ground lit towers
+            const midSpace = 48 * dpr, midStart = Math.floor((speedDist * 0.18) / midSpace) - 1, midCount = Math.ceil(w / midSpace) + 3;
+            for (let i = midStart; i < midStart + midCount; i++) {
+                const bx = i * midSpace - speedDist * 0.18;
+                const seed = Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1;
+                const bh = (46 + seed * 86) * dpr, bw = (28 + seed * 14) * dpr;
+                ctx.fillStyle = "#10162c"; ctx.fillRect(bx, groundY - bh, bw, bh);
+                ctx.fillStyle = i % 3 === 0 ? "#6fd9c8" : (i % 3 === 1 ? "#d97a96" : "#e8cf96");
+                ctx.fillRect(bx, groundY - bh, bw, 2.2 * dpr);
+                ctx.fillStyle = "rgba(255, 226, 156, 0.42)";
+                for (let wy = groundY - bh + 10 * dpr; wy < groundY - 10 * dpr; wy += 12 * dpr) {
+                    if ((Math.floor(wy) + i) % 2 === 0) ctx.fillRect(bx + 5 * dpr, wy, 4 * dpr, 5 * dpr);
+                    if ((Math.floor(wy) + i) % 3 !== 0) ctx.fillRect(bx + bw - 9 * dpr, wy, 4 * dpr, 5 * dpr);
+                }
+            }
         } else {
             const sky = ctx.createLinearGradient(0, 0, 0, h);
-            sky.addColorStop(0, "#050714"); sky.addColorStop(0.5, "#111a3d"); sky.addColorStop(1, "#1e2a54");
+            sky.addColorStop(0, "#050816"); sky.addColorStop(0.5, "#111b3e"); sky.addColorStop(1, "#1e2c56");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, true);
+            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, 1.0);
             drawTrueCrescent(ctx, w * 0.78, groundY * 0.26, Math.min(w, h) * 0.036, "#f4f8ff");
+            // Distant soft skyline ridge so night frames never feel like an empty void
+            drawRidge(ctx, w, groundY * 0.94, h * 0.055, 0.0032 / dpr, speedDist * 0.07, "#162142", groundY + 10);
         }
 
-        // Arched Viaduct (fades into mist/clouds—no full-height jail bars)
-        const deckH = 14 * dpr, spanW = 92 * dpr, spanOff = (speedDist * 0.85) % spanW;
-        ctx.fillStyle = "#141a29";
+        // Curved Masonry Arched Viaduct (replaces vertical jail-bar pillars)
+        const deckH = 14 * dpr, spanW = 88 * dpr, spanOff = (speedDist * 0.85) % spanW;
+        const archDepth = 64 * dpr;
+        ctx.fillStyle = stageIdx === 0 ? "#243442" : "#151b2c";
         ctx.fillRect(0, groundY, w, deckH);
-        const archFade = ctx.createLinearGradient(0, groundY + deckH, 0, groundY + 130 * dpr);
-        archFade.addColorStop(0, "rgba(20, 26, 41, 0.92)");
-        archFade.addColorStop(1, "rgba(20, 26, 41, 0)");
-        ctx.fillStyle = archFade;
-        for (let ax = -spanW; ax < w + spanW; ax += spanW) {
-            const x = ax - spanOff;
-            ctx.fillRect(x, groundY + deckH, 16 * dpr, 115 * dpr);
-        }
 
-        // Soft cloud bank below bridge in Stage 3
+        const archGrad = ctx.createLinearGradient(0, groundY + deckH, 0, groundY + deckH + archDepth);
+        archGrad.addColorStop(0, stageIdx === 0 ? "rgba(32, 46, 58, 0.94)" : "rgba(21, 27, 44, 0.94)");
+        archGrad.addColorStop(0.75, stageIdx === 0 ? "rgba(26, 40, 52, 0.45)" : "rgba(18, 24, 40, 0.42)");
+        archGrad.addColorStop(1, "rgba(18, 24, 40, 0)");
+        ctx.fillStyle = archGrad;
+        ctx.beginPath();
+        ctx.moveTo(-spanW, groundY + deckH);
+        ctx.lineTo(w + spanW, groundY + deckH);
+        ctx.lineTo(w + spanW, groundY + deckH + archDepth);
+        for (let ax = Math.ceil((w + spanW) / spanW) * spanW; ax >= -spanW; ax -= spanW) {
+            const cx = ax - spanOff;
+            const r = spanW * 0.36;
+            ctx.lineTo(cx + r, groundY + deckH + archDepth);
+            ctx.lineTo(cx + r, groundY + deckH + r * 0.65);
+            ctx.arc(cx, groundY + deckH + r * 0.65, r, 0, Math.PI, true);
+            ctx.lineTo(cx - r, groundY + deckH + archDepth);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Soft mist/cloud veil below arches
         if (stageIdx === 3) {
-            const cloudGrad = ctx.createLinearGradient(0, groundY + 36 * dpr, 0, h);
-            cloudGrad.addColorStop(0, "rgba(180, 210, 255, 0.0)");
-            cloudGrad.addColorStop(0.35, "rgba(180, 210, 255, 0.22)");
-            cloudGrad.addColorStop(1, "rgba(15, 22, 46, 0.92)");
+            const cloudGrad = ctx.createLinearGradient(0, groundY + 28 * dpr, 0, h);
+            cloudGrad.addColorStop(0, "rgba(180, 210, 255, 0)");
+            cloudGrad.addColorStop(0.32, "rgba(180, 210, 255, 0.18)");
+            cloudGrad.addColorStop(1, "rgba(14, 21, 44, 0.94)");
             ctx.fillStyle = cloudGrad;
-            ctx.fillRect(0, groundY + 36 * dpr, w, h - groundY);
+            ctx.fillRect(0, groundY + 28 * dpr, w, h - groundY);
         }
 
         // 3-Car Study Train
@@ -949,7 +1005,9 @@
         }
     }
 
-    // WORLD 3: SKYLINE OBSERVATORY (WITH 3 NEIGHBORING DOMES + GRASSES + NON-CLASHING FLOWERS)
+    // ==========================================
+    // WORLD 3: SKYLINE OBSERVATORY (DISTINCT VALUE LAYERS + LANTERN BLOOM + GRASS/FLOWERS)
+    // ==========================================
     function drawObservatoryWorld(ctx, w, h, groundY, stageIdx, t) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         const sky = ctx.createLinearGradient(0, 0, 0, groundY);
@@ -960,70 +1018,89 @@
         } else if (stageIdx === 2) {
             sky.addColorStop(0, "#0a0e1f"); sky.addColorStop(0.6, "#18223d"); sky.addColorStop(1, "#2a395e");
         } else {
-            sky.addColorStop(0, "#030612"); sky.addColorStop(0.5, "#0b1530"); sky.addColorStop(1, "#182a52");
+            sky.addColorStop(0, "#040816"); sky.addColorStop(0.5, "#0d1b3b"); sky.addColorStop(1, "#1c335e");
         }
         ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
 
         if (stageIdx === 0) {
-            const sx = w * 0.24, sy = groundY * 0.36, sr = Math.min(w, h) * 0.056;
-            const g = ctx.createRadialGradient(sx, sy, sr * 0.15, sx, sy, sr * 4.8);
-            g.addColorStop(0, "rgba(255, 248, 215, 0.92)"); g.addColorStop(0.35, "rgba(255, 232, 175, 0.28)"); g.addColorStop(1, "transparent");
-            ctx.fillStyle = g; ctx.fillRect(0, 0, w, groundY);
+            const sx = w * 0.24, sy = groundY * 0.36, sr = Math.min(w, h) * 0.054;
+            drawSoftGlow(ctx, sx, sy, sr * 5.2, "255, 240, 195", 0.58);
             ctx.fillStyle = "#fff8dc"; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
         } else if (stageIdx === 1) {
+            // Warm blooming floating sky lanterns
             lanterns.forEach((l) => {
                 const ly = ((l.y - t * l.sp * (0.35 + walkFactor * 0.85)) % 1 + 1) % 1 * (groundY - 14 * dpr);
                 const lx = l.x * w + Math.sin(t * 0.9 + l.phase) * 10 * dpr;
-                ctx.fillStyle = "rgba(255, 210, 120, 0.72)";
+                drawSoftGlow(ctx, lx, ly, l.size * 4.5 * dpr, "255, 206, 118", 0.42);
+                ctx.fillStyle = "#ffe29a";
                 ctx.beginPath(); ctx.roundRect(lx - l.size * 0.5 * dpr, ly - l.size * 0.65 * dpr, l.size * dpr, l.size * 1.3 * dpr, 2 * dpr); ctx.fill();
             });
         } else if (stageIdx === 3) {
-            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, false);
+            drawStarsAndAurora(ctx, w, h, groundY, t, dpr, 1.35);
             drawTrueCrescent(ctx, w * 0.22, groundY * 0.25, Math.min(w, h) * 0.036, "#f4f8ff");
         }
 
-        // Distant ridge
-        drawRidge(ctx, w, groundY * 0.88, h * 0.065, 0.0034 / dpr, 40, stageIdx === 0 ? "#4e7694" : "#1a243d", groundY + 12);
+        // Far ridge + atmospheric haze (prevents silhouette collapse)
+        const farRidgeCol = stageIdx === 0 ? "#5a829e" : (stageIdx === 1 ? "#4f253c" : "#1f2e4d");
+        drawRidge(ctx, w, groundY * 0.87, h * 0.068, 0.0034 / dpr, 40, farRidgeCol, groundY + 14);
+        const ridgeMist = ctx.createLinearGradient(0, groundY - 46 * dpr, 0, groundY + 6 * dpr);
+        ridgeMist.addColorStop(0, "rgba(255, 255, 255, 0)");
+        ridgeMist.addColorStop(1, stageIdx === 0 ? "rgba(255, 238, 212, 0.30)" : (stageIdx === 1 ? "rgba(255, 184, 128, 0.24)" : "rgba(110, 165, 215, 0.18)"));
+        ctx.fillStyle = ridgeMist; ctx.fillRect(0, groundY - 46 * dpr, w, 52 * dpr);
 
-        // 3 smaller neighboring observatories on terraced ridges
+        // 3 Neighboring Mountain Observatories (distinct rims, bases & warm slits)
         subObservatories.forEach((sub, idx) => {
-            const ox = w * sub.xRatio, oy = groundY - (1 - sub.yRatio) * 120 * dpr;
+            const ox = w * sub.xRatio;
+            const oy = groundY - sub.yShift * dpr;
             const r = 24 * dpr * sub.scale;
-            ctx.fillStyle = stageIdx === 0 ? "#36536b" : "#1b253d";
-            ctx.fillRect(ox - r * 0.85, oy - r * 0.3, r * 1.7, r * 1.2);
-            ctx.beginPath(); ctx.arc(ox, oy - r * 0.3, r * 0.85, Math.PI, 0); ctx.fill();
-            ctx.fillStyle = stageIdx >= 1 ? "rgba(255, 214, 130, 0.75)" : "rgba(255, 240, 200, 0.45)";
-            ctx.fillRect(ox - r * 0.16, oy - r * 0.75, r * 0.32, r * 0.42);
+            ctx.fillStyle = stageIdx === 0 ? "#3f5d75" : (stageIdx === 1 ? "#331e36" : "#253452");
+            ctx.strokeStyle = stageIdx === 0 ? "rgba(255, 245, 224, 0.38)" : "rgba(215, 232, 250, 0.34)";
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.fillRect(ox - r * 0.9, oy - r * 0.25, r * 1.8, r * 1.45);
+            ctx.beginPath(); ctx.arc(ox, oy - r * 0.25, r * 0.9, Math.PI, 0); ctx.fill(); ctx.stroke();
+
+            // Warm observatory slit
+            ctx.fillStyle = stageIdx >= 1 ? "#ffd685" : "#fff1c7";
+            ctx.fillRect(ox - r * 0.18, oy - r * 0.78, r * 0.36, r * 0.48);
             if (idx === 1 && stageIdx === 3) {
-                ctx.strokeStyle = "#8ab4d6"; ctx.lineWidth = 2 * dpr;
-                ctx.beginPath(); ctx.moveTo(ox, oy - r * 1.05); ctx.lineTo(ox + r * 0.9, oy - r * 1.55); ctx.stroke();
+                ctx.strokeStyle = "#9ec8e8"; ctx.lineWidth = 2.2 * dpr;
+                ctx.beginPath(); ctx.moveTo(ox, oy - r * 1.05); ctx.lineTo(ox + r * 0.95, oy - r * 1.6); ctx.stroke();
             }
         });
 
-        // Terrace meadow ground
-        const terr = ctx.createLinearGradient(0, groundY, 0, h);
-        terr.addColorStop(0, stageIdx === 0 ? "#2d4c3e" : "#162426");
-        terr.addColorStop(1, "#091014");
-        ctx.fillStyle = terr; ctx.fillRect(0, groundY, w, h - groundY);
+        // Curved foreground meadow terrace (eliminates hard flat seam)
+        const terr = ctx.createLinearGradient(0, groundY - 8 * dpr, 0, h);
+        terr.addColorStop(0, stageIdx === 0 ? "#325745" : (stageIdx === 1 ? "#2b2530" : "#18292d"));
+        terr.addColorStop(0.5, "#111b20");
+        terr.addColorStop(1, "#080e13");
+        ctx.fillStyle = terr;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 4 * dpr);
+        ctx.quadraticCurveTo(w * 0.5, groundY - 12 * dpr, w, groundY + 4 * dpr);
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-        // Main Observatory Tower (distinct slate-bronze silhouette with rim light)
-        const tx = w * 0.60, tw = Math.min(108 * dpr, w * 0.27), th = 94 * dpr;
-        ctx.fillStyle = "#1c2436";
-        ctx.strokeStyle = "rgba(220, 235, 245, 0.25)"; ctx.lineWidth = 1.4 * dpr;
+        // Main Observatory Sanctuary (clear contrast + warm rim light)
+        const tx = w * 0.60, tw = Math.min(110 * dpr, w * 0.27), th = 94 * dpr;
+        ctx.fillStyle = stageIdx === 0 ? "#2c3d52" : (stageIdx === 1 ? "#271b30" : "#1d2940");
+        ctx.strokeStyle = stageIdx === 1 ? "rgba(255, 204, 148, 0.45)" : "rgba(215, 235, 250, 0.38)";
+        ctx.lineWidth = 1.6 * dpr;
         ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 6 * dpr);
-        ctx.beginPath(); ctx.arc(tx, groundY - th, tw * 0.46, Math.PI, 0); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, groundY - th, tw * 0.47, Math.PI, 0); ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = "#ffd97d";
-        ctx.beginPath(); ctx.roundRect(tx - 11 * dpr, groundY - th + 24 * dpr, 22 * dpr, 32 * dpr, [11 * dpr, 11 * dpr, 2 * dpr, 2 * dpr]); ctx.fill();
+        // Warm arched study window with soft spill
+        const winY = groundY - th + 24 * dpr;
+        drawSoftGlow(ctx, tx, winY + 16 * dpr, 54 * dpr, "255, 214, 128", 0.38);
+        ctx.fillStyle = "#ffe094";
+        ctx.beginPath(); ctx.roundRect(tx - 11 * dpr, winY, 22 * dpr, 32 * dpr, [11 * dpr, 11 * dpr, 2 * dpr, 2 * dpr]); ctx.fill();
 
-        // Windmill with clearly separated light-stone tower
-        const wx = w * 0.27, wh = 80 * dpr;
-        ctx.fillStyle = stageIdx === 0 ? "#d8cbb8" : "#4b556b";
+        // Windmill with high-contrast stone tower
+        const wx = w * 0.27, wh = 82 * dpr;
+        ctx.fillStyle = stageIdx === 0 ? "#dfd2be" : (stageIdx === 1 ? "#7a5b63" : "#53647d");
         ctx.beginPath();
         ctx.moveTo(wx - 13 * dpr, groundY); ctx.lineTo(wx - 5 * dpr, groundY - wh); ctx.lineTo(wx + 5 * dpr, groundY - wh); ctx.lineTo(wx + 13 * dpr, groundY);
         ctx.closePath(); ctx.fill();
         ctx.save(); ctx.translate(wx, groundY - wh + 6 * dpr); ctx.rotate(worldDist * 0.024 + 0.4);
-        ctx.strokeStyle = stageIdx === 0 ? "#3c322a" : "#cfd8e3"; ctx.lineWidth = 2.6 * dpr;
+        ctx.strokeStyle = stageIdx === 0 ? "#3c322a" : "#dde6f0"; ctx.lineWidth = 2.6 * dpr;
         for (let b = 0; b < 4; b++) {
             ctx.rotate(Math.PI / 2);
             ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -32 * dpr); ctx.stroke();
@@ -1031,27 +1108,41 @@
         ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * dpr, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        // Swaying grasses & vibrant wildflowers (cool/moonlit in Rain & Midnight so zero sky clash)
+        // Layered swaying grass tufts & clustered wildflowers (non-clashing palette)
         const isDark = stageIdx >= 2;
         const flowerCols = isDark
-            ? ["#9be7d8", "#b8c7ff", "#e8d6a8"]
-            : ["#f4a261", "#e9c46a", "#f28482"];
+            ? ["#9be0d2", "#b8c9f5", "#e8dbb2"]
+            : ["#f4a261", "#e9c46a", "#ee8f8a"];
 
         wildflowers.forEach((f) => {
             const fx = f.x * w;
             const fy = groundY + f.yOff * dpr;
-            const sway = Math.sin(t * 2.2 + f.phase) * 3.5 * dpr;
-            ctx.strokeStyle = isDark ? "#3b7a6b" : "#4f8a68";
-            ctx.lineWidth = 1.6 * dpr;
-            ctx.beginPath(); ctx.moveTo(fx, fy + 10 * dpr); ctx.quadraticCurveTo(fx + sway * 0.5, fy + 4 * dpr, fx + sway, fy); ctx.stroke();
+            const sway = Math.sin(t * 2.1 + f.phase) * 3.2 * dpr;
+            ctx.strokeStyle = isDark ? "#33695e" : "#4b8563";
+            ctx.lineWidth = 1.5 * dpr;
+            // Two flanking grass blades + flower stem
+            ctx.beginPath();
+            ctx.moveTo(fx - 3 * dpr, fy + f.tall * dpr);
+            ctx.quadraticCurveTo(fx - 4 * dpr + sway * 0.4, fy + f.tall * 0.4 * dpr, fx - 5 * dpr + sway, fy + 2 * dpr);
+            ctx.moveTo(fx + 3 * dpr, fy + f.tall * dpr);
+            ctx.quadraticCurveTo(fx + 4 * dpr + sway * 0.4, fy + f.tall * 0.4 * dpr, fx + 5 * dpr + sway, fy + 2 * dpr);
+            ctx.moveTo(fx, fy + f.tall * dpr);
+            ctx.quadraticCurveTo(fx + sway * 0.5, fy + f.tall * 0.4 * dpr, fx + sway, fy);
+            ctx.stroke();
+
+            // Delicate 3-petal cluster instead of lollipop dot
             ctx.fillStyle = flowerCols[f.hue];
-            ctx.beginPath(); ctx.arc(fx + sway, fy, 2.7 * dpr, 0, Math.PI * 2); ctx.fill();
+            const bx = fx + sway, by = fy;
+            ctx.beginPath();
+            ctx.arc(bx - 1.6 * dpr, by + 0.6 * dpr, 1.7 * dpr, 0, Math.PI * 2);
+            ctx.arc(bx + 1.6 * dpr, by + 0.6 * dpr, 1.7 * dpr, 0, Math.PI * 2);
+            ctx.arc(bx, by - 1.2 * dpr, 1.7 * dpr, 0, Math.PI * 2);
+            ctx.fill();
         });
 
         if (stageIdx === 2) drawRainDrops(ctx, w, h, t, dpr);
     }
 
-    // Seamless Custom Clips (no black flash)
     function syncCustomClip(stageIdx) {
         if (engine.visualMode !== "custom") {
             customVideoReady = false;
@@ -1148,7 +1239,7 @@
             const isLandscape = w >= h * 1.15;
             const baseGround = engine.hudCompact
                 ? (isLandscape ? h * 0.68 : h * 0.62)
-                : (isLandscape ? h * 0.60 : h * 0.48);
+                : (isLandscape ? h * 0.60 : h * 0.49);
             const groundY = baseGround - drawerLift * (h * 0.09);
 
             drawActiveWorld(stageCtx, w, h, groundY, renderedStageIdx, animTime, worldDist);
@@ -1234,18 +1325,25 @@
         else closeStageOverlay(true);
     });
 
-    // Core Clock Actions
+    // Core Clock Actions (Strict >= 1m Guard + Focus Garden Sync)
     async function logSessionEntry(mins, fallbackTask) {
+        const cleanMins = Math.floor(Number(mins) || 0);
+        if (cleanMins < 1) return null;
+
         const entry = {
             id: Date.now(), date: todayKey(),
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            minutes: Math.max(1, Math.round(mins)), label: engine.label || "General",
+            minutes: cleanMins, label: engine.label || "General",
             task: (engine.task || "").trim() || fallbackTask || "Focused Session"
         };
         let saved = entry;
         if (typeof addLogToCloud === "function") saved = await addLogToCloud(entry);
         if (typeof historyLog !== "undefined" && Array.isArray(historyLog)) { historyLog.unshift(saved); writeJSON("ff_history", historyLog); }
         else { const arr = readJSON("ff_history", []); arr.unshift(saved); writeJSON("ff_history", arr); }
+
+        if (window.FocusFlowGarden && typeof window.FocusFlowGarden.onFocusComplete === "function") {
+            window.FocusFlowGarden.onFocusComplete(cleanMins);
+        }
         if (typeof window.FocusFlowRefreshToday === "function") window.FocusFlowRefreshToday();
         if (typeof window.FocusFlowShowQuote === "function") window.FocusFlowShowQuote();
         checkGoalReached();
@@ -1310,8 +1408,9 @@
     }
 
     async function finishAndSaveFlow() {
-        const mins = Math.floor(getFlowElapsedSec() / 60);
-        if (mins < 1) return;
+        const elapsed = getFlowElapsedSec();
+        if (elapsed < 60) return; // Strict 60s guard: never save partial test runs
+        const mins = Math.floor(elapsed / 60);
         resetFlow(true);
         if (typeof playChime === "function") playChime();
         await logSessionEntry(mins, "Focus Flow Session");
@@ -1399,7 +1498,6 @@
             else launchStartBtn.textContent = "Start";
         }
 
-        // Stage HUD
         document.getElementById("ff-stage-master").textContent = `TODAY ${masterStr}`;
         const msFillEl = document.getElementById("ff-ms-fill");
         const nextMsEl = document.getElementById("ff-stage-next-ms");
@@ -1617,6 +1715,12 @@
         isLocked: isAnySessionLocked,
         getActiveLabel: () => engine.label,
         setActiveLabel: (lbl) => { if (isAnySessionLocked()) return; engine.label = lbl || "Study"; saveEngine(); syncAllUI(); },
+        setTaskNote: (note) => {
+            if (isAnySessionLocked()) return;
+            engine.task = String(note || "").slice(0, 80);
+            if (taskInput) taskInput.value = engine.task;
+            saveEngine();
+        },
         onSettingsChanged: () => { if (!engine.pomoRunning && !engine.pomoLocked) { engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase); saveEngine(); } syncAllUI(); }
     };
 })();
