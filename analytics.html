@@ -1,19 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="sage-mist">
+<html lang="en" data-theme="retro-sage">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Analytics</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#3d8b72">
+    <meta name="theme-color" content="#c85a3a">
     <script>
         (function () {
             try {
-                var savedTheme = localStorage.getItem("ff_theme_v3");
-                if (savedTheme) {
-                    document.documentElement.setAttribute("data-theme", savedTheme);
-                }
+                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var map = {
+                    "sage-mist": "retro-sage",
+                    "gameboy-pocket": "retro-sage",
+                    "famicom-paper": "mocha-journal",
+                    "cyber-crt": "slate-harbor",
+                    "lofi-twilight": "charcoal-desk"
+                };
+                document.documentElement.setAttribute("data-theme", map[raw] || raw);
             } catch (e) {}
         })();
     </script>
@@ -32,20 +37,24 @@
     <div class="app-shell">
         <header class="navbar">
             <a href="index.html" class="brand">FOCUSFLOW</a>
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Timer</a>
-                <a href="history.html" class="nav-link">History</a>
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Animated Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
+                <a href="zen.html" class="nav-link">Zen Mode</a>
                 <a href="analytics.html" class="nav-link active">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
             </nav>
             <div class="nav-actions">
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">☾</button>
+                <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                </button>
             </div>
         </header>
 
         <main class="stack-layout">
-            <!-- Top KPI Metrics -->
+            <!-- 1. TOP KPI CARDS (TOTAL FOCUS & SESSIONS SCOPED TO LAST 7 DAYS) -->
             <section class="metrics-grid">
                 <div class="card metric-card">
                     <span class="stat-label">CURRENT STREAK</span>
@@ -54,10 +63,12 @@
                 <div class="card metric-card">
                     <span class="stat-label">TOTAL FOCUS TIME</span>
                     <div id="metric-total-mins" class="big-stat">0 min</div>
+                    <span class="kpi-sub-note">Last 7 days</span>
                 </div>
                 <div class="card metric-card">
                     <span class="stat-label">SESSIONS DONE</span>
                     <div id="metric-sessions" class="big-stat">0</div>
+                    <span class="kpi-sub-note">Last 7 days</span>
                 </div>
                 <div class="card metric-card">
                     <span class="stat-label">7-DAY AVERAGE</span>
@@ -65,19 +76,22 @@
                 </div>
             </section>
 
-            <!-- Weekly Chart & Last 7 Days Label Breakdown -->
+            <!-- 2. 7-DAY BAR CHART & SUBJECT BREAKDOWN -->
             <section class="analytics-split">
                 <div class="card">
-                    <h2 class="card-title">LAST 7 DAYS FOCUS (MINUTES)</h2>
+                    <div class="card-header-row">
+                        <h2 class="card-title" style="margin-bottom: 0;">LAST 7 DAYS FOCUS</h2>
+                        <span class="dwa-sub-pill">DAILY BARS</span>
+                    </div>
                     <div class="canvas-container">
                         <canvas id="focus-chart"></canvas>
                     </div>
                 </div>
 
                 <div class="card">
-                    <div class="card-header-row" style="margin-bottom: 14px;">
-                        <h2 class="card-title" style="margin-bottom: 0;">TIME BY LABEL</h2>
-                        <span class="dwa-sub-pill">LAST 7 DAYS</span>
+                    <div class="card-header-row">
+                        <h2 class="card-title" style="margin-bottom: 0;">SUBJECT BREAKDOWN</h2>
+                        <span class="dwa-sub-pill">7 DAYS</span>
                     </div>
                     <div id="label-breakdown" class="breakdown-list">
                         <p class="muted-text">Complete a session in the last 7 days to see your label breakdown.</p>
@@ -85,90 +99,133 @@
                 </div>
             </section>
 
-            <!-- Date-Wise Analysis -->
-            <section class="card dwa-card" id="date-wise-section">
+            <!-- 3. MONTHLY HEATMAP & DATE-WISE ANALYSIS -->
+            <section class="card dwa-card" id="dwa-card">
                 <div class="dwa-header">
-                    <h2 class="card-title" style="margin-bottom: 0;">DATE-WISE ANALYSIS</h2>
-                    <span id="dwa-selected-badge" class="dwa-date-badge">Today</span>
+                    <div class="garden-title-wrap">
+                        <h2 class="card-title" style="margin-bottom: 0;">MONTHLY FOCUS &amp; DATE ANALYSIS</h2>
+                        <span id="dwa-selected-badge" class="dwa-date-badge">Today</span>
+                    </div>
+                    <button type="button" id="btn-toggle-dayoff" class="btn-mini dwa-dayoff-btn" title="Mark or clear selected date as a Day Off">
+                        ✈️ Day Off
+                    </button>
                 </div>
 
-                <div class="dwa-stage">
-                    <div class="dwa-col-cal">
-                        <div class="dwa-cal-title-row">
-                            <svg class="dwa-cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <rect x="3" y="4" width="18" height="18" rx="3"></rect>
-                                <line x1="16" y1="2" x2="16" y2="6"></line>
-                                <line x1="8" y1="2" x2="8" y2="6"></line>
-                                <line x1="3" y1="10" x2="21" y2="10"></line>
-                                <circle cx="8.5" cy="14.5" r="1" fill="currentColor"></circle>
-                                <circle cx="12" cy="14.5" r="1" fill="currentColor"></circle>
-                                <circle cx="15.5" cy="14.5" r="1" fill="currentColor"></circle>
-                            </svg>
-                            <span class="dwa-cal-heading">Calendar</span>
+                <div class="dwa-stage-v2">
+                    <!-- Left: Monday-First Boxed Heatmap Calendar -->
+                    <div class="cal-heat-card" id="dwa-cal-wrap">
+                        <div class="cal-heat-banner">
+                            <div class="cal-heat-nav-left">
+                                <button type="button" id="cal-prev-month" class="cal-heat-arrow" aria-label="Previous Month">◀</button>
+                                <span id="cal-month-label" class="cal-heat-month">December 2026</span>
+                                <button type="button" id="cal-next-month" class="cal-heat-arrow" aria-label="Next Month">▶</button>
+                            </div>
+                            <span id="cal-month-total" class="cal-heat-total">0.0h</span>
                         </div>
 
-                        <div class="dwa-cal-inline" role="region" aria-label="Choose a past date">
-                            <div class="dwa-cal-nav">
-                                <button type="button" id="cal-prev-month" class="icon-btn-sm" aria-label="Previous Month">‹</button>
-                                <span id="cal-month-label" class="dwa-cal-month"></span>
-                                <button type="button" id="cal-next-month" class="icon-btn-sm" aria-label="Next Month">›</button>
+                        <div class="cal-heat-body">
+                            <div class="cal-heat-weekdays">
+                                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
                             </div>
-                            <div class="dwa-cal-weekdays">
-                                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                            <div id="cal-days-grid" class="cal-heat-grid"></div>
+
+                            <div class="cal-heat-legend" aria-label="Daily Intensity Scale">
+                                <span class="legend-chip"><i class="lg-box heat-1"></i>0–2h</span>
+                                <span class="legend-chip"><i class="lg-box heat-2"></i>2–4h</span>
+                                <span class="legend-chip"><i class="lg-box heat-3"></i>4–6h</span>
+                                <span class="legend-chip"><i class="lg-box heat-4"></i>6–8h</span>
+                                <span class="legend-chip"><i class="lg-box heat-5"></i>8h+</span>
+                                <span class="legend-chip">✈️ Off</span>
                             </div>
-                            <div id="cal-days-grid" class="dwa-cal-grid"></div>
                         </div>
                     </div>
 
+                    <!-- Right: Selected Day Summary + Timeline -->
                     <div class="dwa-col-middle">
+                        <div id="dwa-dayoff-notice" class="dwa-dayoff-banner hidden">
+                            ✈️ Marked as a planned <strong>Day Off</strong> — your focus streak stays protected.
+                        </div>
+
                         <div class="dwa-summary-card">
                             <div class="dwa-summary-top">
                                 <div>
-                                    <span class="dwa-summary-kicker" id="dwa-summary-day">DAY SUMMARY</span>
+                                    <span class="dwa-summary-kicker">SELECTED DAY TOTAL</span>
                                     <div class="dwa-summary-main">
                                         <span id="dwa-day-mins" class="dwa-summary-mins">0m</span>
                                         <span id="dwa-day-count" class="dwa-summary-count">0 sessions</span>
                                     </div>
                                 </div>
-                                <span id="dwa-trend-pill" class="dwa-trend-pill neutral">No prior day</span>
+                                <span id="dwa-trend-pill" class="dwa-trend-pill">No prior day</span>
                             </div>
 
                             <div class="dwa-summary-meta-row">
-                                <span class="dwa-top-label-wrap">
+                                <div class="dwa-top-label-wrap">
                                     <span class="dwa-meta-caption">Top:</span>
                                     <span id="dwa-top-label-dot" class="dwa-top-dot hidden"></span>
                                     <strong id="dwa-top-label">—</strong>
-                                </span>
-
-                                <button type="button" id="btn-edit-goal" class="dwa-goal-edit-btn" title="Set daily focus goal">
-                                    <span id="dwa-goal-text">0 / 60m goal</span>
-                                    <span class="dwa-goal-pencil" aria-hidden="true">✎</span>
+                                </div>
+                                <button type="button" id="btn-edit-goal" class="dwa-goal-edit-btn">
+                                    <span id="dwa-goal-text">0 / 360m goal</span>
+                                    <span>✎</span>
                                 </button>
                             </div>
 
-                            <div class="dwa-goal-track" aria-label="Daily goal progress">
+                            <div class="dwa-goal-track">
                                 <div id="dwa-goal-fill" class="dwa-goal-fill" style="width: 0%;"></div>
                             </div>
                         </div>
 
                         <div class="dwa-timeline-card">
                             <div class="dwa-timeline-head">
-                                <span class="dwa-timeline-title">SESSION TIMELINE</span>
-                                <span id="dwa-timeline-sub" class="dwa-timeline-sub">Chronological</span>
+                                <span class="dwa-timeline-title">DAILY SESSION TIMELINE</span>
+                                <span class="dwa-timeline-sub">Tap ✕ to delete</span>
                             </div>
                             <div id="dwa-timeline-list" class="dwa-timeline-list">
                                 <p class="dwa-timeline-empty">No sessions logged on this day.</p>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div class="dwa-col-bar">
-                        <div class="ghibli-bar-stack" id="dwa-stacked-bar">
-                            <div class="ghibli-empty">No sessions logged on this day.</div>
-                        </div>
-                        <div class="dwa-ground-line" aria-hidden="true"></div>
+                <!-- Full-Width Subject Stacked Bar -->
+                <div class="dwa-fullwidth-stack-wrap">
+                    <div class="dwa-stack-head">
+                        <span class="dwa-timeline-title">DAY SUBJECT MIX</span>
+                        <span id="dwa-stack-caption" class="dwa-timeline-sub">Full-width breakdown</span>
+                    </div>
+                    <div id="dwa-stacked-bar" class="ghibli-bar-stack ghibli-bar-full is-empty">
+                        <div class="ghibli-empty">No sessions logged on this day.</div>
+                    </div>
+                    <div class="dwa-ground-line dwa-ground-full"></div>
+                </div>
+            </section>
+
+            <!-- 4. YEARLY STATS & 12-MONTH INTERACTIVE OVERVIEW -->
+            <section class="card yearly-stats-card" id="yearly-stats-card">
+                <div class="yearly-header">
+                    <div class="garden-title-wrap">
+                        <h2 class="card-title" style="margin-bottom: 0;">YEARLY OVERVIEW</h2>
+                        <span class="dwa-sub-pill">TAP ANY MONTH TO JUMP</span>
+                    </div>
+                    <div class="yearly-nav">
+                        <button type="button" id="yr-prev" class="btn-mini" aria-label="Previous Year">◀</button>
+                        <span id="yr-label" class="yearly-year-lbl">2026</span>
+                        <button type="button" id="yr-next" class="btn-mini" aria-label="Next Year">▶</button>
                     </div>
                 </div>
+
+                <div class="yearly-hero-strip">
+                    <div class="yearly-hero-main">
+                        <span class="dwa-summary-kicker">DAYS STUDIED</span>
+                        <strong id="yr-days-studied" class="yearly-big-days">0 days</strong>
+                    </div>
+                    <div class="yearly-hero-meta">
+                        <span id="yr-sessions-total" class="garden-stage-tag">TOTAL SESSIONS LOGGED: 0</span>
+                        <span id="yr-hours-total" class="garden-stage-tag">TOTAL FOCUS: 0.0h</span>
+                    </div>
+                </div>
+
+                <div id="yr-months-grid" class="yearly-months-grid"></div>
             </section>
         </main>
     </div>
