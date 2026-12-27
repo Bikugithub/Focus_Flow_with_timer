@@ -1,6 +1,7 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
-// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Upgraded Monthly/Yearly Analytics + Day Off
+// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Global ? Guide Button
+// First-Visit Welcome Page Route • Upgraded Monthly/Yearly Analytics + Day Off
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -57,39 +58,6 @@ const QUOTES = [
     { text: "Protect your attention—it is the rarest currency you own.", author: "FocusFlow" },
     { text: "One clean hour of focus is worth four scattered ones.", author: "FocusFlow" },
     { text: "Show up, start the clock, and let momentum handle the rest.", author: "FocusFlow" }
-];
-
-const GUIDE_STEPS = [
-    {
-        icon: "01",
-        title: "Animated Timer & Living Worlds",
-        body: "Start Pomodoro or Focus Flow from the Launchpad to enter 3 living +2h parallax worlds (Lone Boy, Pixel Express, Skyline Observatory) with milestone-synced crossfading soundscapes.",
-        tip: "Tip: On mobile, tap Fold ⌄ inside the stage to shrink the timer bar and enjoy the full scenery."
-    },
-    {
-        icon: "02",
-        title: "To-Do & Habit Hub",
-        body: "Manage your daily study tasks on the left with smooth check-off animations and auto-sink, and track repeatable Daily Habits on the right with custom color flames, inline editing, dot sheets, and 10 achievement stages.",
-        tip: "Tip: Swipe right to complete, swipe left to delete, or tap Focus ▶ to arm any task on the Animated Timer."
-    },
-    {
-        icon: "03",
-        title: "Zen Mode & Blooming Garden",
-        body: "Open Zen Mode for Meditation or glittering 5–20 cycle Box Breathing paired with 10 realistic tones, the circular blooming tree timer, a tagged Zen Grass Garden, and Today's Inspiring Read.",
-        tip: "Tip: Zen sessions stay neatly separated from your study hours so your Analytics stay 100% focused."
-    },
-    {
-        icon: "04",
-        title: "Monthly Heatmap & Yearly Stats",
-        body: "Explore 7-day KPIs, a Monday-first 5-tier intensity monthly calendar with Day Off (✈️) streak protection, full-width subject bars, and a 12-month yearly grid you can tap to jump straight to any month.",
-        tip: "Tip: Tap ✕ on any timeline item to delete an accidental session."
-    },
-    {
-        icon: "05",
-        title: "4 Dual-Tone Themes & Reports",
-        body: "Switch between Sage & Clay, Paper & Cobalt, Charcoal & Amber, and Harbor & Mint via the palette icon. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
-        tip: "Tip: Tap Install App in the top navbar to add FocusFlow to your home screen for offline use."
-    }
 ];
 
 // ==========================================
@@ -158,7 +126,50 @@ function migrateThemeId(id) {
 }
 
 // ==========================================
-// AUTOMATIC 6-TAB NAVBAR + TOP INSTALL BUTTON SYNC
+// FIRST-TIME VISITOR WELCOME PAGE ROUTE (NON-INTRUSIVE FOR RETURNING USERS)
+// ==========================================
+(function checkFirstVisitWelcome() {
+    try {
+        const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "index.html";
+        if (file !== "index.html" && file !== "") return;
+        if (localStorage.getItem("ff_welcome_seen") === "1") return;
+        const existingLogs = loadJSON("ff_history", []);
+        if (Array.isArray(existingLogs) && existingLogs.length > 0) {
+            localStorage.setItem("ff_welcome_seen", "1");
+            return;
+        }
+        window.location.replace("welcome.html");
+    } catch (e) {}
+})();
+
+// ==========================================
+// DYNAMIC LOADER FOR GLOBAL PLAIN-ENGLISH GUIDE (guide.js)
+// ==========================================
+let guideScriptPromise = null;
+function openGlobalGuide(tabId) {
+    if (window.FocusFlowGuide && typeof window.FocusFlowGuide.open === "function") {
+        window.FocusFlowGuide.open(tabId);
+        return;
+    }
+    if (!guideScriptPromise) {
+        guideScriptPromise = new Promise((resolve) => {
+            const s = document.createElement("script");
+            s.src = "guide.js";
+            s.onload = () => resolve(true);
+            s.onerror = () => resolve(false);
+            document.body.appendChild(s);
+        });
+    }
+    guideScriptPromise.then(() => {
+        if (window.FocusFlowGuide && typeof window.FocusFlowGuide.open === "function") {
+            window.FocusFlowGuide.open(tabId);
+        }
+    });
+}
+window.FocusFlowOpenGuide = openGlobalGuide;
+
+// ==========================================
+// AUTOMATIC 6-TAB NAVBAR + GLOBAL ? GUIDE BUTTON + INSTALL BUTTON SYNC
 // ==========================================
 (function initNav6TabSync() {
     const navLinks = document.querySelector(".nav-links");
@@ -180,14 +191,30 @@ function migrateThemeId(id) {
     }
 
     const navActions = document.querySelector(".nav-actions");
-    if (navActions && !document.getElementById("btn-install-app")) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.id = "btn-install-app";
-        btn.className = "nav-install-btn";
-        btn.title = "Install FocusFlow App";
-        btn.textContent = "Install App";
-        navActions.prepend(btn);
+    if (navActions) {
+        if (!document.getElementById("btn-install-app")) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "btn-install-app";
+            btn.className = "nav-install-btn";
+            btn.title = "Install FocusFlow App";
+            btn.textContent = "Install App";
+            navActions.prepend(btn);
+        }
+
+        if (!document.getElementById("btn-global-guide")) {
+            const helpBtn = document.createElement("button");
+            helpBtn.type = "button";
+            helpBtn.id = "btn-global-guide";
+            helpBtn.className = "icon-btn nav-help-btn";
+            helpBtn.title = "Simple Guide for This Page";
+            helpBtn.setAttribute("aria-label", "Open Page Guide");
+            helpBtn.textContent = "?";
+            helpBtn.addEventListener("click", () => openGlobalGuide());
+            const themeBtn = document.getElementById("theme-toggle");
+            if (themeBtn) navActions.insertBefore(helpBtn, themeBtn);
+            else navActions.appendChild(helpBtn);
+        }
     }
 })();
 
@@ -447,7 +474,7 @@ window.playGoalFanfare = playGoalFanfare;
             ];
             let cIdx = 0;
             const playPad = () => {
-                chords[cIdx % chords.length].forEach((f) => addSoftNote(f, 4.6, "triangle", 0.045));
+                chords[cIdx % chords.length].forEach((f) => addSoftNote(f, 4.6, "sine", 0.045));
                 cIdx++;
             };
             playPad();
@@ -465,7 +492,7 @@ window.playGoalFanfare = playGoalFanfare;
                 const osc = ctx.createOscillator();
                 const flt = ctx.createBiquadFilter();
                 const g = ctx.createGain();
-                osc.type = idx === 0 ? "sine" : "triangle";
+                osc.type = "sine";
                 osc.frequency.value = freq;
                 flt.type = "lowpass";
                 flt.frequency.value = 520;
@@ -763,7 +790,6 @@ function computeOverviewStats(logs) {
         }
     });
 
-    // Count consecutive study days, bridging planned Day Off (✈️) dates without breaking streak
     let streak = 0;
     const cursor = new Date();
     const todayHasLog = dateSet.has(getLocalDateKey(cursor));
@@ -1106,43 +1132,8 @@ if (launchpadCard) {
         renderLabelManager();
     });
 
-    const guideModal = document.getElementById("guide-modal");
-    let guideIdx = 0;
-
-    function renderGuideStep() {
-        const step = GUIDE_STEPS[guideIdx];
-        document.getElementById("guide-step-badge").textContent = `STEP ${guideIdx + 1} OF ${GUIDE_STEPS.length}`;
-        document.getElementById("guide-step-icon").textContent = step.icon;
-        document.getElementById("guide-step-title").textContent = step.title;
-        document.getElementById("guide-step-body").textContent = step.body;
-        document.getElementById("guide-step-tip").textContent = step.tip;
-
-        const dots = document.getElementById("guide-dots");
-        if (dots) {
-            dots.innerHTML = GUIDE_STEPS.map((_, i) => `<span class="guide-dot ${i === guideIdx ? "active" : ""}"></span>`).join("");
-        }
-        const prevBtn = document.getElementById("btn-guide-prev");
-        const nextBtn = document.getElementById("btn-guide-next");
-        if (prevBtn) prevBtn.disabled = guideIdx === 0;
-        if (nextBtn) nextBtn.textContent = guideIdx === GUIDE_STEPS.length - 1 ? "Done" : "Next →";
-    }
-
-    function openGuide() {
-        guideIdx = 0;
-        renderGuideStep();
-        guideModal?.classList.remove("hidden");
-    }
-
-    document.getElementById("btn-open-guide")?.addEventListener("click", openGuide);
-    document.getElementById("btn-close-guide-x")?.addEventListener("click", () => guideModal?.classList.add("hidden"));
-    document.getElementById("btn-guide-skip")?.addEventListener("click", () => guideModal?.classList.add("hidden"));
-    document.getElementById("btn-guide-prev")?.addEventListener("click", () => {
-        if (guideIdx > 0) { guideIdx--; renderGuideStep(); }
-    });
-    document.getElementById("btn-guide-next")?.addEventListener("click", () => {
-        if (guideIdx < GUIDE_STEPS.length - 1) { guideIdx++; renderGuideStep(); }
-        else guideModal?.classList.add("hidden");
-    });
+    // Wire Home Page Guide Button straight to the new plain-English guide.js hub
+    document.getElementById("btn-open-guide")?.addEventListener("click", () => openGlobalGuide("timer"));
 
     const fbModal = document.getElementById("feedback-modal");
     document.getElementById("btn-open-feedback")?.addEventListener("click", () => fbModal?.classList.remove("hidden"));
@@ -1282,11 +1273,11 @@ if (focusChartCanvas) {
 
     function getHeatTier(mins) {
         if (!mins || mins <= 0) return 0;
-        if (mins < 120) return 1; // 0 - 2 hr
-        if (mins < 240) return 2; // 2 - 4 hr
-        if (mins < 360) return 3; // 4 - 6 hr
-        if (mins < 480) return 4; // 6 - 8 hr
-        return 5;                 // 8 hr+
+        if (mins < 120) return 1;
+        if (mins < 240) return 2;
+        if (mins < 360) return 3;
+        if (mins < 480) return 4;
+        return 5;
     }
 
     function formatHM(mins) {
@@ -1319,7 +1310,6 @@ if (focusChartCanvas) {
             }
         });
 
-        // Total Focus Time & Sessions Done strictly scoped to Last 7 Days
         document.getElementById("metric-total-mins").textContent = `${sum7} min`;
         document.getElementById("metric-sessions").textContent = String(sessions7);
         document.getElementById("metric-avg").textContent = `${Math.round(sum7 / 7)} min`;
@@ -1413,7 +1403,6 @@ if (focusChartCanvas) {
         const curYear = now.getFullYear();
         const curMonth = now.getMonth();
 
-        // Clamp calendar cursor so it never moves into a future month
         if (calCursor.getFullYear() > curYear || (calCursor.getFullYear() === curYear && calCursor.getMonth() > curMonth)) {
             calCursor = new Date(curYear, curMonth, 1);
         }
@@ -1430,7 +1419,6 @@ if (focusChartCanvas) {
 
         const dailyMins = buildDailyMinutesMap();
         const todayStr = getLocalDateKey();
-        // Monday-first leading blanks (Mon=0 ... Sun=6)
         const firstDayMon = (new Date(year, month, 1).getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -1617,7 +1605,6 @@ if (focusChartCanvas) {
 
         calCursor = new Date(targetYear, targetMonth, 1);
 
-        // Pick latest logged date in that month, or Day 1 (clamped to today)
         const prefix = `${targetYear}-${String(targetMonth + 1).padStart(2, "0")}-`;
         const todayStr = getLocalDateKey();
         const monthDates = historyLog
