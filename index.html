@@ -18,8 +18,7 @@
                     "cyber-crt": "slate-harbor",
                     "lofi-twilight": "charcoal-desk"
                 };
-                var theme = map[raw] || raw;
-                document.documentElement.setAttribute("data-theme", theme);
+                document.documentElement.setAttribute("data-theme", map[raw] || raw);
             } catch (e) {}
         })();
     </script>
@@ -68,7 +67,6 @@
         <main class="timer-layout">
             <!-- Focus Launchpad -->
             <section class="card launchpad-card" id="launchpad-card">
-                <!-- Unified Daily Master Clock & Goal Progress -->
                 <div class="master-hero">
                     <div class="master-hero-top">
                         <span class="master-day-label">TODAY'S TOTAL FOCUS</span>
@@ -92,9 +90,41 @@
                     </div>
                 </div>
 
-                <!-- 2-Column Animated Collapsible Pickers (Session Mode & Session Label) -->
+                <!-- Instant First-Paint Hydration (Eliminates 00:00:00 Flash) -->
+                <script>
+                    (function () {
+                        try {
+                            var d = new Date();
+                            var p = function (n) { return String(Math.floor(Math.max(0, n))).padStart(2, "0"); };
+                            var tk = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+                            var logs = JSON.parse(localStorage.getItem("ff_history") || "[]");
+                            var mins = 0;
+                            for (var i = 0; i < logs.length; i++) {
+                                if (logs[i] && logs[i].date === tk) mins += Number(logs[i].minutes) || 0;
+                            }
+                            var sec = mins * 60;
+                            var eng = JSON.parse(localStorage.getItem("ff_unified_engine") || "{}");
+                            sec += Math.max(0, Number(eng.flowAccumSec) || 0);
+                            if (eng.flowRunning && eng.flowStartedAt) {
+                                sec += Math.max(0, Math.floor((Date.now() - eng.flowStartedAt) / 1000));
+                            }
+                            var gMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
+                            var fmtD = function (m) {
+                                var h = Math.floor(m / 60), r = m % 60;
+                                return h === 0 ? r + "m" : (r === 0 ? h + "h" : h + "h " + p(r) + "m");
+                            };
+                            var clk = document.getElementById("master-day-clock");
+                            var gTxt = document.getElementById("home-goal-text");
+                            var gFill = document.getElementById("home-goal-fill");
+                            if (clk) clk.textContent = p(Math.floor(sec / 3600)) + ":" + p(Math.floor((sec % 3600) / 60)) + ":" + p(sec % 60);
+                            if (gTxt) gTxt.textContent = fmtD(Math.floor(sec / 60)) + " / " + fmtD(gMins) + " goal";
+                            if (gFill) gFill.style.width = Math.min(100, Math.round((sec / (gMins * 60)) * 100)) + "%";
+                        } catch (e) {}
+                    })();
+                </script>
+
+                <!-- 2-Column Animated Collapsible Pickers -->
                 <div class="picker-duo-grid">
-                    <!-- Session Mode Collapsible -->
                     <div class="retro-drawer" id="mode-drawer">
                         <button type="button" class="retro-drawer-trigger" id="btn-toggle-mode-drawer" aria-expanded="false" aria-controls="mode-drawer-panel">
                             <span class="drawer-trig-left">
@@ -106,11 +136,11 @@
                         <div class="retro-drawer-panel" id="mode-drawer-panel">
                             <div class="retro-drawer-inner">
                                 <div class="mode-stack-list" id="launch-mode-switcher" role="tablist" aria-label="Session Mode">
-                                    <button type="button" class="mode-cascade-btn active" data-launch-mode="pomodoro" role="tab" aria-selected="true">
+                                    <button type="button" class="mode-cascade-btn active" data-launch-mode="pomodoro" role="tab" aria-selected="true" style="--stagger-idx: 0;">
                                         <strong>Pomodoro</strong>
                                         <small>Focus &amp; break shifts</small>
                                     </button>
-                                    <button type="button" class="mode-cascade-btn" data-launch-mode="flow" role="tab" aria-selected="false">
+                                    <button type="button" class="mode-cascade-btn" data-launch-mode="flow" role="tab" aria-selected="false" style="--stagger-idx: 1;">
                                         <strong>Focus Flow</strong>
                                         <small>Unbounded flow</small>
                                     </button>
@@ -119,7 +149,6 @@
                         </div>
                     </div>
 
-                    <!-- Session Label Collapsible -->
                     <div class="retro-drawer" id="label-picker">
                         <button type="button" class="retro-drawer-trigger" id="btn-toggle-label-drawer" aria-expanded="false" aria-controls="label-drawer-panel">
                             <span class="drawer-trig-left">
@@ -136,12 +165,10 @@
                     </div>
                 </div>
 
-                <!-- Optional Session Note -->
                 <div class="task-box">
                     <input type="text" id="task-input" placeholder="Session note (optional)" maxlength="80">
                 </div>
 
-                <!-- Launch Actions -->
                 <div class="launch-actions">
                     <button type="button" id="btn-launch-start" class="btn-primary launch-main-btn">Start</button>
                     <button type="button" id="btn-launch-stage" class="btn-secondary">Open Stage</button>
@@ -149,7 +176,7 @@
                 <p id="launch-status-msg" class="feedback-msg"></p>
             </section>
 
-            <!-- Side Summary, Retro Reports & Collapsible Sections -->
+            <!-- Side Summary, Reports, Focus Garden & History -->
             <aside class="side-stack">
                 <section class="card">
                     <h2 class="card-title">TODAY'S OVERVIEW</h2>
@@ -189,6 +216,53 @@
                             <span class="report-launch-name">Yearly</span>
                         </a>
                     </div>
+                </section>
+
+                <!-- Focus Garden: 5 Distinct Plants + Leveled To-Do (Right Before History) -->
+                <section class="card focus-garden-card" id="focus-garden-card">
+                    <div class="garden-head">
+                        <div class="garden-title-wrap">
+                            <h2 class="card-title" style="margin-bottom: 0;">FOCUS GARDEN</h2>
+                            <span id="garden-level-badge" class="dwa-sub-pill">LVL 1</span>
+                        </div>
+                        <button type="button" id="btn-garden-sync-mode" class="garden-sync-btn is-synced" title="Toggle timer sync mode">Synced</button>
+                    </div>
+
+                    <div id="garden-bloom-banner" class="garden-bloom-banner hidden"></div>
+
+                    <div class="garden-hero">
+                        <div id="garden-plant-svg" class="garden-plant-box" aria-hidden="true"></div>
+                        <div class="garden-bars">
+                            <div class="garden-plant-meta">
+                                <strong id="garden-plant-name">Sage Clover</strong>
+                                <span id="garden-plant-stage" class="garden-stage-tag">Seed</span>
+                            </div>
+                            <div class="garden-meter">
+                                <div class="garden-meter-row">
+                                    <span>GROWTH</span>
+                                    <span id="garden-growth-text">0 / 100</span>
+                                </div>
+                                <div class="garden-track"><div id="garden-growth-fill" class="garden-fill" style="width: 0%;"></div></div>
+                            </div>
+                            <div class="garden-meter">
+                                <div class="garden-meter-row">
+                                    <span>XP</span>
+                                    <span id="garden-xp-text">0 / 100</span>
+                                </div>
+                                <div class="garden-track"><div id="garden-xp-fill" class="garden-fill is-xp" style="width: 0%;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="garden-shelf" class="garden-shelf" aria-label="Collected Plants"></div>
+
+                    <form id="garden-add-form" class="garden-add-row">
+                        <input type="text" id="garden-task-input" placeholder="Add study task..." maxlength="64" required>
+                        <button type="button" id="btn-garden-tier" class="garden-tier-btn tier-med" title="Cycle task difficulty">MED</button>
+                        <button type="submit" class="btn-primary garden-add-btn">Add</button>
+                    </form>
+
+                    <div id="garden-task-list" class="garden-task-list"></div>
                 </section>
 
                 <details class="card retro-accordion" id="recent-history-accordion">
