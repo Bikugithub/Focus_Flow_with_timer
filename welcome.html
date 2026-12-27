@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to FocusFlow | Your All-in-One Focus &amp; Calm Space</title>
+    <title>Welcome to FocusFlow | Meet Biku</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#c85a3a">
@@ -24,7 +24,7 @@
     </script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="welcome-page-body">
     <div class="floating-layer" aria-hidden="true">
         <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
@@ -52,133 +52,21 @@
         </header>
 
         <main class="stack-layout welcome-shell">
-            <!-- 1. HERO SECTION -->
-            <section class="card welcome-hero">
-                <span class="dwa-sub-pill">ALL-IN-ONE FOCUS, HABITS &amp; CALM</span>
-                <h1 class="welcome-title">One Calm Place to Study, Build Habits, and Rest Well.</h1>
-                <p class="welcome-lead">
-                    Most people do not fail because they are lazy. They struggle because their tools are scattered, boring, and full of distractions. FocusFlow brings your timer, daily tasks, habits, breathing, sleep sounds, and progress charts into one clean, offline-ready space.
-                </p>
-                <div class="welcome-hero-actions">
+            <!-- BIKU INTERACTIVE 7-CHAPTER RETRO GUIDE STAGE -->
+            <section id="welcome-biku-mount" class="biku-welcome-mount" aria-label="FocusFlow Interactive Guide with Biku"></section>
+
+            <!-- QUICK JUMP TO ANY PAGE -->
+            <section class="card welcome-quick-strip">
+                <div class="card-header-row" style="margin-bottom: 10px;">
+                    <h2 class="card-title" style="margin-bottom: 0;">READY TO BEGIN?</h2>
+                    <span class="garden-stage-tag">BIKU STAYS WITH YOU ON EVERY PAGE</span>
+                </div>
+                <div class="welcome-jump-row">
                     <a href="index.html" id="btn-welcome-start" class="btn-primary welcome-cta-link">Start Using FocusFlow →</a>
-                    <button type="button" id="btn-welcome-open-guide" class="btn-secondary">Read Full Page Guide (?)</button>
+                    <a href="todo.html" class="btn-secondary">To-Do &amp; Habit</a>
+                    <a href="zen.html" class="btn-secondary">Zen Mode</a>
+                    <a href="analytics.html" class="btn-secondary">Analytics</a>
                 </div>
-            </section>
-
-            <!-- 2. REAL-WORLD PROBLEMS VS HOW FOCUSFLOW SOLVES THEM -->
-            <section class="welcome-compare-grid">
-                <article class="card welcome-panel">
-                    <h2 class="card-title">WHY PEOPLE STRUGGLE TODAY</h2>
-                    <ul class="welcome-list">
-                        <li>
-                            <strong>Too Many Apps:</strong> Jumping between a timer app, a to-do app, a habit app, and a sleep app wastes time and breaks concentration.
-                        </li>
-                        <li>
-                            <strong>Phone Distractions:</strong> Plain digital timers feel boring, so it is easy to pick up your phone and lose an hour scrolling.
-                        </li>
-                        <li>
-                            <strong>Harsh Streak Guilt:</strong> Missing just one rest day or exam travel day wipes out weeks of effort and makes people quit.
-                        </li>
-                        <li>
-                            <strong>No Clear Proof of Work:</strong> Studying hard without seeing where your hours actually went leaves you feeling unsure and stressed.
-                        </li>
-                        <li>
-                            <strong>Restless Nights:</strong> A racing mind after a long day makes it hard to calm down, breathe slowly, and fall asleep peacefully.
-                        </li>
-                    </ul>
-                </article>
-
-                <article class="card welcome-panel welcome-panel-accent">
-                    <h2 class="card-title">HOW FOCUSFLOW HELPS YOU</h2>
-                    <ul class="welcome-list">
-                        <li>
-                            <strong>Everything in One Place:</strong> Timer, To-Do, Daily Habits, Meditation, Box Breathing, Sleep Sounds, Analytics, and Video Reports—all under one roof.
-                        </li>
-                        <li>
-                            <strong>Living Study Worlds:</strong> Calm 2-hour animated scenes and matching soft sounds make staying at your desk feel peaceful and rewarding.
-                        </li>
-                        <li>
-                            <strong>Smart Day Off (✈️):</strong> Need a break? Mark a planned Day Off on Analytics so your streak stays safe while you recharge guilt-free.
-                        </li>
-                        <li>
-                            <strong>Visual Progress Every Day:</strong> Color-shaded monthly calendars, subject bars, and yearly grids show your real effort at a glance.
-                        </li>
-                        <li>
-                            <strong>Built for Both Work &amp; Rest:</strong> Use Zen Mode for calming breaths, daily inspiring reads, and 20 warm sleep sounds at night—zero ads, works offline.
-                        </li>
-                    </ul>
-                </article>
-            </section>
-
-            <!-- 3. WHAT YOU GET INSIDE (6 PAGES IN PLAIN ENGLISH) -->
-            <section class="card">
-                <div class="card-header-row">
-                    <h2 class="card-title" style="margin-bottom: 0;">EXPLORE EVERY PAGE IN SIMPLE WORDS</h2>
-                    <span class="garden-stage-tag">TAP ANY CARD TO OPEN</span>
-                </div>
-
-                <div class="welcome-pages-grid">
-                    <a href="index.html" class="welcome-page-card">
-                        <span class="welcome-page-num">01</span>
-                        <h3>Animated Timer</h3>
-                        <p>Set your daily goal, pick a subject, and study with Pomodoro or Focus Flow inside 3 living worlds that change every 2 hours.</p>
-                    </a>
-
-                    <a href="todo.html" class="welcome-page-card">
-                        <span class="welcome-page-num">02</span>
-                        <h3>To-Do &amp; Habit</h3>
-                        <p>Check off daily study tasks with smooth animations, launch any task straight to the timer, and grow daily habits with colorful flames and 10 achievement stages.</p>
-                    </a>
-
-                    <a href="zen.html" class="welcome-page-card">
-                        <span class="welcome-page-num">03</span>
-                        <h3>Zen Mode</h3>
-                        <p>Relax with Meditation, a 3D flippable Box Breathing card, a blooming Zen Garden, Today's Inspiring Read, and 20 warm Sleep Sounds for bedtime.</p>
-                    </a>
-
-                    <a href="analytics.html" class="welcome-page-card">
-                        <span class="welcome-page-num">04</span>
-                        <h3>Analytics</h3>
-                        <p>See your last 7 days, 5-shade Monthly Heatmap calendar, Day Off (✈️) streak saver, full-width subject mix, and 12-month Yearly Overview.</p>
-                    </a>
-
-                    <a href="report.html" class="welcome-page-card">
-                        <span class="welcome-page-num">05</span>
-                        <h3>Reports</h3>
-                        <p>Turn your Weekly, Monthly, or Yearly study progress into a clean animated recap video with music that you can download and keep.</p>
-                    </a>
-
-                    <a href="settings.html" class="welcome-page-card">
-                        <span class="welcome-page-num">06</span>
-                        <h3>Settings</h3>
-                        <p>Customize break lengths, alarm chimes, your daily target, cloud sync across devices, and install FocusFlow onto your phone home screen.</p>
-                    </a>
-                </div>
-            </section>
-
-            <!-- 4. SIMPLE 3-STEP QUICK START -->
-            <section class="card welcome-steps-card">
-                <h2 class="card-title">HOW TO START IN 60 SECONDS</h2>
-                <div class="welcome-steps-grid">
-                    <div class="welcome-step-box">
-                        <span class="dwa-sub-pill">STEP 1</span>
-                        <strong>Write 3 tasks in To-Do</strong>
-                        <p>Add the top 3 things you want to finish today, and add 1 or 2 simple daily habits you want to repeat.</p>
-                    </div>
-                    <div class="welcome-step-box">
-                        <span class="dwa-sub-pill">STEP 2</span>
-                        <strong>Start one study block</strong>
-                        <p>Pick your subject on the Animated Timer and press Start. Even one clean 25-minute block builds real momentum.</p>
-                    </div>
-                    <div class="welcome-step-box">
-                        <span class="dwa-sub-pill">STEP 3</span>
-                        <strong>Unwind in Zen Mode</strong>
-                        <p>When your mind feels tired or at bedtime, take 5 box breaths, read today's short reflection, or mix your favorite sleep sounds.</p>
-                    </div>
-                </div>
-                <p class="welcome-tip-note">
-                    Need help on any page later? Just tap the <strong>?</strong> button at the top right anytime to see a simple guide for that exact page.
-                </p>
             </section>
         </main>
     </div>
@@ -193,12 +81,6 @@
             if (startBtn) {
                 startBtn.addEventListener("click", function () {
                     try { localStorage.setItem("ff_welcome_seen", "1"); } catch (e) {}
-                });
-            }
-            var guideBtn = document.getElementById("btn-welcome-open-guide");
-            if (guideBtn) {
-                guideBtn.addEventListener("click", function () {
-                    if (window.FocusFlowGuide) window.FocusFlowGuide.open("welcome");
                 });
             }
         })();
