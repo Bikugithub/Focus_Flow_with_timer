@@ -198,13 +198,13 @@ body.stage-open { overflow: hidden; }
 }
 
 /* =========================================
-   APP SHELL & ZERO-CLIP MOBILE NAVBAR
+   APP SHELL & 6-TAB NAVBAR (3x2 RETRO PILL GRID ON MOBILE)
    ========================================= */
 .app-shell {
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 1160px;
+    max-width: 1180px;
     margin: 0 auto;
     padding: 14px 14px 84px;
 }
@@ -216,7 +216,7 @@ body.stage-open { overflow: hidden; }
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px 14px;
+    gap: 10px 12px;
     background: var(--surface);
     border: 2px solid var(--border);
     border-radius: var(--radius);
@@ -234,14 +234,14 @@ body.stage-open { overflow: hidden; }
     color: var(--accent);
 }
 
-.nav-links { display: flex; align-items: center; gap: 4px; }
+.nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 
 .nav-link {
     text-decoration: none;
     color: var(--text);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    padding: 6px 10px;
+    padding: 6px 9px;
     border-radius: 6px;
     border: 1.5px solid transparent;
     white-space: nowrap;
@@ -257,7 +257,22 @@ body.stage-open { overflow: hidden; }
 
 .nav-actions { position: relative; display: flex; align-items: center; gap: 6px; }
 
-@media (max-width: 720px) {
+.nav-install-btn {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 2px solid var(--border);
+    background: var(--accent);
+    color: var(--accent-text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.58rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-ctrl);
+    white-space: nowrap;
+}
+
+@media (max-width: 860px) {
     .app-shell { padding: 12px 10px 80px; }
     .navbar { padding: 9px 10px; gap: 8px; }
     .brand { font-size: 0.94rem; }
@@ -265,12 +280,22 @@ body.stage-open { overflow: hidden; }
         order: 3;
         width: 100%;
         display: grid;
-        grid-template-columns: 1.25fr 0.85fr 1fr 0.9fr 0.95fr;
-        gap: 3px;
-        padding-top: 7px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding-top: 8px;
         border-top: 1.5px dashed var(--border);
     }
-    .nav-link { font-size: 0.61rem; padding: 6px 2px; overflow: hidden; text-overflow: ellipsis; }
+    .nav-link {
+        font-size: 0.68rem;
+        padding: 7px 4px;
+        background: var(--surface-2);
+        border-color: var(--border);
+        border-radius: 7px;
+        box-shadow: var(--shadow-ctrl);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .nav-install-btn { height: 34px; padding: 0 8px; font-size: 0.54rem; }
 }
 
 .icon-btn,
@@ -371,12 +396,44 @@ body.stage-open { overflow: hidden; }
 .quote-text { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
 .quote-author { font-size: 0.76rem; color: var(--muted); }
 
-.home-garden-mini { background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%); }
+/* Home Quick Shortcuts (To-Do, Habits, Zen Mode) */
+.home-shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (max-width: 520px) {
+    .home-shortcut-grid { grid-template-columns: 1fr; gap: 8px; }
+}
+
+.home-sc-tile {
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 11px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    color: var(--text);
+    box-shadow: var(--shadow-ctrl);
+    transition: transform 0.08s ease, background-color 0.14s ease;
+}
+
+.home-sc-zen {
+    background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface-2) 100%);
+    border-color: var(--accent);
+}
+
+.home-sc-kicker { font-family: "Silkscreen", monospace; font-size: 0.52rem; color: var(--muted); }
+.home-sc-title { font-size: 0.84rem; color: var(--accent); }
+.home-sc-meta { font-size: 0.7rem; font-weight: 700; color: var(--text); }
 
 /* =========================================
    BUTTONS & INPUTS
    ========================================= */
-.btn-primary, .btn-secondary, .btn-outline, .btn-danger-sm, .btn-mini, .rate-btn, .report-launch-btn, .report-tab, .report-scene-btn, .report-audio-btn, .goal-preset-btn, .todo-mini-filter, .gd-mode-btn, .gd-species-tile, .hb-check-btn, .hb-swatch-btn {
+.btn-primary, .btn-secondary, .btn-outline, .btn-danger-sm, .btn-mini, .rate-btn, .report-launch-btn, .report-tab, .report-scene-btn, .report-audio-btn, .goal-preset-btn, .todo-mini-filter, .gd-mode-btn, .gd-species-tile, .hb-check-btn, .hb-swatch-btn, .nav-install-btn, .td-focus-btn {
     border-radius: 7px;
     cursor: pointer;
     font-weight: 700;
@@ -574,9 +631,105 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .launch-main-btn { font-size: 0.88rem; }
 
 /* =========================================
-   DAILY HABITS STUDIO, DOT SHEETS, FLAMES & 10 STAGES (index.html)
+   TO-DO & HABIT TWO-COLUMN HUB (todo.html)
    ========================================= */
-.habits-studio-card { display: flex; flex-direction: column; gap: 13px; }
+.todo-habit-split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+}
+@media (min-width: 880px) {
+    .todo-habit-split {
+        grid-template-columns: 1fr 1.08fr;
+        align-items: start;
+        gap: 20px;
+    }
+}
+
+.td-clean-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.td-prog-box { display: flex; flex-direction: column; gap: 4px; }
+.td-add-form { display: flex; flex-direction: column; gap: 8px; }
+.td-add-row-1 { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.td-add-row-1 input[type="text"] { height: 42px; font-size: 0.82rem; }
+.td-add-submit { height: 42px !important; padding: 0 16px !important; font-size: 0.8rem !important; }
+.td-add-row-2 { display: grid; grid-template-columns: 0.9fr 1.25fr; gap: 7px; }
+@media (max-width: 520px) { .td-add-row-2 { grid-template-columns: 1fr; } }
+.td-add-row-2 select, .td-add-row-2 input[type="text"] { height: 38px; font-size: 0.76rem; }
+
+.todo-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1.5px dashed var(--border);
+}
+.todo-label-filters { display: flex; flex-wrap: wrap; gap: 5px; }
+.todo-status-pills { display: inline-flex; gap: 4px; }
+.todo-gesture-hint { font-size: 0.68rem; color: var(--muted); text-align: center; }
+
+.td-clean-list { display: flex; flex-direction: column; gap: 8px; }
+
+.td-swipe-wrap {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: pan-y;
+}
+
+.td-swipe-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-family: "Silkscreen", monospace;
+    font-size: 0.66rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+}
+.td-bg-complete { justify-content: flex-start; background: var(--accent); color: var(--accent-text); }
+.td-bg-delete { justify-content: flex-end; background: var(--danger); color: #fff; }
+.td-swipe-wrap.swipe-right .td-bg-complete { opacity: 1; }
+.td-swipe-wrap.swipe-left .td-bg-delete { opacity: 1; }
+
+.td-row {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 11px;
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    will-change: transform;
+}
+.td-row.is-done { opacity: 0.65; }
+.td-row.is-done .td-row-title { text-decoration: line-through; color: var(--muted); }
+.td-row-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.td-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.td-row-title { font-size: 0.82rem; font-weight: 700; word-break: break-word; }
+.td-row-note { font-size: 0.7rem; color: var(--muted); }
+.td-row-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.td-focus-btn {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    border: 1.5px solid var(--border);
+    background: var(--accent);
+    color: var(--accent-text);
+    box-shadow: var(--shadow-ctrl);
+    white-space: nowrap;
+}
+
+/* =========================================
+   DAILY HABITS STUDIO, DOT SHEETS, FLAMES & 10 STAGES
+   ========================================= */
+.habits-studio-card { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
 .habits-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .garden-title-wrap { display: inline-flex; align-items: center; gap: 8px; }
 
@@ -755,15 +908,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .hb-flame-pill.is-lit { border-color: var(--hb-col, var(--accent)); }
 .hb-flame-num { font-family: "Silkscreen", monospace; font-size: 0.62rem; color: var(--text); }
 
-/* Animated Color-Matched Pixel Flame */
 .hb-flame-svg .flame-outer { fill: var(--flame-col, #d9924c); }
 .hb-flame-svg .flame-inner { fill: var(--flame-core, #fff0cc); }
-
-.hb-flame-svg.is-dim {
-    opacity: 0.34;
-    filter: grayscale(0.6);
-}
-
+.hb-flame-svg.is-dim { opacity: 0.34; filter: grayscale(0.6); }
 .hb-flame-svg.is-lit {
     transform-origin: 50% 88%;
     filter: drop-shadow(0 0 4px var(--flame-col, #d9924c));
@@ -776,7 +923,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     100% { transform: scale(0.96, 1.09) rotate(-1.5deg); }
 }
 
-/* Individual Dot Sheet */
 .hb-dots-wrap { display: flex; flex-direction: column; gap: 5px; }
 .hb-dots-grid {
     display: grid;
@@ -823,7 +969,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 }
 
 /* =========================================
-   FOREST-STYLE RETRO GARDEN MODE (todo.html)
+   ZEN MODE: GARDEN TIMER, BOX BREATHING, ARTICLES & TAGGED PLOT (zen.html)
    ========================================= */
 .garden-studio-shell {
     display: flex;
@@ -843,7 +989,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 }
 .todo-celeb-text { flex: 1; font-size: 0.84rem; font-weight: 700; }
 
-/* 1. Top Center Circular Blooming Dial */
 .gd-dial-card {
     display: flex;
     flex-direction: column;
@@ -886,14 +1031,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     box-shadow: var(--shadow-ctrl);
 }
 
-.gd-label-select { width: auto !important; min-width: 145px; height: 38px !important; font-size: 0.76rem !important; }
-
-.gd-ring-stage { display: flex; justify-content: center; align-items: center; padding: 4px 0; }
+/* Zen Visual Stage: Circular Tree + Optional Box Breathing Square */
+.zen-visual-stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 4px 0;
+}
 
 .gd-ring-wrap {
     position: relative;
-    width: 244px;
-    height: 244px;
+    width: 240px;
+    height: 240px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -907,23 +1058,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     transform: rotate(-90deg);
 }
 
-.gd-ring-track {
-    fill: none;
-    stroke: var(--surface-2);
-    stroke-width: 12;
-}
-
-.gd-ring-fill {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 12;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.45s ease;
-}
+.gd-ring-track { fill: none; stroke: var(--surface-2); stroke-width: 12; }
+.gd-ring-fill { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.45s ease; }
 
 .gd-circle-viewport {
-    width: 196px;
-    height: 196px;
+    width: 192px;
+    height: 192px;
     border-radius: 50%;
     overflow: hidden;
     border: 3px solid var(--border);
@@ -931,7 +1071,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     background: #d8e9d7;
 }
 
-#gd-tree-canvas {
+#zen-tree-canvas {
     width: 100%;
     height: 100%;
     display: block;
@@ -955,42 +1095,51 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     box-shadow: var(--shadow-ctrl);
 }
 
-.gd-clock-block { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+/* Animated 4-4-4-4 Box Breathing Panel */
+.zen-box-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.zen-box-canvas-wrap {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-ctrl);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#zen-box-canvas { width: 210px; height: 210px; display: block; }
+
+.zen-box-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+.zen-box-phase { font-family: "Silkscreen", monospace; font-size: 0.68rem; color: var(--accent); letter-spacing: 0.6px; }
+.zen-box-count { font-family: "Silkscreen", monospace; font-size: 1.85rem; color: var(--text); line-height: 1.05; }
+.zen-box-caption { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
+
+.gd-clock-block { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; }
 .gd-clock-display {
     font-family: "Silkscreen", monospace;
-    font-size: clamp(2.1rem, 8vw, 3rem);
+    font-size: clamp(2.05rem, 8vw, 2.95rem);
     font-variant-numeric: tabular-nums;
     line-height: 1.05;
     color: var(--text);
-}
-
-.gd-linked-task-bar {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    padding: 5px 12px;
-    border-radius: 7px;
-    background: var(--surface-2);
-    border: 1.5px dashed var(--border);
-    font-size: 0.74rem;
-    color: var(--muted);
-}
-
-.gd-linked-task-bar.is-linked {
-    border-style: solid;
-    border-color: var(--accent);
-    color: var(--text);
-    background: var(--accent-soft);
-}
-
-.gd-unlink-btn {
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    font-weight: 700;
-    cursor: pointer;
-    font-size: 0.78rem;
 }
 
 .gd-duration-controls {
@@ -1000,7 +1149,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     flex-direction: column;
     gap: 8px;
 }
-
 .gd-preset-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
 .gd-slider-row { display: flex; align-items: center; gap: 10px; }
 .gd-slider-edge { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
@@ -1015,11 +1163,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     width: 100%;
     max-width: 420px;
 }
-.gd-main-btn { flex: 1; min-width: 140px; }
-.gd-sub-btn { flex: 1; min-width: 140px; }
+.gd-main-btn { flex: 1; min-width: 150px; }
 .gd-giveup-btn { height: 46px; padding: 0 14px; }
 
-/* 2. Middle Strip: 5-Plant Selector */
+/* 5-Plant Species Selector Strip */
 .gd-species-card { padding: 12px 14px; }
 .gd-species-strip {
     display: grid;
@@ -1037,18 +1184,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     border: 2px solid transparent;
     color: var(--text);
 }
-
 .gd-species-tile.active {
     background: var(--surface);
     border-color: var(--accent);
     box-shadow: var(--shadow-ctrl);
 }
-
 .gd-species-dot { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--ink); }
 .gd-species-name { font-size: 0.72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .gd-species-count { font-family: "Silkscreen", monospace; font-size: 0.58rem; color: var(--muted); }
 
-/* 3. Bottom Split: Today's Task | Garden Plot */
+/* Bottom Split: Daily Inspiring Read | Zen Garden Plot */
 .gd-bottom-split {
     display: grid;
     grid-template-columns: 1fr;
@@ -1058,80 +1203,27 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     .gd-bottom-split { grid-template-columns: 1fr 1fr; align-items: start; gap: 20px; }
 }
 
-.gd-tasks-panel, .gd-plot-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.gd-panel-head-right { display: inline-flex; align-items: center; gap: 6px; }
-
-.gd-task-form { display: flex; flex-direction: column; gap: 7px; }
-.gd-task-form-row { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
-.gd-task-form-row input[type="text"] { height: 40px; font-size: 0.8rem; }
-.gd-task-add-btn { height: 40px !important; padding: 0 15px !important; font-size: 0.78rem !important; }
-.gd-task-label-sel { height: 36px !important; font-size: 0.74rem !important; }
-
-.gd-task-list { display: flex; flex-direction: column; gap: 7px; max-height: 320px; overflow-y: auto; }
-.todo-empty-msg { text-align: center; padding: 20px 12px; border: 1.5px dashed var(--border); border-radius: 8px; background: var(--surface-2); }
-
-.gd-task-row {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 9px;
-    padding: 9px 10px;
-    background: var(--surface-2);
-    border: 1.5px solid var(--border);
+.zen-article-card { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+.zen-article-nav { display: inline-flex; align-items: center; gap: 5px; }
+.zen-article-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.zen-article-title { font-family: "Silkscreen", monospace; font-size: 0.96rem; line-height: 1.35; color: var(--text); }
+.zen-article-body { display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem; line-height: 1.68; color: var(--text); }
+.zen-article-takeaway {
+    margin-top: 2px;
+    padding: 11px 13px;
     border-radius: 8px;
-}
-.gd-task-row.is-linked { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); background: var(--surface); }
-.gd-task-row.is-done { opacity: 0.62; }
-.gd-task-row.is-done .gd-task-title { text-decoration: line-through; color: var(--muted); }
-
-.garden-check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
-
-.gd-task-body {
-    background: transparent;
-    border: none;
-    color: var(--text);
-    text-align: left;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-.gd-task-title { font-size: 0.8rem; font-weight: 700; word-break: break-word; }
-.gd-task-meta { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-
-.td-subject-chip {
-    font-size: 0.6rem;
+    background: var(--surface-2);
+    border-left: 5px solid var(--accent);
+    font-size: 0.78rem;
     font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 4px;
-    background: var(--surface);
-    border: 1.5px solid var(--chip-col, var(--accent));
-    color: var(--text);
+    color: var(--accent);
 }
 
-.gd-linked-chip {
-    font-family: "Silkscreen", monospace;
-    font-size: 0.52rem;
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--accent);
-    color: var(--accent-text);
-}
-
-.garden-del-btn {
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 3px 4px;
-}
-.garden-del-btn:hover { color: var(--danger); }
-
-/* Right Panel: Retro Grass Garden Plot */
+/* Zen Grass Garden Plot with Meditation / Box Breathing Tags */
+.gd-plot-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .gd-plot-tabs { display: inline-flex; gap: 4px; }
+.zen-tag-filter-row { display: flex; flex-wrap: wrap; gap: 5px; }
+
 .todo-mini-filter {
     padding: 4px 8px;
     font-size: 0.68rem;
@@ -1161,20 +1253,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     border: 2px solid var(--border);
     border-radius: 10px;
     padding: 12px;
-    min-height: 220px;
+    min-height: 215px;
     box-shadow: inset 0 0 0 3px rgba(25, 42, 22, 0.18);
 }
 
 .gd-meadow-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
     gap: 8px;
 }
 
 .gd-meadow-empty {
     grid-column: 1 / -1;
     text-align: center;
-    padding: 64px 14px;
+    padding: 60px 14px;
     font-size: 0.78rem;
     font-weight: 700;
     color: #f4f8ee;
@@ -1182,26 +1274,40 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 }
 
 .gd-plot-cell {
+    position: relative;
     background: rgba(255, 255, 255, 0.18);
     border: 1.5px solid rgba(25, 45, 22, 0.35);
     border-radius: 8px;
-    padding: 3px;
+    padding: 4px 3px 6px;
     cursor: pointer;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 3px;
     transition: transform 0.1s ease;
 }
 .gd-plot-cell:hover { transform: scale(1.06); }
 .gd-plot-cell.is-withered { opacity: 0.78; background: rgba(70, 52, 40, 0.25); }
 
 .gd-plot-sprite {
-    width: 54px;
-    height: 54px;
+    width: 52px;
+    height: 52px;
     border-radius: 5px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
 }
+
+.zen-cell-tag {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.46rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #fff;
+    letter-spacing: 0.4px;
+}
+.zen-cell-tag.tag-meditation { background: #3f6b57; }
+.zen-cell-tag.tag-breathing  { background: #4a6f94; }
 
 .gd-tree-inspector {
     background: var(--surface-2);
@@ -1211,6 +1317,28 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     font-size: 0.72rem;
     font-weight: 700;
 }
+
+.todo-empty-msg { text-align: center; padding: 20px 12px; border: 1.5px dashed var(--border); border-radius: 8px; background: var(--surface-2); }
+.garden-check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.td-subject-chip {
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1.5px solid var(--chip-col, var(--accent));
+    color: var(--text);
+}
+.garden-del-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 3px 4px;
+}
+.garden-del-btn:hover { color: var(--danger); }
 
 /* Undo Toast */
 .td-undo-toast {
@@ -1593,7 +1721,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
     .nav-link:hover:not(.active), .label-pill:hover:not(:disabled), .rate-btn:hover,
     .goal-preset-btn:hover, .ff-pill-btn:hover, .theme-circle-btn:hover,
     .retro-drawer-trigger:hover, .todo-mini-filter:hover, .gd-species-tile:hover:not(:disabled),
-    .hb-check-btn:hover {
+    .hb-check-btn:hover, .nav-install-btn:hover, .home-sc-tile:hover, .td-focus-btn:hover {
         transform: translate(-1px, -1px);
     }
     .btn-danger-sm:hover { background: var(--danger); color: #fff; }
@@ -1604,6 +1732,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .report-audio-btn:active, .icon-btn:active, .icon-btn-sm:active,
 .label-pill:active:not(:disabled), .btn-mini:active, .btn-danger-sm:active,
 .goal-preset-btn:active, .ff-pill-btn:active, .theme-circle-btn:active,
-.todo-mini-filter:active, .gd-species-tile:active:not(:disabled), .hb-check-btn:active {
+.todo-mini-filter:active, .gd-species-tile:active:not(:disabled), .hb-check-btn:active,
+.nav-install-btn:active, .home-sc-tile:active, .td-focus-btn:active {
     transform: translate(1px, 1px) !important;
 }
