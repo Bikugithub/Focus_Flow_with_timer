@@ -9,32 +9,32 @@ const db = (typeof supabase !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY
     : null;
 
 // ==========================================
-// 4 ICONIC RETRO PIXEL-ART THEMES (2 LIGHT + 2 DARK)
+// 4 SOOTHING RETRO THEMES (2 LIGHT + 2 DARK)
 // ==========================================
 const THEMES = [
     {
-        id: "gameboy-pocket",
-        name: "Game Boy Pocket",
-        tag: "LCD LIGHT",
-        swatch: "linear-gradient(135deg, #e0f8d0 0%, #88c070 48%, #346856 100%)"
+        id: "retro-sage",
+        name: "Retro Sage",
+        tag: "CALM LIGHT",
+        swatch: "linear-gradient(135deg, #e7ece4 0%, #839a7d 52%, #394b41 100%)"
     },
     {
-        id: "famicom-paper",
-        name: "Famicom Paper",
-        tag: "PAPER LIGHT",
-        swatch: "linear-gradient(135deg, #f7f1e1 0%, #e8c97a 48%, #c83e3b 100%)"
+        id: "mocha-journal",
+        name: "Mocha Journal",
+        tag: "WARM LIGHT",
+        swatch: "linear-gradient(135deg, #f2ebe1 0%, #b37959 52%, #4a372f 100%)"
     },
     {
-        id: "cyber-crt",
-        name: "Cyber CRT",
-        tag: "CRT DARK",
-        swatch: "linear-gradient(135deg, #0b0f17 0%, #1d2d44 50%, #5ef2d6 100%)"
+        id: "charcoal-desk",
+        name: "Charcoal Desk",
+        tag: "MATTE DARK",
+        swatch: "linear-gradient(135deg, #181a1d 0%, #2a2e33 52%, #7ea395 100%)"
     },
     {
-        id: "lofi-twilight",
-        name: "Lo-Fi Twilight",
-        tag: "DESK DARK",
-        swatch: "linear-gradient(135deg, #171326 0%, #4b2d5e 50%, #ff7aa2 100%)"
+        id: "slate-harbor",
+        name: "Slate Harbor",
+        tag: "BLUE DARK",
+        swatch: "linear-gradient(135deg, #141c26 0%, #233244 52%, #6d92b3 100%)"
     }
 ];
 
@@ -42,11 +42,11 @@ const PALETTE_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="
 
 const DEFAULT_LABELS = ["Study", "Coding", "Reading", "Work", "General"];
 const DEFAULT_LABEL_COLORS = {
-    Study: "#65a7d6",
-    Coding: "#58b09c",
-    Reading: "#e7b564",
-    Work: "#dd7d9d",
-    General: "#9b84d9"
+    Study: "#658fb3",
+    Coding: "#5f8f7e",
+    Reading: "#c99b5b",
+    Work: "#b8748a",
+    General: "#8979b3"
 };
 
 const QUOTES = [
@@ -61,9 +61,9 @@ const QUOTES = [
 const GUIDE_STEPS = [
     {
         icon: "01",
-        title: "Launchpad & Strict Focus Stage",
-        body: "Pick your label and optional note on the home screen, then launch into the full-screen stage. Choose Pomodoro (with Focus & Break shifts) or Focus Flow before starting—once started, your session and label stay cleanly locked until completion or reset.",
-        tip: "Tip: Tap Back anytime to minimize an active session into a draggable floating timer pill on other pages."
+        title: "Collapsible Launchpad & Stage",
+        body: "Tap Session Mode or Session Label to smoothly reveal your options before starting. Once a session begins, your mode, break shifts, and label stay cleanly locked until completion or reset.",
+        tip: "Tip: On mobile, tap Fold ⌄ inside the stage to shrink the timer bar and enjoy the full scenery."
     },
     {
         icon: "02",
@@ -85,8 +85,8 @@ const GUIDE_STEPS = [
     },
     {
         icon: "05",
-        title: "4 Retro Pixel Themes & Sync",
-        body: "Tap the palette icon in the top bar to switch between Game Boy Pocket, Famicom Paper, Cyber CRT, and Lo-Fi Twilight. Sign in under Settings to sync logs, labels, and preferences across devices.",
+        title: "4 Soothing Themes & Cloud Sync",
+        body: "Tap the palette icon in the top bar to switch between Retro Sage, Mocha Journal, Charcoal Desk, and Slate Harbor. Sign in under Settings to sync logs, labels, and preferences across devices.",
         tip: "Tip: Your theme choice is saved locally first and synced automatically."
     }
 ];
@@ -136,7 +136,7 @@ function getContrastTextColor(hex) {
     const g = parseInt(clean.slice(2, 4), 16);
     const b = parseInt(clean.slice(4, 6), 16);
     const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 158 ? "#18181f" : "#ffffff";
+    return yiq >= 158 ? "#1b1d1c" : "#ffffff";
 }
 
 function escapeHTML(str) {
@@ -150,10 +150,10 @@ function escapeHTML(str) {
 
 function migrateThemeId(id) {
     if (THEMES.some((t) => t.id === id)) return id;
-    if (id === "midnight-pine" || id === "deep-ocean" || id === "nordic-slate") return "cyber-crt";
-    if (id === "twilight-plum" || id === "amber-dusk") return "lofi-twilight";
-    if (id === "warm-peach" || id === "rose-quartz" || id === "lavender-cloud") return "famicom-paper";
-    return "gameboy-pocket";
+    if (id === "cyber-crt" || id === "deep-ocean" || id === "nordic-slate") return "slate-harbor";
+    if (id === "lofi-twilight" || id === "midnight-pine" || id === "twilight-plum" || id === "amber-dusk") return "charcoal-desk";
+    if (id === "famicom-paper" || id === "warm-peach" || id === "rose-quartz" || id === "lavender-cloud") return "mocha-journal";
+    return "retro-sage";
 }
 
 // ==========================================
@@ -175,7 +175,7 @@ let onPreferencesSynced = null;
 
 function getLabelColor(label) {
     if (labelColors[label]) return labelColors[label];
-    const fallbackPalette = ["#65a7d6", "#58b09c", "#e7b564", "#dd7d9d", "#9b84d9", "#e07a5f", "#4aa39a"];
+    const fallbackPalette = ["#658fb3", "#5f8f7e", "#c99b5b", "#b8748a", "#8979b3", "#b87b60", "#5b8d8a"];
     let hash = 0;
     const str = String(label || "General");
     for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
@@ -614,7 +614,7 @@ const authReady = (async function initAuth() {
 })();
 
 // ==========================================
-// COMPACT 2x2 RETRO THEME POPOVER & UNIFIED PALETTE ICON
+// COMPACT 2x2 SOOTHING THEME POPOVER & UNIFIED PALETTE ICON
 // ==========================================
 function applyTheme(themeId, shouldSync) {
     const valid = migrateThemeId(themeId);
@@ -639,13 +639,12 @@ function applyTheme(themeId, shouldSync) {
     const toggleBtn = document.getElementById("theme-toggle");
     if (!toggleBtn) return;
 
-    // Enforce unified crisp palette icon across all 5 HTML pages
     toggleBtn.innerHTML = PALETTE_ICON_SVG;
 
     const popover = document.createElement("div");
     popover.className = "theme-popover hidden";
     popover.innerHTML = `
-        <div class="theme-popover-title">PIXEL THEMES</div>
+        <div class="theme-popover-title">STUDY THEMES</div>
         <div class="theme-popover-grid">
             ${THEMES.map((t) => `
                 <button type="button" class="theme-circle-btn" data-theme-pick="${t.id}">
@@ -691,16 +690,16 @@ function applyTheme(themeId, shouldSync) {
 
     const particles = document.createElement("div");
     particles.className = "ambient-particles";
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 10; i++) {
         const orb = document.createElement("span");
         orb.className = "ambient-orb";
-        const size = 6 + (i % 4) * 3;
+        const size = 5 + (i % 4) * 3;
         orb.style.width = `${size}px`;
         orb.style.height = `${size}px`;
-        orb.style.left = `${(i * 9 + 4) % 96}%`;
-        orb.style.animationDuration = `${12 + (i % 6) * 3}s`;
-        orb.style.animationDelay = `${-i * 1.9}s`;
-        orb.style.setProperty("--drift-x", `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 8)}px`);
+        orb.style.left = `${(i * 10 + 4) % 95}%`;
+        orb.style.animationDuration = `${14 + (i % 5) * 3}s`;
+        orb.style.animationDelay = `${-i * 2.1}s`;
+        orb.style.setProperty("--drift-x", `${(i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 6)}px`);
         particles.appendChild(orb);
     }
     document.body.prepend(particles);
@@ -789,10 +788,14 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
 }
 
 // ==========================================
-// PAGE 1: FOCUS LAUNCHPAD (index.html)
+// PAGE 1: COLLAPSIBLE FOCUS LAUNCHPAD (index.html)
 // ==========================================
 const launchpadCard = document.getElementById("launchpad-card");
 if (launchpadCard) {
+    const modeDrawer = document.getElementById("mode-drawer");
+    const modeTrigger = document.getElementById("btn-toggle-mode-drawer");
+    const labelDrawer = document.getElementById("label-picker");
+    const labelTrigger = document.getElementById("btn-toggle-label-drawer");
     const labelPillGroup = document.getElementById("label-pill-group");
     const quoteBanner = document.getElementById("quote-banner");
     const quoteText = document.getElementById("quote-text");
@@ -801,6 +804,22 @@ if (launchpadCard) {
     function isSessionLocked() {
         return Boolean(window.FocusFlowEngine && typeof window.FocusFlowEngine.isLocked === "function" && window.FocusFlowEngine.isLocked());
     }
+
+    function setDrawerOpen(drawerEl, triggerEl, isOpen) {
+        if (!drawerEl || !triggerEl) return;
+        drawerEl.classList.toggle("is-open", isOpen);
+        triggerEl.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    modeTrigger?.addEventListener("click", () => {
+        const nextOpen = !modeDrawer.classList.contains("is-open");
+        setDrawerOpen(modeDrawer, modeTrigger, nextOpen);
+    });
+
+    labelTrigger?.addEventListener("click", () => {
+        const nextOpen = !labelDrawer.classList.contains("is-open");
+        setDrawerOpen(labelDrawer, labelTrigger, nextOpen);
+    });
 
     function getSelectedLabel() {
         if (window.FocusFlowEngine && typeof window.FocusFlowEngine.getActiveLabel === "function") {
@@ -819,6 +838,18 @@ if (launchpadCard) {
             st.label = lbl;
             saveJSON("ff_unified_engine", st);
         }
+        const pillEl = document.getElementById("active-label-pill");
+        if (pillEl) pillEl.textContent = lbl;
+    }
+
+    const labelModal = document.getElementById("label-modal");
+    const labelMgrList = document.getElementById("label-manager-list");
+    const labelModalMsg = document.getElementById("label-modal-msg");
+
+    function openLabelModal() {
+        if (isSessionLocked()) return;
+        renderLabelManager();
+        labelModal?.classList.remove("hidden");
     }
 
     function renderLabelPills() {
@@ -828,10 +859,13 @@ if (launchpadCard) {
             activeLbl = sessionLabels[0] || "Study";
             setSelectedLabel(activeLbl);
         }
+        const pillEl = document.getElementById("active-label-pill");
+        if (pillEl) pillEl.textContent = activeLbl;
+
         labelPillGroup.innerHTML = "";
         const locked = isSessionLocked();
 
-        sessionLabels.forEach((lbl) => {
+        sessionLabels.forEach((lbl, idx) => {
             const col = getLabelColor(lbl);
             const btn = document.createElement("button");
             btn.type = "button";
@@ -839,7 +873,8 @@ if (launchpadCard) {
             btn.className = "label-pill" + (activeLbl === lbl ? " active" : "");
             btn.style.setProperty("--pill-color", col);
             btn.style.setProperty("--pill-text", getContrastTextColor(col));
-            btn.innerHTML = `<span class="label-pill-dot" style="background:${col}"></span><span>${escapeHTML(lbl)}</span>`;
+            btn.style.setProperty("--stagger-idx", String(idx));
+            btn.innerHTML = `<span class="label-pill-dot" style="background:${col}"></span><span class="label-pill-name">${escapeHTML(lbl)}</span>`;
             btn.addEventListener("click", () => {
                 if (isSessionLocked()) return;
                 setSelectedLabel(lbl);
@@ -847,6 +882,16 @@ if (launchpadCard) {
             });
             labelPillGroup.appendChild(btn);
         });
+
+        // Manage button tucked into final slot of label cascade grid
+        const manageBtn = document.createElement("button");
+        manageBtn.type = "button";
+        manageBtn.disabled = locked;
+        manageBtn.className = "label-manage-tile";
+        manageBtn.style.setProperty("--stagger-idx", String(sessionLabels.length));
+        manageBtn.innerHTML = `<span>+ Manage</span>`;
+        manageBtn.addEventListener("click", openLabelModal);
+        labelPillGroup.appendChild(manageBtn);
     }
 
     function updateTodayWidgets() {
@@ -901,11 +946,6 @@ if (launchpadCard) {
     document.getElementById("btn-dismiss-quote")?.addEventListener("click", () => {
         quoteBanner?.classList.add("hidden");
     });
-
-    // Manage Session Labels Modal
-    const labelModal = document.getElementById("label-modal");
-    const labelMgrList = document.getElementById("label-manager-list");
-    const labelModalMsg = document.getElementById("label-modal-msg");
 
     function renderLabelManager() {
         if (!labelMgrList) return;
@@ -962,11 +1002,6 @@ if (launchpadCard) {
         });
     }
 
-    document.getElementById("btn-manage-labels")?.addEventListener("click", () => {
-        if (isSessionLocked()) return;
-        renderLabelManager();
-        labelModal?.classList.remove("hidden");
-    });
     document.getElementById("btn-close-label-x")?.addEventListener("click", () => labelModal?.classList.add("hidden"));
 
     document.getElementById("add-label-form")?.addEventListener("submit", (e) => {
@@ -976,7 +1011,7 @@ if (launchpadCard) {
         const name = (inp && inp.value || "").trim();
         if (!name) return;
         if (!sessionLabels.includes(name)) sessionLabels.push(name);
-        labelColors[name] = (colInp && colInp.value) || "#65a7d6";
+        labelColors[name] = (colInp && colInp.value) || "#5f7a6a";
         saveJSON("ff_custom_labels", sessionLabels);
         saveJSON("ff_label_colors", labelColors);
         localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
@@ -1210,9 +1245,9 @@ if (focusChartCanvas) {
         const w = rect.width;
         const h = rect.height;
         const cs = getComputedStyle(document.documentElement);
-        const accent = cs.getPropertyValue("--accent").trim() || "#346856";
-        const ink = cs.getPropertyValue("--ink").trim() || "#081820";
-        const muted = cs.getPropertyValue("--muted").trim() || "#556";
+        const accent = cs.getPropertyValue("--accent").trim() || "#5f7a6a";
+        const ink = cs.getPropertyValue("--ink").trim() || "#2f3a34";
+        const muted = cs.getPropertyValue("--muted").trim() || "#5c6860";
 
         const totals = keys7.map((k) =>
             historyLog.reduce((s, item) => (item && item.date === k ? s + (Number(item.minutes) || 0) : s), 0)
