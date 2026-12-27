@@ -1,5 +1,6 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
+// 6-Tab Auto-Sync • Live Home Shortcuts • Cloud Sync • Audio • Analytics • Reports Lock
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -67,27 +68,27 @@ const GUIDE_STEPS = [
     },
     {
         icon: "02",
-        title: "Daily Habits, Dot Sheets & Flames",
-        body: "Track repeatable daily habits right under the Animated Timer. Pick a custom flame & dot color for each habit, watch individual dot sheets fill up, and complete 100% of your habits daily to climb all 10 year-long achievement stages (7d to 365d).",
-        tip: "Tip: Tap '10 Stages ▾' to view your permanent trophy case anytime."
+        title: "To-Do & Habit Hub",
+        body: "Manage your daily study tasks on the left and track repeatable Daily Habits on the right with custom color flames, 14/21-day dot sheets, and 10 year-long achievement stages (7d to 365d).",
+        tip: "Tip: Swipe right to complete, swipe left to delete, or tap Focus ▶ to arm any task on the Animated Timer."
     },
     {
         icon: "03",
-        title: "Forest-Style Garden Mode",
-        body: "Switch to the Garden tab to grow 5 retro pixel-art species (Clover, Bonsai, Sakura, Pine, Lotus) through 4 live blooming stages using Countdown presets/slider or Focus Flow.",
-        tip: "Tip: Link any item in Today's Task to auto-complete it when your tree blooms—and don't quit early or it withers!"
+        title: "Zen Mode & Blooming Garden",
+        body: "Open Zen Mode for Meditation or animated 4-4-4-4 Box Breathing paired with the circular blooming tree timer (Clover, Bonsai, Sakura, Pine, Lotus), a tagged Zen Grass Garden, and a fresh Daily Inspiring Read.",
+        tip: "Tip: Zen sessions stay neatly separated from your study hours so your Analytics stay 100% focused."
     },
     {
         icon: "04",
-        title: "Unified Analytics & Timeline",
-        body: "Both Animated Timer and Garden Mode log into the exact same daily clock, 7-day bar chart, subject breakdown, and interactive calendar in Analytics.",
-        tip: "Tip: You can delete any individual session directly from the daily timeline in Analytics."
+        title: "Analytics & Daily Timeline",
+        body: "Track your 7-day study bars, subject breakdown, streak, and date-wise session calendar in Analytics—with one-tap session deletion right inside the timeline.",
+        tip: "Tip: Adjust your daily focus goal anytime using the 4h / 6h / 8h / Edit presets on Home."
     },
     {
         icon: "05",
         title: "4 Soothing Themes & Reports",
         body: "Switch between Retro Sage, Mocha Journal, Charcoal Desk, and Slate Harbor via the palette icon. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
-        tip: "Tip: Sign in under Settings to sync logs, labels, and preferences across devices."
+        tip: "Tip: Tap Install App in the top navbar to add FocusFlow to your home screen for offline use."
     }
 ];
 
@@ -157,21 +158,42 @@ function migrateThemeId(id) {
 }
 
 // ==========================================
-// AUTOMATIC NAVBAR SYNC ACROSS ALL PAGES
-// (Timer -> Animated Timer | History/To-Do -> Garden)
+// AUTOMATIC 6-TAB NAVBAR + TOP INSTALL BUTTON SYNC
+// (Ensures analytics.html, report.html & settings.html match automatically)
 // ==========================================
-(function initNavRenameSync() {
-    document.querySelectorAll('.nav-links a[href*="index.html"]').forEach((link) => {
-        link.textContent = "Animated Timer";
-    });
-    document.querySelectorAll('.nav-links a[href*="history.html"], .nav-links a[href*="todo.html"]').forEach((link) => {
-        link.setAttribute("href", "todo.html");
-        link.textContent = "Garden";
-    });
+(function initNav6TabSync() {
+    const navLinks = document.querySelector(".nav-links");
+    if (navLinks) {
+        const path = (window.location.pathname || "").toLowerCase();
+        const file = path.split("/").pop() || "index.html";
+        const tabs = [
+            { href: "index.html",     label: "Animated Timer", match: ["", "index.html"] },
+            { href: "todo.html",      label: "To-Do & Habit",  match: ["todo.html", "history.html"] },
+            { href: "zen.html",       label: "Zen Mode",       match: ["zen.html"] },
+            { href: "analytics.html", label: "Analytics",      match: ["analytics.html"] },
+            { href: "report.html",    label: "Reports",        match: ["report.html"] },
+            { href: "settings.html",  label: "Settings",       match: ["settings.html"] }
+        ];
+        navLinks.innerHTML = tabs.map((t) => {
+            const isAct = t.match.includes(file);
+            return `<a href="${t.href}" class="nav-link${isAct ? " active" : ""}">${t.label}</a>`;
+        }).join("");
+    }
+
+    const navActions = document.querySelector(".nav-actions");
+    if (navActions && !document.getElementById("btn-install-app")) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "btn-install-app";
+        btn.className = "nav-install-btn";
+        btn.title = "Install FocusFlow App";
+        btn.textContent = "Install App";
+        navActions.prepend(btn);
+    }
 })();
 
 // ==========================================
-// GLOBAL APP STATE (SHARED WITH stopwatch.js, habits.js, todo.js & report.js)
+// GLOBAL APP STATE (SHARED WITH stopwatch.js, habits.js, todo.js, zen.js & report.js)
 // ==========================================
 let settings = normalizeSettings(loadJSON("ff_settings", {}));
 let historyLog = loadJSON("ff_history", []);
@@ -802,30 +824,41 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
 }
 
 // ==========================================
-// LIVE HOME GARDEN SHORTCUT SUMMARY (index.html)
+// LIVE HOME QUICK SHORTCUTS (index.html)
 // ==========================================
-function refreshHomeGardenSummary() {
-    const badgeEl = document.getElementById("home-garden-lvl");
-    const sumEl = document.getElementById("home-garden-summary");
-    if (!badgeEl || !sumEl) return;
+function refreshHomeShortcuts() {
+    const elTodo = document.getElementById("home-sc-todo");
+    const elHabit = document.getElementById("home-sc-habit");
+    const elZen = document.getElementById("home-sc-zen");
+    if (!elTodo && !elHabit && !elZen) return;
 
-    const f = loadJSON("ff_forest_v1", null);
-    if (!f) return;
-
-    const counts = f.counts || {};
-    const totalTrees = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
-    const trees = Array.isArray(f.trees) ? f.trees : [];
     const today = getLocalDateKey();
-    const todayBloomed = trees.filter((tr) => tr && tr.date === today && tr.status !== "withered");
-    const todayMins = todayBloomed.reduce((s, tr) => s + (Number(tr.minutes) || 0), 0);
-    const pendingTasks = (Array.isArray(f.tasks) ? f.tasks : []).filter((t) => t && !t.done).length;
 
-    badgeEl.textContent = `${totalTrees} TREE${totalTrees === 1 ? "" : "S"}`;
-    if (todayBloomed.length > 0 || pendingTasks > 0) {
-        sumEl.textContent = `${todayBloomed.length} bloomed today (${todayMins}m) • ${pendingTasks} task${pendingTasks === 1 ? "" : "s"} waiting in Garden Mode.`;
+    if (elTodo) {
+        let tasks = loadJSON("ff_todo_tasks_v1", null);
+        if (!Array.isArray(tasks)) {
+            const f = loadJSON("ff_forest_v1", null);
+            tasks = (f && Array.isArray(f.tasks)) ? f.tasks : [];
+        }
+        const pending = tasks.filter((t) => t && !t.done).length;
+        elTodo.textContent = `${pending} pending`;
+    }
+
+    if (elHabit) {
+        const hb = loadJSON("ff_habits_v1", null);
+        const list = (hb && Array.isArray(hb.habits)) ? hb.habits : [];
+        const done = list.filter((h) => h && h.history && h.history[today]).length;
+        elHabit.textContent = `${done}/${list.length} today`;
+    }
+
+    if (elZen) {
+        const z = loadJSON("ff_zen_v1", null);
+        const counts = (z && z.counts) ? z.counts : {};
+        const total = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
+        elZen.textContent = `${total} tree${total === 1 ? "" : "s"} grown`;
     }
 }
-window.FocusFlowRefreshHomeGarden = refreshHomeGardenSummary;
+window.FocusFlowRefreshShortcuts = refreshHomeShortcuts;
 
 // ==========================================
 // PAGE 1: COLLAPSIBLE FOCUS LAUNCHPAD (index.html)
@@ -967,7 +1000,7 @@ if (launchpadCard) {
                 }).join("");
             }
         }
-        refreshHomeGardenSummary();
+        refreshHomeShortcuts();
         if (window.FocusFlowEngine) window.FocusFlowEngine.syncAllUI();
     }
     window.FocusFlowRefreshToday = updateTodayWidgets;
@@ -1088,7 +1121,6 @@ if (launchpadCard) {
     }
 
     document.getElementById("btn-open-guide")?.addEventListener("click", openGuide);
-    document.getElementById("btn-guide-card")?.addEventListener("click", openGuide);
     document.getElementById("btn-close-guide-x")?.addEventListener("click", () => guideModal?.classList.add("hidden"));
     document.getElementById("btn-guide-skip")?.addEventListener("click", () => guideModal?.classList.add("hidden"));
     document.getElementById("btn-guide-prev")?.addEventListener("click", () => {
