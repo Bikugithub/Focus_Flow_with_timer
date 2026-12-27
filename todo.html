@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Focus Garden &amp; To-Do</title>
+    <title>FocusFlow | Garden Mode</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#5f7a6a">
@@ -38,8 +38,8 @@
         <header class="navbar">
             <a href="index.html" class="brand">FOCUSFLOW</a>
             <nav class="nav-links">
-                <a href="index.html" class="nav-link">Timer</a>
-                <a href="todo.html" class="nav-link active">To-Do</a>
+                <a href="index.html" class="nav-link">Animated Timer</a>
+                <a href="todo.html" class="nav-link active">Garden</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
@@ -51,166 +51,133 @@
             </div>
         </header>
 
-        <!-- Achievement / Bloom Celebration Banner -->
-        <div id="todo-celebration-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
-            <span id="todo-celeb-tag" class="dwa-sub-pill">UNLOCKED</span>
-            <p id="todo-celeb-text" class="todo-celeb-text"></p>
-            <button type="button" id="btn-dismiss-celeb" class="icon-btn-sm" aria-label="Dismiss">✕</button>
+        <!-- Bloom / Wither Status Banner -->
+        <div id="gd-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
+            <span id="gd-banner-tag" class="dwa-sub-pill">BLOOMED</span>
+            <p id="gd-banner-text" class="todo-celeb-text"></p>
+            <button type="button" id="btn-gd-banner-close" class="icon-btn-sm" aria-label="Dismiss">✕</button>
         </div>
 
-        <main class="todo-studio-layout">
-            <!-- LEFT / MAIN COLUMN: Focus Garden Showcase + Tasks & Daily Habits -->
-            <div class="todo-main-col">
-                <!-- Retro Focus Garden Hero Card -->
-                <section class="card todo-garden-hero-card" id="todo-garden-hero">
-                    <div class="garden-head">
-                        <div class="garden-title-wrap">
-                            <h1 class="card-title" style="margin-bottom: 0;">RETRO FOCUS GARDEN</h1>
-                            <span id="td-level-badge" class="dwa-sub-pill">LVL 1</span>
+        <main class="garden-studio-shell">
+            <!-- 1. TOP CENTER: CIRCULAR BLOOMING TREE DIAL -->
+            <section class="card gd-dial-card" id="gd-dial-card">
+                <div class="gd-dial-header">
+                    <div class="gd-mode-switch" role="tablist" aria-label="Garden Timer Mode">
+                        <button type="button" class="gd-mode-btn active" data-gd-mode="countdown" role="tab" aria-selected="true">Countdown</button>
+                        <button type="button" class="gd-mode-btn" data-gd-mode="flow" role="tab" aria-selected="false">Focus Flow</button>
+                    </div>
+                    <select id="gd-label-select" class="gd-label-select" aria-label="Session Subject Label"></select>
+                </div>
+
+                <!-- Forest-Style Circular Progress Ring + Pixel Tree Viewport -->
+                <div class="gd-ring-stage">
+                    <div class="gd-ring-wrap" id="gd-ring-wrap">
+                        <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+                            <circle class="gd-ring-track" cx="120" cy="120" r="108"/>
+                            <circle class="gd-ring-fill" id="gd-ring-fill" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"/>
+                        </svg>
+                        <div class="gd-circle-viewport">
+                            <canvas id="gd-tree-canvas" width="200" height="200"></canvas>
                         </div>
-                        <span id="td-total-bloomed" class="garden-stage-tag">0 BLOOMED</span>
+                        <span id="gd-stage-pill" class="gd-stage-pill">Stage 1 • Seed</span>
+                    </div>
+                </div>
+
+                <!-- Live Clock + Linked Task Pill -->
+                <div class="gd-clock-block">
+                    <div id="gd-clock-display" class="gd-clock-display">25:00</div>
+                    <div id="gd-linked-task-bar" class="gd-linked-task-bar">
+                        <span id="gd-linked-task-text">Tap a task below to grow it, or plant freely</span>
+                        <button type="button" id="btn-gd-unlink" class="gd-unlink-btn hidden" title="Unlink task">✕</button>
+                    </div>
+                </div>
+
+                <!-- Duration Presets & Slider (Visible in Countdown Mode when Idle) -->
+                <div id="gd-duration-controls" class="gd-duration-controls">
+                    <div class="gd-preset-row" role="group" aria-label="Duration Presets">
+                        <button type="button" class="goal-preset-btn gd-dur-btn" data-mins="15">15m</button>
+                        <button type="button" class="goal-preset-btn gd-dur-btn active" data-mins="25">25m</button>
+                        <button type="button" class="goal-preset-btn gd-dur-btn" data-mins="45">45m</button>
+                        <button type="button" class="goal-preset-btn gd-dur-btn" data-mins="60">60m</button>
+                        <button type="button" class="goal-preset-btn gd-dur-btn" data-mins="90">90m</button>
+                    </div>
+                    <div class="gd-slider-row">
+                        <span class="gd-slider-edge">10m</span>
+                        <input type="range" id="gd-dur-slider" min="10" max="120" step="5" value="25" aria-label="Focus Duration in Minutes">
+                        <span class="gd-slider-edge">120m</span>
+                    </div>
+                </div>
+
+                <!-- Primary Timer Action Buttons -->
+                <div id="gd-action-row" class="gd-action-row">
+                    <button type="button" id="btn-gd-primary" class="btn-primary gd-main-btn">Plant Seed</button>
+                    <button type="button" id="btn-gd-finish" class="btn-secondary gd-sub-btn hidden" disabled>Finish &amp; Plant</button>
+                    <button type="button" id="btn-gd-giveup" class="btn-danger-sm gd-giveup-btn hidden">Give Up</button>
+                </div>
+            </section>
+
+            <!-- 2. MIDDLE STRIP: 5-PLANT SELECTOR (Clover | Bonsai | Sakura | Pine | Lotus) -->
+            <section class="card gd-species-card" aria-label="Choose Plant Species">
+                <div id="gd-species-strip" class="gd-species-strip" role="radiogroup" aria-label="Plant Species"></div>
+            </section>
+
+            <!-- 3. BOTTOM SPLIT: TODAY'S TASK (LEFT) | GARDEN PLOT (RIGHT) -->
+            <section class="gd-bottom-split">
+                <!-- Left Panel: Today's Task -->
+                <div class="card gd-tasks-panel">
+                    <div class="card-header-row" style="margin-bottom: 10px;">
+                        <h2 class="card-title" style="margin-bottom: 0;">TODAY'S TASK</h2>
+                        <div class="gd-panel-head-right">
+                            <span id="gd-task-count-pill" class="dwa-sub-pill">0 / 0</span>
+                            <button type="button" id="btn-gd-clear-done" class="btn-mini hidden">Clear Done</button>
+                        </div>
                     </div>
 
-                    <div class="todo-garden-stage">
-                        <div class="todo-plant-pot-wrap" id="td-plant-wrap">
-                            <div id="td-plant-svg" class="todo-plant-svg" aria-hidden="true"></div>
-                            <div id="td-droplet-layer" class="td-droplet-layer" aria-hidden="true"></div>
+                    <form id="gd-task-form" class="gd-task-form">
+                        <div class="gd-task-form-row">
+                            <input type="text" id="gd-task-input" placeholder="Add a study task to grow..." maxlength="68" required>
+                            <button type="submit" class="btn-primary gd-task-add-btn">Add</button>
                         </div>
-
-                        <div class="garden-bars">
-                            <div class="garden-plant-meta">
-                                <strong id="td-plant-name">Sage Clover</strong>
-                                <span id="td-plant-stage" class="garden-stage-tag">Seed</span>
-                            </div>
-
-                            <div class="garden-meter">
-                                <div class="garden-meter-row">
-                                    <span>GROWTH</span>
-                                    <span id="td-growth-text">0 / 100</span>
-                                </div>
-                                <div class="garden-track"><div id="td-growth-fill" class="garden-fill" style="width: 0%;"></div></div>
-                            </div>
-
-                            <div class="garden-meter">
-                                <div class="garden-meter-row">
-                                    <span>LEVEL XP</span>
-                                    <span id="td-xp-text">0 / 100</span>
-                                </div>
-                                <div class="garden-track"><div id="td-xp-fill" class="garden-fill is-xp" style="width: 0%;"></div></div>
-                            </div>
-
-                            <p class="muted-text" style="font-size: 0.68rem; margin-top: 2px;">Tap any plant below to switch species. Timer sessions automatically water your active plant.</p>
-                        </div>
-                    </div>
-
-                    <!-- Selectable 5-Plant Shelf -->
-                    <div id="td-plant-shelf" class="garden-shelf todo-selectable-shelf" role="group" aria-label="Select Active Plant"></div>
-                </section>
-
-                <!-- Main Task & Daily Habit Workspace -->
-                <section class="card todo-workspace-card">
-                    <!-- 2 Primary Tabs: Daily Habits vs Today's Tasks -->
-                    <div class="todo-tabs-bar" role="tablist" aria-label="Task Type">
-                        <button type="button" class="todo-main-tab active" data-todo-tab="habits" role="tab" aria-selected="true">
-                            <span>Daily Habits</span>
-                            <span id="tab-count-habits" class="todo-tab-pill">0/0</span>
-                        </button>
-                        <button type="button" class="todo-main-tab" data-todo-tab="tasks" role="tab" aria-selected="false">
-                            <span>Today's Tasks</span>
-                            <span id="tab-count-tasks" class="todo-tab-pill">0/0</span>
-                        </button>
-                    </div>
-
-                    <!-- Slim Daily Completion Bar -->
-                    <div class="todo-daily-progress">
-                        <div class="garden-meter-row">
-                            <span id="td-daily-prog-label">DAILY HABITS PROGRESS</span>
-                            <span id="td-daily-prog-count">0 / 0 done</span>
-                        </div>
-                        <div class="garden-track"><div id="td-daily-prog-fill" class="garden-fill" style="width: 0%;"></div></div>
-                    </div>
-
-                    <!-- Composer Form -->
-                    <form id="todo-composer-form" class="todo-composer">
-                        <div class="todo-composer-row-1">
-                            <input type="text" id="td-input-title" placeholder="Add a daily habit (auto-resets every morning)..." maxlength="72" required>
-                            <button type="button" id="btn-td-tier" class="garden-tier-btn tier-med" title="Cycle XP difficulty">MED</button>
-                            <button type="submit" class="btn-primary todo-add-submit">Add</button>
-                        </div>
-                        <div class="todo-composer-row-2">
-                            <select id="td-input-label" aria-label="Subject Label">
-                                <option value="">No Subject Tag</option>
-                            </select>
-                            <input type="text" id="td-input-note" placeholder="Optional note (e.g. 30 Qs, Ch. 4)..." maxlength="60">
-                        </div>
+                        <select id="gd-task-label" class="gd-task-label-sel" aria-label="Task Subject">
+                            <option value="">No Subject Tag</option>
+                        </select>
                     </form>
 
-                    <!-- Subject Filter & Status Bar -->
-                    <div class="todo-filter-bar">
-                        <div id="td-label-filters" class="todo-label-filters" aria-label="Filter by subject"></div>
-                        <div class="todo-filter-right">
-                            <div class="todo-status-pills" id="td-status-pills" role="group" aria-label="Filter status">
-                                <button type="button" class="todo-mini-filter active" data-status="all">All</button>
-                                <button type="button" class="todo-mini-filter" data-status="active">Active</button>
-                                <button type="button" class="todo-mini-filter" data-status="done">Done</button>
-                            </div>
-                            <button type="button" id="btn-clear-completed" class="btn-mini hidden" title="Remove completed one-time tasks (keeps XP)">Clear Done</button>
-                        </div>
-                    </div>
+                    <div id="gd-task-list" class="gd-task-list"></div>
+                </div>
 
-                    <p class="todo-gesture-hint">Swipe right to complete • Swipe left to delete • Tap <strong>Focus ▶</strong> to launch Timer</p>
-
-                    <!-- List Container -->
-                    <div id="td-list-container" class="todo-list-container"></div>
-                </section>
-            </div>
-
-            <!-- RIGHT COLUMN: Perfect Day Streak & 10-Stage Year-Long Achievement Ladder -->
-            <aside class="side-stack todo-side-col">
-                <section class="card todo-streak-card">
+                <!-- Right Panel: Visual Retro Grass Garden Plot -->
+                <div class="card gd-plot-panel">
                     <div class="card-header-row" style="margin-bottom: 10px;">
-                        <h2 class="card-title" style="margin-bottom: 0;">PERFECT DAY STREAK</h2>
-                        <span id="td-today-perfect-badge" class="garden-stage-tag">IN PROGRESS</span>
-                    </div>
-
-                    <div class="streak-hero-grid">
-                        <div class="streak-hero-tile">
-                            <span class="stat-label">CURRENT STREAK</span>
-                            <strong id="td-current-streak" class="streak-big-num">0d</strong>
-                        </div>
-                        <div class="streak-hero-tile">
-                            <span class="stat-label">BEST STREAK</span>
-                            <strong id="td-best-streak" class="streak-big-num">0d</strong>
+                        <h2 class="card-title" style="margin-bottom: 0;">GARDEN</h2>
+                        <div class="gd-plot-tabs" role="tablist" aria-label="Garden Range">
+                            <button type="button" class="todo-mini-filter active" data-plot-range="today">Today</button>
+                            <button type="button" class="todo-mini-filter" data-plot-range="week">Week</button>
+                            <button type="button" class="todo-mini-filter" data-plot-range="all">All</button>
                         </div>
                     </div>
 
-                    <div class="streak-next-box">
-                        <div class="garden-meter-row">
-                            <span id="td-next-stage-name">NEXT: BEGINNER (7d)</span>
-                            <span id="td-next-stage-rem">7d left</span>
-                        </div>
-                        <div class="garden-track"><div id="td-next-stage-fill" class="garden-fill" style="width: 0%;"></div></div>
+                    <div class="gd-plot-stats">
+                        <span id="gd-plot-summary" class="muted-text">0 trees bloomed today</span>
+                        <span id="gd-plot-mins" class="garden-stage-tag">0m grown</span>
                     </div>
 
-                    <p class="muted-text" style="font-size: 0.72rem; margin-top: 8px;">Complete <strong>100% of your Daily Habits</strong> each day to add +1 to your streak and unlock year-long stages.</p>
-                </section>
-
-                <!-- 10-Stage Achievement Trophy Case -->
-                <section class="card todo-achievements-card">
-                    <div class="card-header-row" style="margin-bottom: 12px;">
-                        <h2 class="card-title" style="margin-bottom: 0;">10-STAGE ACHIEVEMENTS</h2>
-                        <span id="td-ach-count" class="dwa-sub-pill">0 / 10</span>
+                    <div class="gd-meadow-frame">
+                        <div id="gd-meadow-grid" class="gd-meadow-grid"></div>
                     </div>
-                    <div id="td-achievements-grid" class="todo-achievements-grid"></div>
-                </section>
-            </aside>
+
+                    <div id="gd-tree-inspector" class="gd-tree-inspector muted-text">
+                        Tap any tree in your garden plot to inspect its session details.
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
-    <!-- Floating Undo Toast (for Swipe/Click Delete) -->
-    <div id="td-undo-toast" class="td-undo-toast hidden" role="status" aria-live="polite">
-        <span id="td-undo-msg">Item deleted</span>
-        <button type="button" id="btn-td-undo" class="btn-mini">Undo</button>
+    <!-- Floating Undo Toast -->
+    <div id="gd-undo-toast" class="td-undo-toast hidden" role="status" aria-live="polite">
+        <span id="gd-undo-msg">Task removed</span>
+        <button type="button" id="btn-gd-undo" class="btn-mini">Undo</button>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
