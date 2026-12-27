@@ -39,7 +39,7 @@
             <a href="index.html" class="brand">FOCUSFLOW</a>
             <nav class="nav-links">
                 <a href="index.html" class="nav-link active">Timer</a>
-                <a href="history.html" class="nav-link">History</a>
+                <a href="todo.html" class="nav-link">To-Do</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
@@ -90,7 +90,7 @@
                     </div>
                 </div>
 
-                <!-- Instant First-Paint Hydration (Eliminates 00:00:00 Flash) -->
+                <!-- Instant First-Paint Hydration -->
                 <script>
                     (function () {
                         try {
@@ -176,7 +176,7 @@
                 <p id="launch-status-msg" class="feedback-msg"></p>
             </section>
 
-            <!-- Side Summary, Reports, Focus Garden & History -->
+            <!-- Side Summary, Garden Shortcut, Reports & Utilities -->
             <aside class="side-stack">
                 <section class="card">
                     <h2 class="card-title">TODAY'S OVERVIEW</h2>
@@ -194,6 +194,16 @@
                             <span id="today-streak" class="stat-val">0d</span>
                         </div>
                     </div>
+                </section>
+
+                <!-- Slim Focus Garden & To-Do Shortcut -->
+                <section class="card home-garden-mini" id="home-garden-mini">
+                    <div class="card-header-row" style="margin-bottom: 10px;">
+                        <h2 class="card-title" style="margin-bottom: 0;">FOCUS GARDEN &amp; TO-DO</h2>
+                        <span id="home-garden-lvl" class="dwa-sub-pill">LVL 1</span>
+                    </div>
+                    <p id="home-garden-summary" class="muted-text" style="margin-bottom: 12px;">Grow your 5 retro plants, complete daily habits, and climb the 10-stage streak ladder.</p>
+                    <a href="todo.html" class="btn-primary" style="display:flex; align-items:center; justify-content:center; text-decoration:none; width:100%;">Open To-Do Garden →</a>
                 </section>
 
                 <section class="card home-reports-card">
@@ -218,56 +228,9 @@
                     </div>
                 </section>
 
-                <!-- Focus Garden: 5 Distinct Plants + Leveled To-Do (Right Before History) -->
-                <section class="card focus-garden-card" id="focus-garden-card">
-                    <div class="garden-head">
-                        <div class="garden-title-wrap">
-                            <h2 class="card-title" style="margin-bottom: 0;">FOCUS GARDEN</h2>
-                            <span id="garden-level-badge" class="dwa-sub-pill">LVL 1</span>
-                        </div>
-                        <button type="button" id="btn-garden-sync-mode" class="garden-sync-btn is-synced" title="Toggle timer sync mode">Synced</button>
-                    </div>
-
-                    <div id="garden-bloom-banner" class="garden-bloom-banner hidden"></div>
-
-                    <div class="garden-hero">
-                        <div id="garden-plant-svg" class="garden-plant-box" aria-hidden="true"></div>
-                        <div class="garden-bars">
-                            <div class="garden-plant-meta">
-                                <strong id="garden-plant-name">Sage Clover</strong>
-                                <span id="garden-plant-stage" class="garden-stage-tag">Seed</span>
-                            </div>
-                            <div class="garden-meter">
-                                <div class="garden-meter-row">
-                                    <span>GROWTH</span>
-                                    <span id="garden-growth-text">0 / 100</span>
-                                </div>
-                                <div class="garden-track"><div id="garden-growth-fill" class="garden-fill" style="width: 0%;"></div></div>
-                            </div>
-                            <div class="garden-meter">
-                                <div class="garden-meter-row">
-                                    <span>XP</span>
-                                    <span id="garden-xp-text">0 / 100</span>
-                                </div>
-                                <div class="garden-track"><div id="garden-xp-fill" class="garden-fill is-xp" style="width: 0%;"></div></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="garden-shelf" class="garden-shelf" aria-label="Collected Plants"></div>
-
-                    <form id="garden-add-form" class="garden-add-row">
-                        <input type="text" id="garden-task-input" placeholder="Add study task..." maxlength="64" required>
-                        <button type="button" id="btn-garden-tier" class="garden-tier-btn tier-med" title="Cycle task difficulty">MED</button>
-                        <button type="submit" class="btn-primary garden-add-btn">Add</button>
-                    </form>
-
-                    <div id="garden-task-list" class="garden-task-list"></div>
-                </section>
-
                 <details class="card retro-accordion" id="recent-history-accordion">
                     <summary class="retro-accordion-head">
-                        <span class="card-title" style="margin-bottom: 0;">RECENT HISTORY</span>
+                        <span class="card-title" style="margin-bottom: 0;">RECENT SESSIONS</span>
                         <span class="accordion-right">
                             <span id="recent-count-badge" class="dwa-sub-pill">0</span>
                             <span class="accordion-chevron" aria-hidden="true">▾</span>
@@ -277,7 +240,7 @@
                         <div id="recent-mini-log" class="mini-log-list">
                             <p class="muted-text">No sessions saved yet.</p>
                         </div>
-                        <a href="history.html" class="text-link" style="display:inline-block; margin-top: 12px;">View Full History →</a>
+                        <a href="analytics.html" class="text-link" style="display:inline-block; margin-top: 12px;">Inspect Full Timeline in Analytics →</a>
                     </div>
                 </details>
 
