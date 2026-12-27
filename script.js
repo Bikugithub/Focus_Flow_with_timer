@@ -49,14 +49,6 @@ const DEFAULT_LABEL_COLORS = {
     General: "#8979b3"
 };
 
-const GARDEN_PLANT_NAMES = [
-    "Sage Clover",
-    "Mocha Bonsai",
-    "Sakura Sprig",
-    "Alpine Pine",
-    "Moonlit Lotus"
-];
-
 const QUOTES = [
     { text: "Small focused blocks compounded daily build extraordinary results.", author: "FocusFlow" },
     { text: "Deep work is rare, valuable, and quietly transformative.", author: "Cal Newport" },
@@ -69,27 +61,27 @@ const QUOTES = [
 const GUIDE_STEPS = [
     {
         icon: "01",
-        title: "Collapsible Launchpad & Stage",
-        body: "Tap Session Mode or Session Label to smoothly reveal your options before starting. Once a session begins, your mode, break shifts, and label stay cleanly locked until completion or reset.",
+        title: "Animated Timer & Living Worlds",
+        body: "Start Pomodoro or Focus Flow from the Launchpad to enter 3 living +2h parallax worlds (Lone Boy, Pixel Express, Skyline Observatory) with auto-synced crossfading soundscapes.",
         tip: "Tip: On mobile, tap Fold ⌄ inside the stage to shrink the timer bar and enjoy the full scenery."
     },
     {
         icon: "02",
-        title: "3 Living +2h Parallax Worlds",
-        body: "Choose between Walking Lone Boy, Pixel Express (Study Train), and Skyline Observatory—or drop your own loops into scenes/stage-1.mp4 to stage-4.mp4. Every world evolves automatically every 2 hours of daily focus.",
-        tip: "Tip: Preview all 4 milestones with ◀ and ▶ while idle before starting your session."
+        title: "Daily Habits, Dot Sheets & Flames",
+        body: "Track repeatable daily habits right under the Animated Timer. Pick a custom flame & dot color for each habit, watch individual dot sheets fill up, and complete 100% of your habits daily to climb all 10 year-long achievement stages (7d to 365d).",
+        tip: "Tip: Tap '10 Stages ▾' to view your permanent trophy case anytime."
     },
     {
         icon: "03",
-        title: "Retro Focus Garden & 10-Stage Streak",
-        body: "Open the To-Do tab to grow 5 selectable retro plants, manage auto-resetting Daily Habits, and unlock 10 year-long streak achievements from 7 days (Beginner) to 365 days (Year-Long Legend).",
-        tip: "Tip: Swipe right to complete, swipe left to delete, or tap Focus ▶ to jump straight into the Timer."
+        title: "Forest-Style Garden Mode",
+        body: "Switch to the Garden tab to grow 5 retro pixel-art species (Clover, Bonsai, Sakura, Pine, Lotus) through 4 live blooming stages using Countdown presets/slider or Focus Flow.",
+        tip: "Tip: Link any item in Today's Task to auto-complete it when your tree blooms—and don't quit early or it withers!"
     },
     {
         icon: "04",
-        title: "Auto-Synced Soundscapes",
-        body: "Audio crossfades automatically to match each 2-hour scenery and gently softens whenever you pause. Use the top speaker button for instant mute, or lock a manual track in the Audio drawer.",
-        tip: "Tip: Every completed focus session automatically waters your active Focus Garden plant."
+        title: "Unified Analytics & Timeline",
+        body: "Both Animated Timer and Garden Mode log into the exact same daily clock, 7-day bar chart, subject breakdown, and interactive calendar in Analytics.",
+        tip: "Tip: You can delete any individual session directly from the daily timeline in Analytics."
     },
     {
         icon: "05",
@@ -165,17 +157,21 @@ function migrateThemeId(id) {
 }
 
 // ==========================================
-// AUTOMATIC NAVBAR SYNC (HISTORY -> TO-DO ON ALL PAGES)
+// AUTOMATIC NAVBAR SYNC ACROSS ALL PAGES
+// (Timer -> Animated Timer | History/To-Do -> Garden)
 // ==========================================
-(function initNavHistoryToTodoSwap() {
-    document.querySelectorAll('.nav-links a[href*="history.html"]').forEach((link) => {
+(function initNavRenameSync() {
+    document.querySelectorAll('.nav-links a[href*="index.html"]').forEach((link) => {
+        link.textContent = "Animated Timer";
+    });
+    document.querySelectorAll('.nav-links a[href*="history.html"], .nav-links a[href*="todo.html"]').forEach((link) => {
         link.setAttribute("href", "todo.html");
-        link.textContent = "To-Do";
+        link.textContent = "Garden";
     });
 })();
 
 // ==========================================
-// GLOBAL APP STATE (SHARED WITH stopwatch.js, todo.js & report.js)
+// GLOBAL APP STATE (SHARED WITH stopwatch.js, habits.js, todo.js & report.js)
 // ==========================================
 let settings = normalizeSettings(loadJSON("ff_settings", {}));
 let historyLog = loadJSON("ff_history", []);
@@ -809,26 +805,24 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
 // LIVE HOME GARDEN SHORTCUT SUMMARY (index.html)
 // ==========================================
 function refreshHomeGardenSummary() {
-    const lvlEl = document.getElementById("home-garden-lvl");
+    const badgeEl = document.getElementById("home-garden-lvl");
     const sumEl = document.getElementById("home-garden-summary");
-    if (!lvlEl || !sumEl) return;
+    if (!badgeEl || !sumEl) return;
 
-    const g = loadJSON("ff_garden_v1", null);
-    if (!g) return;
+    const f = loadJSON("ff_forest_v1", null);
+    if (!f) return;
 
-    const lvl = Math.max(1, Number(g.level) || 1);
-    const pIdx = ((Number(g.plantIdx) || 0) % GARDEN_PLANT_NAMES.length + GARDEN_PLANT_NAMES.length) % GARDEN_PLANT_NAMES.length;
-    const plantName = GARDEN_PLANT_NAMES[pIdx];
-    const habits = Array.isArray(g.habits) ? g.habits : [];
+    const counts = f.counts || {};
+    const totalTrees = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
+    const trees = Array.isArray(f.trees) ? f.trees : [];
     const today = getLocalDateKey();
-    const doneHabits = g.lastHabitDate === today ? habits.filter((h) => h && h.doneToday).length : 0;
-    const streak = Number(g.perfectStreak) || 0;
+    const todayBloomed = trees.filter((tr) => tr && tr.date === today && tr.status !== "withered");
+    const todayMins = todayBloomed.reduce((s, tr) => s + (Number(tr.minutes) || 0), 0);
+    const pendingTasks = (Array.isArray(f.tasks) ? f.tasks : []).filter((t) => t && !t.done).length;
 
-    lvlEl.textContent = `LVL ${lvl}`;
-    if (habits.length > 0) {
-        sumEl.textContent = `Growing ${plantName} • ${doneHabits}/${habits.length} habits today • ${streak}d streak`;
-    } else {
-        sumEl.textContent = `Growing ${plantName} • Add daily habits in To-Do to start your 10-stage streak.`;
+    badgeEl.textContent = `${totalTrees} TREE${totalTrees === 1 ? "" : "S"}`;
+    if (todayBloomed.length > 0 || pendingTasks > 0) {
+        sumEl.textContent = `${todayBloomed.length} bloomed today (${todayMins}m) • ${pendingTasks} task${pendingTasks === 1 ? "" : "s"} waiting in Garden Mode.`;
     }
 }
 window.FocusFlowRefreshHomeGarden = refreshHomeGardenSummary;
