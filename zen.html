@@ -61,120 +61,190 @@
         </div>
 
         <main class="garden-studio-shell">
-            <!-- 1. TOP CENTER: ZEN GARDEN TIMER (MEDITATION + GLITTERING BOX BREATHING) -->
+            <!-- 1. TOP CENTER: 3-TAB ZEN STUDIO (MEDITATION | BOX BREATHING | SLEEP SOUNDS) -->
             <section class="card gd-dial-card" id="zen-dial-card">
                 <div class="gd-dial-header">
-                    <div class="gd-mode-switch" role="tablist" aria-label="Zen Practice Mode">
+                    <div class="gd-mode-switch zen-mode-3tab" role="tablist" aria-label="Zen Practice Mode">
                         <button type="button" class="gd-mode-btn zen-practice-btn active" data-practice="meditation" role="tab" aria-selected="true">Meditation</button>
                         <button type="button" class="gd-mode-btn zen-practice-btn" data-practice="breathing" role="tab" aria-selected="false">Box Breathing</button>
+                        <button type="button" class="gd-mode-btn zen-practice-btn" data-practice="sleep" role="tab" aria-selected="false">Sleep Sounds</button>
                     </div>
                     <span id="zen-cycle-pill" class="dwa-sub-pill hidden">CYCLE 0 / 10</span>
+                    <span id="zen-sleep-badge" class="dwa-sub-pill hidden">0 SOUNDS ACTIVE</span>
                 </div>
 
-                <!-- 10-Tone Meditation Sound Bar (Shared by Meditation & Box Breathing) -->
-                <div class="zen-audio-bar">
-                    <div class="zen-tone-row">
-                        <select id="zen-tone-select" class="zen-tone-select" aria-label="Select Meditation Tone">
-                            <option value="tibetan">1. Tibetan Singing Bowl</option>
-                            <option value="om">2. Deep Om Drone (136Hz)</option>
-                            <option value="temple">3. Temple Bell</option>
-                            <option value="crystal">4. Crystal Bowl (432Hz)</option>
-                            <option value="tanpura">5. Warm Tanpura Drone</option>
-                            <option value="ocean">6. Soft Ocean Waves</option>
-                            <option value="rain">7. Gentle Monsoon Rain</option>
-                            <option value="flute">8. Bamboo Flute Pad</option>
-                            <option value="forest">9. Night Forest Breeze</option>
-                            <option value="silent">10. Silent (Chimes Only)</option>
-                        </select>
-                        <button type="button" id="zen-tone-preview" class="btn-mini">Test</button>
-                    </div>
-                    <div class="zen-vol-wrap">
-                        <span class="zen-vol-label">VOL</span>
-                        <input type="range" id="zen-vol-slider" min="0" max="100" value="80" aria-label="Zen Audio Volume">
-                        <span id="zen-vol-pct" class="zen-vol-pct">80%</span>
-                    </div>
-                </div>
-
-                <!-- Visual Stage: Circular Blooming Tree + Glittering Box Breathing Square -->
-                <div class="zen-visual-stage" id="zen-visual-stage">
-                    <div class="gd-ring-wrap" id="zen-ring-wrap">
-                        <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
-                            <circle class="gd-ring-track" cx="120" cy="120" r="108"/>
-                            <circle class="gd-ring-fill" id="zen-ring-fill" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"/>
-                        </svg>
-                        <div class="gd-circle-viewport">
-                            <canvas id="zen-tree-canvas" width="200" height="200"></canvas>
+                <!-- =========================================
+                     PANEL A: MEDITATION & 3D FLIP BOX BREATHING
+                     ========================================= -->
+                <div id="zen-timer-panel" class="zen-timer-panel">
+                    <!-- Warm 10-Tone Sound Bar (Shared by Meditation & Box Breathing) -->
+                    <div class="zen-audio-bar">
+                        <div class="zen-tone-row">
+                            <select id="zen-tone-select" class="zen-tone-select" aria-label="Select Meditation Tone">
+                                <option value="tibetan">1. Tibetan Singing Bowl</option>
+                                <option value="om">2. Deep Om Cloud (136Hz)</option>
+                                <option value="temple">3. Distant Temple Bell</option>
+                                <option value="crystal">4. Warm 432Hz Cloud</option>
+                                <option value="tanpura">5. Soft Tanpura Harmonic</option>
+                                <option value="ocean">6. Soft Ocean Waves</option>
+                                <option value="rain">7. Gentle Monsoon Rain</option>
+                                <option value="flute">8. Airy Breath Pad</option>
+                                <option value="forest">9. Night Forest Breeze</option>
+                                <option value="silent">10. Silent (Chimes Only)</option>
+                            </select>
+                            <button type="button" id="zen-tone-preview" class="btn-mini">Test</button>
                         </div>
-                        <span id="zen-stage-pill" class="gd-stage-pill">Stage 1 • Seed</span>
+                        <div class="zen-vol-wrap">
+                            <span class="zen-vol-label">VOL</span>
+                            <input type="range" id="zen-vol-slider" min="0" max="100" value="80" aria-label="Zen Audio Volume">
+                            <span id="zen-vol-pct" class="zen-vol-pct">80%</span>
+                        </div>
                     </div>
 
-                    <!-- Glittering Box Breathing Square (Shown in Box Breathing Mode) -->
-                    <div id="zen-box-panel" class="zen-box-panel hidden" aria-live="polite">
-                        <div class="zen-box-canvas-wrap">
-                            <canvas id="zen-box-canvas" width="232" height="232"></canvas>
-                            <div class="zen-box-overlay">
-                                <span id="zen-box-phase" class="zen-box-phase">READY</span>
-                                <strong id="zen-box-count" class="zen-box-count">4</strong>
+                    <!-- Unified 60-90fps 3D Flippable Centerpiece (Box Breathing <-> Blooming Garden) -->
+                    <div class="zen-flip-stage">
+                        <div class="zen-flip-scene" id="zen-flip-scene">
+                            <div class="zen-flip-card is-garden-face" id="zen-flip-card">
+                                <!-- FRONT FACE: Upgraded Glittering Box Breathing -->
+                                <div class="zen-flip-face zen-flip-front" id="zen-face-box" aria-live="polite">
+                                    <div class="zen-box-canvas-wrap zen-box-card-wrap">
+                                        <canvas id="zen-box-canvas" width="268" height="268"></canvas>
+                                        <div class="zen-box-overlay">
+                                            <span id="zen-box-phase" class="zen-box-phase">READY</span>
+                                            <strong id="zen-box-count" class="zen-box-count">4</strong>
+                                        </div>
+                                    </div>
+                                    <span class="zen-box-caption">4s Inhale • 4s Hold • 4s Exhale • 4s Hold</span>
+                                </div>
+
+                                <!-- BACK FACE: Circular Blooming Garden Dial -->
+                                <div class="zen-flip-face zen-flip-back" id="zen-face-garden">
+                                    <div class="gd-ring-wrap" id="zen-ring-wrap">
+                                        <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+                                            <circle class="gd-ring-track" cx="120" cy="120" r="108"/>
+                                            <circle class="gd-ring-fill" id="zen-ring-fill" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"/>
+                                        </svg>
+                                        <div class="gd-circle-viewport">
+                                            <canvas id="zen-tree-canvas" width="200" height="200"></canvas>
+                                        </div>
+                                        <span id="zen-stage-pill" class="gd-stage-pill">Stage 1 • Seed</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <span class="zen-box-caption">4s Inhale • 4s Hold • 4s Exhale • 4s Hold</span>
+
+                        <!-- Flip Control Pill (Visible in Box Breathing Mode) -->
+                        <div id="zen-flip-bar" class="zen-flip-bar hidden">
+                            <button type="button" id="btn-zen-flip" class="btn-mini zen-flip-pill">↻ Peek Garden (3.5s)</button>
+                            <span id="zen-flip-hint" class="zen-flip-hint">Auto-peeks on plant growth</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Clock -->
+                    <div class="gd-clock-block">
+                        <div id="zen-clock-display" class="gd-clock-display">10:00</div>
+                        <p id="zen-session-sub" class="muted-text" style="font-size: 0.74rem;">Quiet your mind and let your seed bloom.</p>
+                    </div>
+
+                    <!-- Meditation Duration Controls (Minutes) -->
+                    <div id="zen-med-controls" class="gd-duration-controls">
+                        <div class="gd-preset-row" role="group" aria-label="Meditation Duration Presets">
+                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="5">5m</button>
+                            <button type="button" class="goal-preset-btn zen-dur-btn active" data-mins="10">10m</button>
+                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="15">15m</button>
+                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="20">20m</button>
+                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="30">30m</button>
+                        </div>
+                        <div class="gd-slider-row">
+                            <span class="gd-slider-edge">3m</span>
+                            <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Meditation Duration in Minutes">
+                            <span class="gd-slider-edge">60m</span>
+                        </div>
+                    </div>
+
+                    <!-- Box Breathing Cycle Controls (5 to 20 Cycles, 1 Cycle = 16s) -->
+                    <div id="zen-box-controls" class="gd-duration-controls hidden">
+                        <div class="gd-preset-row" role="group" aria-label="Box Breathing Cycle Presets">
+                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
+                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
+                            <button type="button" class="goal-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
+                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
+                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
+                        </div>
+                        <div class="gd-slider-row">
+                            <span class="gd-slider-edge">5×</span>
+                            <input type="range" id="zen-cycle-slider" min="5" max="20" step="1" value="10" aria-label="Box Breathing Cycles">
+                            <span class="gd-slider-edge">20×</span>
+                        </div>
+                        <span id="zen-cycle-duration-label" class="zen-box-caption">10 cycles = 2m 40s (1 cycle = 16s box)</span>
+                    </div>
+
+                    <!-- Primary Controls -->
+                    <div class="gd-action-row">
+                        <button type="button" id="btn-zen-primary" class="btn-primary gd-main-btn">Begin &amp; Plant</button>
+                        <button type="button" id="btn-zen-giveup" class="btn-danger-sm gd-giveup-btn hidden">Give Up</button>
                     </div>
                 </div>
 
-                <!-- Live Clock -->
-                <div class="gd-clock-block">
-                    <div id="zen-clock-display" class="gd-clock-display">10:00</div>
-                    <p id="zen-session-sub" class="muted-text" style="font-size: 0.74rem;">Quiet your mind and let your seed bloom.</p>
-                </div>
+                <!-- =========================================
+                     PANEL B: 20-TILE BETTER-SLEEP SOUNDSCAPE MIXER
+                     ========================================= -->
+                <div id="zen-sleep-panel" class="zen-sleep-panel hidden">
+                    <p class="muted-text" style="font-size: 0.76rem;">
+                        Tap tiles below to layer multiple warm, stereo sleep sounds. Adjust each sound's volume, save your mix, or set a gentle fade-out timer.
+                    </p>
 
-                <!-- Meditation Duration Controls (Minutes) -->
-                <div id="zen-med-controls" class="gd-duration-controls">
-                    <div class="gd-preset-row" role="group" aria-label="Meditation Duration Presets">
-                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="5">5m</button>
-                        <button type="button" class="goal-preset-btn zen-dur-btn active" data-mins="10">10m</button>
-                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="15">15m</button>
-                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="20">20m</button>
-                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="30">30m</button>
+                    <!-- Master Transport & Volume Bar -->
+                    <div class="sleep-master-bar">
+                        <div class="sleep-master-top">
+                            <button type="button" id="btn-sleep-playpause" class="btn-primary sleep-play-btn" disabled>Pause Mix</button>
+                            <button type="button" id="btn-sleep-save-mix" class="btn-mini" disabled>+ Save Mix</button>
+                            <button type="button" id="btn-sleep-clear" class="btn-danger-sm" disabled>Clear All</button>
+                        </div>
+                        <div class="zen-vol-wrap">
+                            <span class="zen-vol-label">MASTER</span>
+                            <input type="range" id="sleep-master-vol" min="0" max="100" value="80" aria-label="Sleep Master Volume">
+                            <span id="sleep-master-pct" class="zen-vol-pct">80%</span>
+                        </div>
                     </div>
-                    <div class="gd-slider-row">
-                        <span class="gd-slider-edge">3m</span>
-                        <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Meditation Duration in Minutes">
-                        <span class="gd-slider-edge">60m</span>
-                    </div>
-                </div>
 
-                <!-- Box Breathing Cycle Controls (5 to 20 Cycles, 1 Cycle = 16s) -->
-                <div id="zen-box-controls" class="gd-duration-controls hidden">
-                    <div class="gd-preset-row" role="group" aria-label="Box Breathing Cycle Presets">
-                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
-                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
-                        <button type="button" class="goal-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
-                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
-                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
+                    <!-- Gentle Sleep Timer (30s Smooth Fade-Out) -->
+                    <div class="sleep-timer-bar">
+                        <div class="sleep-timer-head">
+                            <span class="hb-swatch-label">SLEEP TIMER (30S FADE-OUT)</span>
+                            <span id="sleep-timer-readout" class="garden-stage-tag">No Timer (∞)</span>
+                        </div>
+                        <div class="gd-preset-row" id="sleep-timer-presets" role="group" aria-label="Sleep Timer Presets">
+                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="15">15m</button>
+                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="30">30m</button>
+                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="45">45m</button>
+                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="60">60m</button>
+                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="90">90m</button>
+                            <button type="button" class="goal-preset-btn sleep-tm-btn active" data-sleep-mins="0">∞</button>
+                        </div>
                     </div>
-                    <div class="gd-slider-row">
-                        <span class="gd-slider-edge">5×</span>
-                        <input type="range" id="zen-cycle-slider" min="5" max="20" step="1" value="10" aria-label="Box Breathing Cycles">
-                        <span class="gd-slider-edge">20×</span>
-                    </div>
-                    <span id="zen-cycle-duration-label" class="zen-box-caption">10 cycles = 2m 40s (1 cycle = 16s box)</span>
-                </div>
 
-                <!-- Primary Controls -->
-                <div class="gd-action-row">
-                    <button type="button" id="btn-zen-primary" class="btn-primary gd-main-btn">Begin &amp; Plant</button>
-                    <button type="button" id="btn-zen-giveup" class="btn-danger-sm gd-giveup-btn hidden">Give Up</button>
+                    <!-- Starter Mixes + Saved User Mixes -->
+                    <div class="sleep-mixes-wrap">
+                        <span class="hb-swatch-label">ONE-TAP MIXES</span>
+                        <div id="sleep-mixes-row" class="sleep-mixes-row"></div>
+                    </div>
+
+                    <!-- Active Mix Quick Summary -->
+                    <div id="sleep-active-strip" class="sleep-active-strip hidden"></div>
+
+                    <!-- 4 Categorized Grids (20 Built-In Non-Robotic Tiles) -->
+                    <div id="sleep-groups-container" class="sleep-groups-container"></div>
                 </div>
             </section>
 
-            <!-- 2. MIDDLE STRIP: 5-PLANT SELECTOR (Clover | Bonsai | Sakura | Pine | Lotus) -->
-            <section class="card gd-species-card" aria-label="Choose Zen Plant">
+            <!-- 2. MIDDLE STRIP: 5-PLANT SELECTOR (Hidden while in Sleep Sounds tab) -->
+            <section class="card gd-species-card" id="zen-species-card" aria-label="Choose Zen Plant">
                 <div id="zen-species-strip" class="gd-species-strip" role="radiogroup" aria-label="Zen Plant Species"></div>
             </section>
 
             <!-- 3. BOTTOM SPLIT: TODAY-ONLY DAILY READ (LEFT) | TAGGED ZEN GARDEN (RIGHT) -->
             <section class="gd-bottom-split">
-                <!-- Left Panel: Today-Only Daily Inspiring Read (1 -> 62 Auto-Cycle) -->
                 <article class="card zen-article-card" id="zen-article-card">
                     <div class="card-header-row" style="margin-bottom: 6px;">
                         <div class="garden-title-wrap">
@@ -196,7 +266,6 @@
                     <blockquote id="zen-article-takeaway" class="zen-article-takeaway"></blockquote>
                 </article>
 
-                <!-- Right Panel: Zen Grass Garden Plot (with Meditation / Box Breathing Tags) -->
                 <section class="card gd-plot-panel">
                     <div class="card-header-row" style="margin-bottom: 8px;">
                         <h2 class="card-title" style="margin-bottom: 0;">ZEN GARDEN</h2>
@@ -234,6 +303,7 @@
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
     <script src="articles.js"></script>
+    <script src="sleep-audio.js"></script>
     <script src="zen.js"></script>
 </body>
 </html>
