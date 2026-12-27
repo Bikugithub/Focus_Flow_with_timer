@@ -1,6 +1,7 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE: POLISHED 3 WORLDS,
-// MULTI-STOP LIGHTING, STRICT LOCK & FOCUS GARDEN HOOK
+// FOCUSFLOW STAGE ENGINE (stopwatch.js)
+// Grounded Observatories • Lush Multi-Depth Meadow • Clean HUD Fold
+// Single Unified Study Timer Engine
 // ==========================================
 (function () {
     const TWO_HOURS = 7200;
@@ -182,6 +183,24 @@
     function isAnySessionLocked() {
         return Boolean(engine.pomoRunning || engine.pomoLocked || engine.flowRunning || getFlowElapsedSec() > 0);
     }
+
+    // Consume task armed from To-Do & Habit page via "Focus ▶"
+    (function consumeArmedTodoTask() {
+        const armed = readJSON("ff_armed_focus_task", null);
+        if (!armed || !armed.title) return;
+        try { localStorage.removeItem("ff_armed_focus_task"); } catch (e) {}
+        if (isAnySessionLocked()) return;
+        engine.task = String(armed.title).slice(0, 80);
+        if (armed.label && getLabelsList().includes(armed.label)) {
+            engine.label = armed.label;
+        }
+        saveEngine();
+        const msg = document.getElementById("launch-status-msg");
+        if (msg) {
+            msg.textContent = `Armed from To-Do: ${engine.task}`;
+            setTimeout(() => { msg.textContent = ""; }, 4000);
+        }
+    })();
 
     function getTodayLoggedSec() {
         const logs = (typeof historyLog !== "undefined" && Array.isArray(historyLog)) ? historyLog : readJSON("ff_history", []);
@@ -482,7 +501,7 @@
     })();
 
     // ==========================================
-    // PARALLAX ENGINE + MULTI-STOP LIGHTING + ATMOSPHERE DIP
+    // PARALLAX ENGINE + MULTI-STOP LIGHTING + LUSH MEADOW
     // ==========================================
     let animRaf = null, animTime = 0, worldDist = 0, walkFactor = 0, walkPhase = 0, drawerLift = 0, lastFrameTs = 0;
     let renderedStageIdx = getCurrentStageIndex();
@@ -509,22 +528,42 @@
     const lanterns = Array.from({ length: 20 }, (_, i) => ({
         x: 0.06 + ((i * 0.19) % 0.88), y: Math.random(), sp: 0.018 + (i % 4) * 0.007, size: 5 + (i % 3) * 2.2, phase: i * 1.3
     }));
-    const wildflowers = Array.from({ length: 34 }, (_, i) => ({
-        x: (i * 0.031 + 0.012) % 1,
-        yOff: 4 + (i % 6) * 5.5,
-        hue: i % 3,
-        phase: i * 0.85,
-        tall: 9 + (i % 4) * 3.5
-    }));
+
+    // Dense, multi-depth meadow grasses & wildflowers (sorted back-to-front by yFrac)
+    const meadowGrass = Array.from({ length: 92 }, (_, i) => {
+        const yFrac = Math.pow((i + 0.5) / 92, 1.15) * 0.86;
+        return {
+            x: ((i * 0.6180339887) % 1),
+            yFrac,
+            blades: 3 + (i % 3),
+            tall: (7 + (i % 5) * 2.2) * (0.65 + yFrac * 0.85),
+            phase: i * 0.73
+        };
+    });
+
+    const wildflowers = Array.from({ length: 102 }, (_, i) => {
+        const yFrac = Math.pow((i + 0.35) / 102, 1.12) * 0.84;
+        return {
+            x: ((i * 0.3819660113 + 0.07) % 1),
+            yFrac,
+            hue: i % 4,
+            phase: i * 0.91,
+            scale: 0.62 + yFrac * 0.82,
+            tall: (9 + (i % 4) * 3) * (0.65 + yFrac * 0.75)
+        };
+    });
+
     const groundPebbles = Array.from({ length: 32 }, (_, i) => ({
         x: (i * 0.037 + 0.01) % 1,
         yFrac: 0.08 + ((i * 19) % 75) / 100,
         w: 2.5 + (i % 4) * 1.8
     }));
+
+    // 3 Neighboring Mountain Observatories (each anchored to its own terraced hillside)
     const subObservatories = [
-        { xRatio: 0.13, yShift: 26, scale: 0.56 },
-        { xRatio: 0.84, yShift: 34, scale: 0.64 },
-        { xRatio: 0.92, yShift: 14, scale: 0.44 }
+        { xRatio: 0.13, yShift: 22, scale: 0.58, hillW: 0.17, hasScope: false },
+        { xRatio: 0.84, yShift: 28, scale: 0.66, hillW: 0.20, hasScope: true },
+        { xRatio: 0.94, yShift: 14, scale: 0.46, hillW: 0.15, hasScope: false }
     ];
 
     function drawSoftGlow(ctx, cx, cy, r, rgb, peakAlpha) {
@@ -665,9 +704,7 @@
         }
     }
 
-    // ==========================================
-    // WORLD 1: WALKING LONE BOY (SMOOTH LIGHTS + TEXTURED GROUND)
-    // ==========================================
+    // WORLD 1: WALKING LONE BOY
     function drawBoyScenery(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         if (stageIdx === 0) {
@@ -734,20 +771,17 @@
             drawRidge(ctx, w, groundY * 0.94, h * 0.048, 0.0052 / dpr, dist * 0.26, "#081221", groundY + 10);
         }
 
-        // Layered textured ground (no flat dark slab)
         const gnd = ctx.createLinearGradient(0, groundY, 0, h);
         gnd.addColorStop(0, stageIdx === 0 ? "#283542" : "#1b2434");
         gnd.addColorStop(0.32, "#121a28");
         gnd.addColorStop(1, "#080c14");
         ctx.fillStyle = gnd; ctx.fillRect(0, groundY, w, h - groundY);
 
-        // Walking path band + roadside verge
         ctx.fillStyle = "rgba(255, 255, 255, 0.065)";
         ctx.fillRect(0, groundY - 1 * dpr, w, 24 * dpr);
         ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
         ctx.fillRect(0, groundY + 23 * dpr, w, 2 * dpr);
 
-        // Subtle scrolling ground pebbles / grain
         ctx.fillStyle = "rgba(210, 225, 240, 0.08)";
         groundPebbles.forEach((p) => {
             const px = ((p.x - dist * 0.0014) % 1 + 1) % 1 * w;
@@ -755,7 +789,6 @@
             ctx.fillRect(px, py, p.w * dpr, 1.6 * dpr);
         });
 
-        // Passing streetlamps with multi-stop soft glow & wet path bounce
         if (stageIdx === 1 || stageIdx === 2) {
             const lSpace = 235 * dpr, lOff = (dist * 0.85) % lSpace;
             const lampRgb = stageIdx === 2 ? "172, 226, 255" : "255, 212, 132";
@@ -769,7 +802,6 @@
                 ctx.fillStyle = stageIdx === 2 ? "#e2f7ff" : "#fff2c6";
                 ctx.beginPath(); ctx.arc(bx, by, 3.2 * dpr, 0, Math.PI * 2); ctx.fill();
 
-                // Soft light bounce / puddle reflection on ground below lamp
                 ctx.save();
                 ctx.scale(1, 0.32);
                 drawSoftGlow(ctx, bx, (groundY + 14 * dpr) / 0.32, 56 * dpr, lampRgb, stageIdx === 2 ? 0.30 : 0.20);
@@ -818,11 +850,9 @@
         }
         drawLeg(strideB, true);
 
-        // Backpack
         ctx.save(); ctx.translate(-7 * scale, shoulderY + 3 * scale); ctx.rotate(lean);
         ctx.fillStyle = "#182236"; ctx.beginPath(); ctx.roundRect(-10 * scale, 0, 13 * scale, 22 * scale, 5 * scale); ctx.fill(); ctx.restore();
 
-        // Fuller coat silhouette
         ctx.save(); ctx.translate(0, shoulderY); ctx.rotate(lean);
         ctx.fillStyle = silCol; ctx.beginPath();
         ctx.moveTo(-8 * scale, 0); ctx.lineTo(8 * scale, 0); ctx.lineTo(11 * scale, 29 * scale); ctx.lineTo(-10 * scale, 29 * scale);
@@ -832,7 +862,6 @@
 
         drawLeg(strideA, false);
 
-        // Soft curved scarf (relaxes over shoulder when idle, streams smoothly when walking)
         const scarfCol = stageIdx === 0 ? "#c87358" : stageIdx === 1 ? "#d49664" : stageIdx === 2 ? "#6f9ec7" : "#649e96";
         ctx.save(); ctx.translate(-2 * scale, shoulderY + 2 * scale);
         ctx.strokeStyle = scarfCol; ctx.lineWidth = 3.8 * scale; ctx.lineCap = "round";
@@ -847,7 +876,6 @@
         ctx.quadraticCurveTo(cpX, cpY, endX, endY);
         ctx.stroke(); ctx.restore();
 
-        // Head
         ctx.save(); ctx.translate(2 * scale * lean * 4, shoulderY - 9 * scale);
         ctx.fillStyle = silCol; ctx.beginPath(); ctx.arc(0, 0, 8.4 * scale, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = rimCol; ctx.lineWidth = 1.3 * scale;
@@ -871,9 +899,7 @@
         ctx.restore();
     }
 
-    // ==========================================
-    // WORLD 2: PIXEL EXPRESS (CURVED ARCH VIADUCT + 3-PLANE SKYLINE)
-    // ==========================================
+    // WORLD 2: PIXEL EXPRESS
     function drawTrainWorld(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         const speedDist = dist * 2.2;
@@ -899,7 +925,6 @@
             sky.addColorStop(0, "#090c1a"); sky.addColorStop(0.6, "#161e3a"); sky.addColorStop(1, "#2a315e");
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
 
-            // Plane 1: Far hazy skyscrapers
             const farSpace = 62 * dpr, farStart = Math.floor((speedDist * 0.08) / farSpace) - 1, farCount = Math.ceil(w / farSpace) + 3;
             for (let i = farStart; i < farStart + farCount; i++) {
                 const bx = i * farSpace - speedDist * 0.08;
@@ -907,12 +932,10 @@
                 const bh = (75 + seed * 120) * dpr, bw = (38 + seed * 18) * dpr;
                 ctx.fillStyle = "#1a2242"; ctx.fillRect(bx, groundY - bh, bw, bh);
             }
-            // Atmospheric haze between far & mid skyline
             const haze1 = ctx.createLinearGradient(0, groundY - 120 * dpr, 0, groundY);
             haze1.addColorStop(0, "rgba(42, 49, 94, 0)"); haze1.addColorStop(1, "rgba(42, 49, 94, 0.45)");
             ctx.fillStyle = haze1; ctx.fillRect(0, groundY - 120 * dpr, w, 120 * dpr);
 
-            // Plane 2: Mid-ground lit towers
             const midSpace = 48 * dpr, midStart = Math.floor((speedDist * 0.18) / midSpace) - 1, midCount = Math.ceil(w / midSpace) + 3;
             for (let i = midStart; i < midStart + midCount; i++) {
                 const bx = i * midSpace - speedDist * 0.18;
@@ -933,11 +956,9 @@
             ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
             drawStarsAndAurora(ctx, w, h, groundY, t, dpr, 1.0);
             drawTrueCrescent(ctx, w * 0.78, groundY * 0.26, Math.min(w, h) * 0.036, "#f4f8ff");
-            // Distant soft skyline ridge so night frames never feel like an empty void
             drawRidge(ctx, w, groundY * 0.94, h * 0.055, 0.0032 / dpr, speedDist * 0.07, "#162142", groundY + 10);
         }
 
-        // Curved Masonry Arched Viaduct (replaces vertical jail-bar pillars)
         const deckH = 14 * dpr, spanW = 88 * dpr, spanOff = (speedDist * 0.85) % spanW;
         const archDepth = 64 * dpr;
         ctx.fillStyle = stageIdx === 0 ? "#243442" : "#151b2c";
@@ -963,7 +984,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Soft mist/cloud veil below arches
         if (stageIdx === 3) {
             const cloudGrad = ctx.createLinearGradient(0, groundY + 28 * dpr, 0, h);
             cloudGrad.addColorStop(0, "rgba(180, 210, 255, 0)");
@@ -973,7 +993,6 @@
             ctx.fillRect(0, groundY + 28 * dpr, w, h - groundY);
         }
 
-        // 3-Car Study Train
         const carW = Math.min(115 * dpr, w * 0.27), carH = 30 * dpr, gap = 5 * dpr;
         const totalW = carW * 3 + gap * 2, startX = (w - totalW) * 0.5;
         const bounce = Math.sin(t * 20) * 0.7 * dpr * walkFactor;
@@ -1006,7 +1025,7 @@
     }
 
     // ==========================================
-    // WORLD 3: SKYLINE OBSERVATORY (DISTINCT VALUE LAYERS + LANTERN BLOOM + GRASS/FLOWERS)
+    // WORLD 3: SKYLINE OBSERVATORY (SOLID HILL FOUNDATIONS + MOUNTED TELESCOPE + LUSH MEADOW)
     // ==========================================
     function drawObservatoryWorld(ctx, w, h, groundY, stageIdx, t) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
@@ -1027,7 +1046,6 @@
             drawSoftGlow(ctx, sx, sy, sr * 5.2, "255, 240, 195", 0.58);
             ctx.fillStyle = "#fff8dc"; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
         } else if (stageIdx === 1) {
-            // Warm blooming floating sky lanterns
             lanterns.forEach((l) => {
                 const ly = ((l.y - t * l.sp * (0.35 + walkFactor * 0.85)) % 1 + 1) % 1 * (groundY - 14 * dpr);
                 const lx = l.x * w + Math.sin(t * 0.9 + l.phase) * 10 * dpr;
@@ -1040,54 +1058,91 @@
             drawTrueCrescent(ctx, w * 0.22, groundY * 0.25, Math.min(w, h) * 0.036, "#f4f8ff");
         }
 
-        // Far ridge + atmospheric haze (prevents silhouette collapse)
+        // Far mountain ridge + soft atmospheric haze
         const farRidgeCol = stageIdx === 0 ? "#5a829e" : (stageIdx === 1 ? "#4f253c" : "#1f2e4d");
-        drawRidge(ctx, w, groundY * 0.87, h * 0.068, 0.0034 / dpr, 40, farRidgeCol, groundY + 14);
-        const ridgeMist = ctx.createLinearGradient(0, groundY - 46 * dpr, 0, groundY + 6 * dpr);
+        drawRidge(ctx, w, groundY * 0.87, h * 0.068, 0.0034 / dpr, 40, farRidgeCol, groundY + 34 * dpr);
+        const ridgeMist = ctx.createLinearGradient(0, groundY - 46 * dpr, 0, groundY + 14 * dpr);
         ridgeMist.addColorStop(0, "rgba(255, 255, 255, 0)");
-        ridgeMist.addColorStop(1, stageIdx === 0 ? "rgba(255, 238, 212, 0.30)" : (stageIdx === 1 ? "rgba(255, 184, 128, 0.24)" : "rgba(110, 165, 215, 0.18)"));
-        ctx.fillStyle = ridgeMist; ctx.fillRect(0, groundY - 46 * dpr, w, 52 * dpr);
+        ridgeMist.addColorStop(1, stageIdx === 0 ? "rgba(255, 238, 212, 0.28)" : (stageIdx === 1 ? "rgba(255, 184, 128, 0.22)" : "rgba(110, 165, 215, 0.16)"));
+        ctx.fillStyle = ridgeMist; ctx.fillRect(0, groundY - 46 * dpr, w, 60 * dpr);
 
-        // 3 Neighboring Mountain Observatories (distinct rims, bases & warm slits)
-        subObservatories.forEach((sub, idx) => {
+        // 3 Neighboring Observatories — anchored on solid terraced hills extending deep below groundY
+        const hillCol = stageIdx === 0 ? "#385b52" : (stageIdx === 1 ? "#362034" : "#182738");
+        const domeBodyCol = stageIdx === 0 ? "#3f5d75" : (stageIdx === 1 ? "#331e36" : "#253452");
+        const domeRimCol = stageIdx === 0 ? "rgba(255, 245, 224, 0.38)" : "rgba(215, 232, 250, 0.34)";
+
+        subObservatories.forEach((sub) => {
             const ox = w * sub.xRatio;
             const oy = groundY - sub.yShift * dpr;
             const r = 24 * dpr * sub.scale;
-            ctx.fillStyle = stageIdx === 0 ? "#3f5d75" : (stageIdx === 1 ? "#331e36" : "#253452");
-            ctx.strokeStyle = stageIdx === 0 ? "rgba(255, 245, 224, 0.38)" : "rgba(215, 232, 250, 0.34)";
-            ctx.lineWidth = 1.2 * dpr;
-            ctx.fillRect(ox - r * 0.9, oy - r * 0.25, r * 1.8, r * 1.45);
-            ctx.beginPath(); ctx.arc(ox, oy - r * 0.25, r * 0.9, Math.PI, 0); ctx.fill(); ctx.stroke();
+            const hillSpan = Math.max(r * 4.0, w * sub.hillW);
 
-            // Warm observatory slit
-            ctx.fillStyle = stageIdx >= 1 ? "#ffd685" : "#fff1c7";
-            ctx.fillRect(ox - r * 0.18, oy - r * 0.78, r * 0.36, r * 0.48);
-            if (idx === 1 && stageIdx === 3) {
-                ctx.strokeStyle = "#9ec8e8"; ctx.lineWidth = 2.2 * dpr;
-                ctx.beginPath(); ctx.moveTo(ox, oy - r * 1.05); ctx.lineTo(ox + r * 0.95, oy - r * 1.6); ctx.stroke();
+            // Solid hillside mound anchoring the dome cleanly into the foreground terrace
+            ctx.fillStyle = hillCol;
+            ctx.beginPath();
+            ctx.moveTo(ox - hillSpan, groundY + 34 * dpr);
+            ctx.quadraticCurveTo(ox, oy - r * 0.12, ox + hillSpan, groundY + 34 * dpr);
+            ctx.closePath();
+            ctx.fill();
+
+            // Masonry tower base reaching deep below groundY (zero air gap possible)
+            ctx.fillStyle = domeBodyCol;
+            ctx.strokeStyle = domeRimCol;
+            ctx.lineWidth = 1.2 * dpr;
+            ctx.fillRect(ox - r * 0.9, oy - r * 0.25, r * 1.8, (groundY - oy) + 34 * dpr);
+
+            // Dome roof
+            ctx.beginPath();
+            ctx.arc(ox, oy - r * 0.25, r * 0.9, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mounted Telescope emerging cleanly from dark dome slit in Stage 3 (Midnight)
+            if (sub.hasScope && stageIdx === 3) {
+                ctx.fillStyle = "#0a1020";
+                ctx.beginPath();
+                ctx.roundRect(ox - r * 0.18, oy - r * 1.12, r * 0.44, r * 0.72, 2 * dpr);
+                ctx.fill();
+
+                ctx.save();
+                ctx.translate(ox + r * 0.04, oy - r * 0.80);
+                ctx.rotate(-0.62);
+                ctx.fillStyle = "#7a9fc2";
+                ctx.fillRect(-r * 0.12, -r * 0.16, r * 1.15, r * 0.30);
+                ctx.fillStyle = "#b9d8f2";
+                ctx.fillRect(r * 0.88, -r * 0.20, r * 0.18, r * 0.38);
+                ctx.restore();
+            } else {
+                ctx.fillStyle = stageIdx >= 1 ? "#ffd685" : "#fff1c7";
+                ctx.fillRect(ox - r * 0.18, oy - r * 0.78, r * 0.36, r * 0.46);
             }
         });
 
-        // Curved foreground meadow terrace (eliminates hard flat seam)
-        const terr = ctx.createLinearGradient(0, groundY - 8 * dpr, 0, h);
-        terr.addColorStop(0, stageIdx === 0 ? "#325745" : (stageIdx === 1 ? "#2b2530" : "#18292d"));
-        terr.addColorStop(0.5, "#111b20");
+        // Curved foreground meadow terrace
+        const terr = ctx.createLinearGradient(0, groundY - 10 * dpr, 0, h);
+        terr.addColorStop(0, stageIdx === 0 ? "#355e49" : (stageIdx === 1 ? "#2c2432" : "#182b30"));
+        terr.addColorStop(0.45, stageIdx === 0 ? "#203b2e" : "#131e24");
         terr.addColorStop(1, "#080e13");
         ctx.fillStyle = terr;
         ctx.beginPath();
-        ctx.moveTo(0, groundY + 4 * dpr);
-        ctx.quadraticCurveTo(w * 0.5, groundY - 12 * dpr, w, groundY + 4 * dpr);
+        ctx.moveTo(0, groundY + 6 * dpr);
+        ctx.quadraticCurveTo(w * 0.5, groundY - 12 * dpr, w, groundY + 6 * dpr);
         ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-        // Main Observatory Sanctuary (clear contrast + warm rim light)
+        // Main Observatory Sanctuary (nested into meadow with grounded plinth)
         const tx = w * 0.60, tw = Math.min(110 * dpr, w * 0.27), th = 94 * dpr;
         ctx.fillStyle = stageIdx === 0 ? "#2c3d52" : (stageIdx === 1 ? "#271b30" : "#1d2940");
         ctx.strokeStyle = stageIdx === 1 ? "rgba(255, 204, 148, 0.45)" : "rgba(215, 235, 250, 0.38)";
         ctx.lineWidth = 1.6 * dpr;
-        ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 6 * dpr);
+        ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 10 * dpr);
         ctx.beginPath(); ctx.arc(tx, groundY - th, tw * 0.47, Math.PI, 0); ctx.fill(); ctx.stroke();
 
-        // Warm arched study window with soft spill
+        // Soft grass-collar shadow anchoring main tower base into the meadow
+        ctx.fillStyle = "rgba(7, 13, 18, 0.45)";
+        ctx.beginPath();
+        ctx.ellipse(tx, groundY + 8 * dpr, tw * 0.62, 6 * dpr, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         const winY = groundY - th + 24 * dpr;
         drawSoftGlow(ctx, tx, winY + 16 * dpr, 54 * dpr, "255, 214, 128", 0.38);
         ctx.fillStyle = "#ffe094";
@@ -1097,7 +1152,7 @@
         const wx = w * 0.27, wh = 82 * dpr;
         ctx.fillStyle = stageIdx === 0 ? "#dfd2be" : (stageIdx === 1 ? "#7a5b63" : "#53647d");
         ctx.beginPath();
-        ctx.moveTo(wx - 13 * dpr, groundY); ctx.lineTo(wx - 5 * dpr, groundY - wh); ctx.lineTo(wx + 5 * dpr, groundY - wh); ctx.lineTo(wx + 13 * dpr, groundY);
+        ctx.moveTo(wx - 13 * dpr, groundY + 6 * dpr); ctx.lineTo(wx - 5 * dpr, groundY - wh); ctx.lineTo(wx + 5 * dpr, groundY - wh); ctx.lineTo(wx + 13 * dpr, groundY + 6 * dpr);
         ctx.closePath(); ctx.fill();
         ctx.save(); ctx.translate(wx, groundY - wh + 6 * dpr); ctx.rotate(worldDist * 0.024 + 0.4);
         ctx.strokeStyle = stageIdx === 0 ? "#3c322a" : "#dde6f0"; ctx.lineWidth = 2.6 * dpr;
@@ -1108,35 +1163,54 @@
         ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * dpr, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        // Layered swaying grass tufts & clustered wildflowers (non-clashing palette)
+        // Lush multi-depth grass tufts across the entire lower meadow (drawn over tower bases)
         const isDark = stageIdx >= 2;
+        const meadowSpan = Math.max(90 * dpr, h - groundY);
+        const grassColFar = isDark ? "#28534b" : "#3f7556";
+        const grassColNear = isDark ? "#356e62" : "#53946c";
+
+        meadowGrass.forEach((g) => {
+            const gx = g.x * w;
+            const curveOff = Math.sin(g.x * Math.PI) * -9 * dpr;
+            const gy = groundY + curveOff + g.yFrac * meadowSpan;
+            const sway = Math.sin(t * 2.0 + g.phase) * (2.2 + g.yFrac * 2.4) * dpr;
+            ctx.strokeStyle = g.yFrac > 0.35 ? grassColNear : grassColFar;
+            ctx.lineWidth = (1.1 + g.yFrac * 0.7) * dpr;
+            ctx.beginPath();
+            for (let b = -1; b <= 1; b++) {
+                const spread = b * (3.2 + g.yFrac * 2.8) * dpr;
+                ctx.moveTo(gx + b * 1.4 * dpr, gy);
+                ctx.quadraticCurveTo(gx + spread * 0.45 + sway * 0.4, gy - g.tall * 0.55 * dpr, gx + spread + sway, gy - g.tall * dpr);
+            }
+            ctx.stroke();
+        });
+
+        // Dense, perspective-scaled wildflowers across the full meadow
         const flowerCols = isDark
-            ? ["#9be0d2", "#b8c9f5", "#e8dbb2"]
-            : ["#f4a261", "#e9c46a", "#ee8f8a"];
+            ? ["#8ed9cc", "#b3c5f2", "#dfd4a9", "#9ec4d9"]
+            : ["#f4a261", "#e9c46a", "#ee8f8a", "#f7ede2"];
 
         wildflowers.forEach((f) => {
             const fx = f.x * w;
-            const fy = groundY + f.yOff * dpr;
-            const sway = Math.sin(t * 2.1 + f.phase) * 3.2 * dpr;
-            ctx.strokeStyle = isDark ? "#33695e" : "#4b8563";
-            ctx.lineWidth = 1.5 * dpr;
-            // Two flanking grass blades + flower stem
+            const curveOff = Math.sin(f.x * Math.PI) * -8 * dpr;
+            const fy = groundY + curveOff + f.yFrac * meadowSpan;
+            const sway = Math.sin(t * 2.1 + f.phase) * (2.4 + f.yFrac * 2.6) * dpr;
+            const stemH = f.tall * dpr;
+
+            ctx.strokeStyle = isDark ? "#336b60" : "#4b8764";
+            ctx.lineWidth = (1.15 + f.yFrac * 0.6) * dpr;
             ctx.beginPath();
-            ctx.moveTo(fx - 3 * dpr, fy + f.tall * dpr);
-            ctx.quadraticCurveTo(fx - 4 * dpr + sway * 0.4, fy + f.tall * 0.4 * dpr, fx - 5 * dpr + sway, fy + 2 * dpr);
-            ctx.moveTo(fx + 3 * dpr, fy + f.tall * dpr);
-            ctx.quadraticCurveTo(fx + 4 * dpr + sway * 0.4, fy + f.tall * 0.4 * dpr, fx + 5 * dpr + sway, fy + 2 * dpr);
-            ctx.moveTo(fx, fy + f.tall * dpr);
-            ctx.quadraticCurveTo(fx + sway * 0.5, fy + f.tall * 0.4 * dpr, fx + sway, fy);
+            ctx.moveTo(fx, fy);
+            ctx.quadraticCurveTo(fx + sway * 0.5, fy - stemH * 0.55, fx + sway, fy - stemH);
             ctx.stroke();
 
-            // Delicate 3-petal cluster instead of lollipop dot
+            const bx = fx + sway, by = fy - stemH;
+            const pr = 1.45 * f.scale * dpr;
             ctx.fillStyle = flowerCols[f.hue];
-            const bx = fx + sway, by = fy;
             ctx.beginPath();
-            ctx.arc(bx - 1.6 * dpr, by + 0.6 * dpr, 1.7 * dpr, 0, Math.PI * 2);
-            ctx.arc(bx + 1.6 * dpr, by + 0.6 * dpr, 1.7 * dpr, 0, Math.PI * 2);
-            ctx.arc(bx, by - 1.2 * dpr, 1.7 * dpr, 0, Math.PI * 2);
+            ctx.arc(bx - pr * 0.95, by + pr * 0.35, pr, 0, Math.PI * 2);
+            ctx.arc(bx + pr * 0.95, by + pr * 0.35, pr, 0, Math.PI * 2);
+            ctx.arc(bx, by - pr * 0.72, pr, 0, Math.PI * 2);
             ctx.fill();
         });
 
@@ -1325,7 +1399,7 @@
         else closeStageOverlay(true);
     });
 
-    // Core Clock Actions (Strict >= 1m Guard + Focus Garden Sync)
+    // Core Clock Actions (Strict >= 1m Guard)
     async function logSessionEntry(mins, fallbackTask) {
         const cleanMins = Math.floor(Number(mins) || 0);
         if (cleanMins < 1) return null;
@@ -1341,9 +1415,6 @@
         if (typeof historyLog !== "undefined" && Array.isArray(historyLog)) { historyLog.unshift(saved); writeJSON("ff_history", historyLog); }
         else { const arr = readJSON("ff_history", []); arr.unshift(saved); writeJSON("ff_history", arr); }
 
-        if (window.FocusFlowGarden && typeof window.FocusFlowGarden.onFocusComplete === "function") {
-            window.FocusFlowGarden.onFocusComplete(cleanMins);
-        }
         if (typeof window.FocusFlowRefreshToday === "function") window.FocusFlowRefreshToday();
         if (typeof window.FocusFlowShowQuote === "function") window.FocusFlowShowQuote();
         checkGoalReached();
@@ -1409,14 +1480,14 @@
 
     async function finishAndSaveFlow() {
         const elapsed = getFlowElapsedSec();
-        if (elapsed < 60) return; // Strict 60s guard: never save partial test runs
+        if (elapsed < 60) return;
         const mins = Math.floor(elapsed / 60);
         resetFlow(true);
         if (typeof playChime === "function") playChime();
         await logSessionEntry(mins, "Focus Flow Session");
         closeStageOverlay(false);
         const msg = document.getElementById("launch-status-msg");
-        if (msg) { msg.textContent = `Saved ${mins} min under ${engine.label}.`; setTimeout(() => { msg.textContent = ""; }, 3000); }
+        if (msg) { msg.textContent = `Saved ${mins} min under ${engine.label}.`; setTimeout(() => { msg.textContent = ""; }, 3500); }
         syncAllUI();
     }
 
@@ -1528,6 +1599,7 @@
         document.getElementById("ff-folded-clock").textContent = info.clockText;
         document.getElementById("ff-folded-toggle").textContent = info.primaryBtnText;
 
+        // Clean Fold / Expand toggle (never show both buttons at once)
         const hudBody = document.getElementById("ff-hud-collapsible-body");
         const hudFolded = document.getElementById("ff-hud-folded-row");
         const collapseBtn = document.getElementById("ff-hud-collapse-btn");
@@ -1535,7 +1607,10 @@
             hudBody.classList.toggle("hidden", engine.hudCompact);
             hudFolded.classList.toggle("hidden", !engine.hudCompact);
         }
-        if (collapseBtn) collapseBtn.setAttribute("aria-expanded", String(!engine.hudCompact));
+        if (collapseBtn) {
+            collapseBtn.classList.toggle("hidden", engine.hudCompact);
+            collapseBtn.setAttribute("aria-expanded", String(!engine.hudCompact));
+        }
 
         const actionsEl = document.getElementById("ff-stage-actions");
         if (actionsEl) {
@@ -1616,7 +1691,6 @@
         openStageOverlay();
     });
     document.getElementById("btn-launch-stage")?.addEventListener("click", openStageOverlay);
-    document.getElementById("btn-open-stage-util")?.addEventListener("click", openStageOverlay);
 
     document.getElementById("ff-stage-back")?.addEventListener("click", () => closeStageOverlay(true));
     document.getElementById("ff-stage-toggle")?.addEventListener("click", toggleCurrentMode);
@@ -1713,6 +1787,7 @@
     window.FocusFlowEngine = {
         openStage: openStageOverlay, closeStage: closeStageOverlay, syncAllUI,
         isLocked: isAnySessionLocked,
+        isRunning: () => Boolean(engine.pomoRunning || engine.flowRunning),
         getActiveLabel: () => engine.label,
         setActiveLabel: (lbl) => { if (isAnySessionLocked()) return; engine.label = lbl || "Study"; saveEngine(); syncAllUI(); },
         setTaskNote: (note) => {
