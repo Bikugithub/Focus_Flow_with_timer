@@ -1,6 +1,6 @@
 // ==========================================
 // FOCUSFLOW STAGE ENGINE (stopwatch.js)
-// Grounded Observatories • Lush Multi-Depth Meadow • Clean HUD Fold
+// Strict 2-Hour Milestone Audio Sync • Detailed Zero-Overlap Observatory
 // Single Unified Study Timer Engine
 // ==========================================
 (function () {
@@ -45,13 +45,18 @@
         }
     };
 
-    const AMBIENCE_LABELS = {
-        auto: "Auto-Sync",
-        dawn: "Dawn Breeze",
+    const MILESTONE_TRACK_NAMES = {
+        dawn: "Dawn Breeze (0–2h)",
+        lakeside: "Lakeside (2–4h)",
+        rain: "Rainfall (4–6h)",
+        midnight: "Midnight (6h+)"
+    };
+
+    const MILESTONE_TRACK_SHORT = {
+        dawn: "Dawn",
         lakeside: "Lakeside",
-        rain: "Rainfall",
-        midnight: "Midnight",
-        off: "Muted"
+        rain: "Rain",
+        midnight: "Midnight"
     };
 
     const SVG_PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>`;
@@ -137,7 +142,6 @@
         label: getLabelsList()[0] || "Study",
         task: "",
         visualMode: "boy",
-        ambienceMode: "auto",
         ambienceMuted: false,
         ambienceVolume: 0.45,
         hudCompact: false,
@@ -145,8 +149,11 @@
         pillPos: null
     }, readJSON("ff_unified_engine", {}));
 
+    // Migrate away from any legacy manual audio override
+    if (engine.ambienceMode === "off") engine.ambienceMuted = true;
+    delete engine.ambienceMode;
+
     if (!WORLDS[engine.visualMode]) engine.visualMode = "boy";
-    if (!AMBIENCE_LABELS[engine.ambienceMode]) engine.ambienceMode = "auto";
     if (!getLabelsList().includes(engine.label)) engine.label = getLabelsList()[0] || "Study";
 
     let previewStageOverride = null;
@@ -259,17 +266,18 @@
         };
     }
 
+    // Audio is strictly locked to the active 2-hour milestone stage (no independent override)
     function syncStageAudio(allowUnlock) {
         if (!window.FocusFlowAudio) return;
         const info = getActiveSessionInfo();
-        const shouldPlay = engine.overlayOpen && !engine.ambienceMuted && engine.ambienceMode !== "off";
+        const shouldPlay = engine.overlayOpen && !engine.ambienceMuted;
         if (!shouldPlay) {
             window.FocusFlowAudio.stop();
             return;
         }
         const stIdx = getCurrentStageIndex();
         const worldObj = WORLDS[engine.visualMode] || WORLDS.boy;
-        const targetTrack = engine.ambienceMode === "auto" ? worldObj.stages[stIdx].ambience : engine.ambienceMode;
+        const targetTrack = worldObj.stages[stIdx].ambience;
         window.FocusFlowAudio.setTrack(targetTrack, engine.ambienceVolume * (info.running ? 1 : 0.48), Boolean(allowUnlock));
     }
 
@@ -300,7 +308,7 @@
                         <div class="ff-ms-track"><div id="ff-ms-fill" class="ff-ms-fill" style="width: 0%;"></div></div>
                     </div>
                     <div class="ff-stage-top-actions">
-                        <button type="button" id="ff-stage-mute" class="ff-stage-btn ff-icon-only" title="Toggle Soundscape" aria-label="Toggle Soundscape">${SVG_VOL_ON}</button>
+                        <button type="button" id="ff-stage-mute" class="ff-stage-btn ff-icon-only" title="Mute or Unmute Soundscape" aria-label="Toggle Soundscape">${SVG_VOL_ON}</button>
                         <button type="button" id="ff-stage-fs" class="ff-stage-btn ff-icon-only" title="Fullscreen" aria-label="Fullscreen">${SVG_EXPAND}</button>
                     </div>
                 </div>
@@ -340,23 +348,22 @@
                     </div>
 
                     <div class="ff-stage-dock">
-                        <button type="button" id="ff-dock-ambience" class="ff-dock-btn">Audio: Auto-Sync</button>
+                        <button type="button" id="ff-dock-ambience" class="ff-dock-btn">Audio: Dawn (Synced)</button>
                         <button type="button" id="ff-dock-scene" class="ff-dock-btn">World: Lone Boy</button>
                     </div>
 
+                    <!-- Strictly Milestone-Synced Audio Drawer (No Manual Track Override) -->
                     <div id="ff-drawer-ambience" class="ff-stage-drawer hidden">
-                        <div class="ff-drawer-pills" id="ff-stage-amb-pills">
-                            <button type="button" class="ff-drawer-pill active" data-amb="auto">Auto-Sync</button>
-                            <button type="button" class="ff-drawer-pill" data-amb="dawn">Dawn</button>
-                            <button type="button" class="ff-drawer-pill" data-amb="lakeside">Lakeside</button>
-                            <button type="button" class="ff-drawer-pill" data-amb="rain">Rain</button>
-                            <button type="button" class="ff-drawer-pill" data-amb="midnight">Midnight</button>
-                            <button type="button" class="ff-drawer-pill" data-amb="off">Off</button>
+                        <div class="ff-audio-sync-row">
+                            <span id="ff-audio-sync-label" class="ff-audio-sync-label">Milestone Sync: Dawn Breeze (0–2h)</span>
+                            <button type="button" id="ff-drawer-mute-btn" class="ff-drawer-pill">Mute</button>
                         </div>
                         <div class="ff-drawer-vol">
                             <span>Vol</span>
                             <input type="range" id="ff-stage-amb-vol" min="0" max="100" value="45" aria-label="Soundscape Volume">
+                            <span id="ff-stage-vol-pct">45%</span>
                         </div>
+                        <p class="ff-custom-hint">Soundscape automatically transitions every 2 hours (0–2h • 2–4h • 4–6h • 6h+).</p>
                     </div>
 
                     <div id="ff-drawer-scene" class="ff-stage-drawer hidden">
@@ -501,7 +508,7 @@
     })();
 
     // ==========================================
-    // PARALLAX ENGINE + MULTI-STOP LIGHTING + LUSH MEADOW
+    // PARALLAX ENGINE + MULTI-STOP LIGHTING + DETAILED OBSERVATORY
     // ==========================================
     let animRaf = null, animTime = 0, worldDist = 0, walkFactor = 0, walkPhase = 0, drawerLift = 0, lastFrameTs = 0;
     let renderedStageIdx = getCurrentStageIndex();
@@ -529,27 +536,26 @@
         x: 0.06 + ((i * 0.19) % 0.88), y: Math.random(), sp: 0.018 + (i % 4) * 0.007, size: 5 + (i % 3) * 2.2, phase: i * 1.3
     }));
 
-    // Dense, multi-depth meadow grasses & wildflowers (sorted back-to-front by yFrac)
-    const meadowGrass = Array.from({ length: 92 }, (_, i) => {
-        const yFrac = Math.pow((i + 0.5) / 92, 1.15) * 0.86;
+    // Multi-depth meadow grasses & wildflowers (strictly clamped below building footprints in Observatory)
+    const meadowGrass = Array.from({ length: 88 }, (_, i) => {
+        const yFrac = 0.07 + Math.pow((i + 0.5) / 88, 1.12) * 0.80;
         return {
             x: ((i * 0.6180339887) % 1),
             yFrac,
-            blades: 3 + (i % 3),
-            tall: (7 + (i % 5) * 2.2) * (0.65 + yFrac * 0.85),
+            tall: (6.5 + (i % 5) * 2.0) * (0.65 + yFrac * 0.80),
             phase: i * 0.73
         };
     });
 
-    const wildflowers = Array.from({ length: 102 }, (_, i) => {
-        const yFrac = Math.pow((i + 0.35) / 102, 1.12) * 0.84;
+    const wildflowers = Array.from({ length: 94 }, (_, i) => {
+        const yFrac = 0.09 + Math.pow((i + 0.35) / 94, 1.10) * 0.78;
         return {
             x: ((i * 0.3819660113 + 0.07) % 1),
             yFrac,
             hue: i % 4,
             phase: i * 0.91,
-            scale: 0.62 + yFrac * 0.82,
-            tall: (9 + (i % 4) * 3) * (0.65 + yFrac * 0.75)
+            scale: 0.62 + yFrac * 0.80,
+            tall: (8 + (i % 4) * 2.8) * (0.65 + yFrac * 0.72)
         };
     });
 
@@ -559,7 +565,7 @@
         w: 2.5 + (i % 4) * 1.8
     }));
 
-    // 3 Neighboring Mountain Observatories (each anchored to its own terraced hillside)
+    // 3 Neighboring Mountain Observatories (each anchored to its own solid hillside)
     const subObservatories = [
         { xRatio: 0.13, yShift: 22, scale: 0.58, hillW: 0.17, hasScope: false },
         { xRatio: 0.84, yShift: 28, scale: 0.66, hillW: 0.20, hasScope: true },
@@ -1025,7 +1031,8 @@
     }
 
     // ==========================================
-    // WORLD 3: SKYLINE OBSERVATORY (SOLID HILL FOUNDATIONS + MOUNTED TELESCOPE + LUSH MEADOW)
+    // WORLD 3: SKYLINE OBSERVATORY
+    // Masonry Seams • Dome Ribs • Brass Finial • Lattice Windmill • Clamped Meadow
     // ==========================================
     function drawObservatoryWorld(ctx, w, h, groundY, stageIdx, t) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
@@ -1058,7 +1065,7 @@
             drawTrueCrescent(ctx, w * 0.22, groundY * 0.25, Math.min(w, h) * 0.036, "#f4f8ff");
         }
 
-        // Far mountain ridge + soft atmospheric haze
+        // Far mountain ridge + atmospheric mist
         const farRidgeCol = stageIdx === 0 ? "#5a829e" : (stageIdx === 1 ? "#4f253c" : "#1f2e4d");
         drawRidge(ctx, w, groundY * 0.87, h * 0.068, 0.0034 / dpr, 40, farRidgeCol, groundY + 34 * dpr);
         const ridgeMist = ctx.createLinearGradient(0, groundY - 46 * dpr, 0, groundY + 14 * dpr);
@@ -1066,38 +1073,57 @@
         ridgeMist.addColorStop(1, stageIdx === 0 ? "rgba(255, 238, 212, 0.28)" : (stageIdx === 1 ? "rgba(255, 184, 128, 0.22)" : "rgba(110, 165, 215, 0.16)"));
         ctx.fillStyle = ridgeMist; ctx.fillRect(0, groundY - 46 * dpr, w, 60 * dpr);
 
-        // 3 Neighboring Observatories — anchored on solid terraced hills extending deep below groundY
+        // 3 Neighboring Observatories (grounded hills + dome ribs + brass finials + Stage 4 telescope)
         const hillCol = stageIdx === 0 ? "#385b52" : (stageIdx === 1 ? "#362034" : "#182738");
         const domeBodyCol = stageIdx === 0 ? "#3f5d75" : (stageIdx === 1 ? "#331e36" : "#253452");
-        const domeRimCol = stageIdx === 0 ? "rgba(255, 245, 224, 0.38)" : "rgba(215, 232, 250, 0.34)";
+        const domeRimCol = stageIdx === 0 ? "rgba(255, 245, 224, 0.36)" : "rgba(215, 232, 250, 0.32)";
+        const brassCol = stageIdx === 0 ? "#e0b35a" : "#c99f52";
 
         subObservatories.forEach((sub) => {
             const ox = w * sub.xRatio;
             const oy = groundY - sub.yShift * dpr;
             const r = 24 * dpr * sub.scale;
-            const hillSpan = Math.max(r * 4.0, w * sub.hillW);
+            const hillSpan = Math.max(r * 4.2, w * sub.hillW);
 
-            // Solid hillside mound anchoring the dome cleanly into the foreground terrace
+            // Solid terraced hill mound
             ctx.fillStyle = hillCol;
             ctx.beginPath();
-            ctx.moveTo(ox - hillSpan, groundY + 34 * dpr);
-            ctx.quadraticCurveTo(ox, oy - r * 0.12, ox + hillSpan, groundY + 34 * dpr);
+            ctx.moveTo(ox - hillSpan, groundY + 36 * dpr);
+            ctx.quadraticCurveTo(ox, oy - r * 0.10, ox + hillSpan, groundY + 36 * dpr);
             ctx.closePath();
             ctx.fill();
 
-            // Masonry tower base reaching deep below groundY (zero air gap possible)
+            // Masonry tower body reaching deep below groundY
+            ctx.fillStyle = domeBodyCol;
+            ctx.fillRect(ox - r * 0.9, oy - r * 0.25, r * 1.8, (groundY - oy) + 36 * dpr);
+
+            // Stone cornice band under dome
+            ctx.fillStyle = domeRimCol;
+            ctx.fillRect(ox - r * 1.0, oy - r * 0.30, r * 2.0, 2.2 * dpr);
+
+            // Dome roof + panel ribs + finial
             ctx.fillStyle = domeBodyCol;
             ctx.strokeStyle = domeRimCol;
             ctx.lineWidth = 1.2 * dpr;
-            ctx.fillRect(ox - r * 0.9, oy - r * 0.25, r * 1.8, (groundY - oy) + 34 * dpr);
-
-            // Dome roof
             ctx.beginPath();
             ctx.arc(ox, oy - r * 0.25, r * 0.9, Math.PI, 0);
             ctx.fill();
             ctx.stroke();
 
-            // Mounted Telescope emerging cleanly from dark dome slit in Stage 3 (Midnight)
+            // Curved dome rib lines
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+            ctx.lineWidth = 1 * dpr;
+            ctx.beginPath();
+            ctx.ellipse(ox, oy - r * 0.25, r * 0.42, r * 0.88, 0, Math.PI, 0);
+            ctx.stroke();
+
+            // Finial spire
+            ctx.fillStyle = brassCol;
+            ctx.fillRect(ox - 0.8 * dpr, oy - r * 1.38, 1.6 * dpr, r * 0.26);
+            ctx.beginPath();
+            ctx.arc(ox, oy - r * 1.38, 1.8 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+
             if (sub.hasScope && stageIdx === 3) {
                 ctx.fillStyle = "#0a1020";
                 ctx.beginPath();
@@ -1114,7 +1140,7 @@
                 ctx.restore();
             } else {
                 ctx.fillStyle = stageIdx >= 1 ? "#ffd685" : "#fff1c7";
-                ctx.fillRect(ox - r * 0.18, oy - r * 0.78, r * 0.36, r * 0.46);
+                ctx.fillRect(ox - r * 0.16, oy - r * 0.76, r * 0.32, r * 0.42);
             }
         });
 
@@ -1129,83 +1155,278 @@
         ctx.quadraticCurveTo(w * 0.5, groundY - 12 * dpr, w, groundY + 6 * dpr);
         ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-        // Main Observatory Sanctuary (nested into meadow with grounded plinth)
-        const tx = w * 0.60, tw = Math.min(110 * dpr, w * 0.27), th = 94 * dpr;
-        ctx.fillStyle = stageIdx === 0 ? "#2c3d52" : (stageIdx === 1 ? "#271b30" : "#1d2940");
-        ctx.strokeStyle = stageIdx === 1 ? "rgba(255, 204, 148, 0.45)" : "rgba(215, 235, 250, 0.38)";
-        ctx.lineWidth = 1.6 * dpr;
-        ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 10 * dpr);
-        ctx.beginPath(); ctx.arc(tx, groundY - th, tw * 0.47, Math.PI, 0); ctx.fill(); ctx.stroke();
+        // ---- MAIN OBSERVATORY SANCTUARY (Masonry + Balcony + Dome Ribs + Finial + Cross-Pane Window) ----
+        const tx = w * 0.60, tw = Math.min(116 * dpr, w * 0.28), th = 98 * dpr;
+        const obsBaseY = groundY + 10 * dpr;
+        const obsWallCol = stageIdx === 0 ? "#304459" : (stageIdx === 1 ? "#2c1e36" : "#1e2c45");
+        const obsWallHi  = stageIdx === 0 ? "#3f5873" : (stageIdx === 1 ? "#3e2b4a" : "#2b3e5e");
+        const obsDomeCol = stageIdx === 0 ? "#26394d" : (stageIdx === 1 ? "#24172e" : "#172338");
+        const obsRimCol  = stageIdx === 1 ? "rgba(255, 204, 148, 0.48)" : "rgba(215, 235, 250, 0.40)";
 
-        // Soft grass-collar shadow anchoring main tower base into the meadow
-        ctx.fillStyle = "rgba(7, 13, 18, 0.45)";
+        // Ground shadow ellipse under plinth
+        ctx.fillStyle = "rgba(6, 12, 16, 0.42)";
         ctx.beginPath();
-        ctx.ellipse(tx, groundY + 8 * dpr, tw * 0.62, 6 * dpr, 0, 0, Math.PI * 2);
+        ctx.ellipse(tx, obsBaseY + 3 * dpr, tw * 0.66, 6 * dpr, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        const winY = groundY - th + 24 * dpr;
-        drawSoftGlow(ctx, tx, winY + 16 * dpr, 54 * dpr, "255, 214, 128", 0.38);
-        ctx.fillStyle = "#ffe094";
-        ctx.beginPath(); ctx.roundRect(tx - 11 * dpr, winY, 22 * dpr, 32 * dpr, [11 * dpr, 11 * dpr, 2 * dpr, 2 * dpr]); ctx.fill();
+        // Main cylindrical stone tower body
+        ctx.fillStyle = obsWallCol;
+        ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 10 * dpr);
 
-        // Windmill with high-contrast stone tower
-        const wx = w * 0.27, wh = 82 * dpr;
-        ctx.fillStyle = stageIdx === 0 ? "#dfd2be" : (stageIdx === 1 ? "#7a5b63" : "#53647d");
+        // Subtle sunlit side shading
+        ctx.fillStyle = obsWallHi;
+        ctx.fillRect(tx - tw / 2, groundY - th, tw * 0.26, th + 10 * dpr);
+
+        // Staggered stone masonry block courses & mortar seams
+        ctx.strokeStyle = "rgba(8, 14, 22, 0.28)";
+        ctx.lineWidth = 1.1 * dpr;
+        const courseH = 12 * dpr;
+        for (let row = 0; row * courseH < th; row++) {
+            const cy = groundY - th + row * courseH;
+            ctx.beginPath();
+            ctx.moveTo(tx - tw / 2, cy);
+            ctx.lineTo(tx + tw / 2, cy);
+            ctx.stroke();
+
+            const cols = 4;
+            const offset = (row % 2) * (tw / (cols * 2));
+            for (let c = 1; c < cols; c++) {
+                const vx = tx - tw / 2 + c * (tw / cols) + offset - (tw / (cols * 2)) * 0.5;
+                if (vx > tx - tw / 2 + 4 * dpr && vx < tx + tw / 2 - 4 * dpr) {
+                    ctx.beginPath();
+                    ctx.moveTo(vx, cy);
+                    ctx.lineTo(vx, Math.min(obsBaseY, cy + courseH));
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Recessed stone plinth & two entry steps at base
+        ctx.fillStyle = obsDomeCol;
+        ctx.fillRect(tx - tw * 0.56, obsBaseY - 7 * dpr, tw * 1.12, 7 * dpr);
+        ctx.fillStyle = obsWallHi;
+        ctx.fillRect(tx - tw * 0.60, obsBaseY - 2 * dpr, tw * 1.20, 4 * dpr);
+
+        // Observation Balcony Ledge & Iron Railing just under the dome
+        const balcY = groundY - th;
+        ctx.fillStyle = obsWallHi;
+        ctx.fillRect(tx - tw * 0.57, balcY - 3 * dpr, tw * 1.14, 4.5 * dpr);
+        ctx.strokeStyle = obsRimCol;
+        ctx.lineWidth = 1.2 * dpr;
         ctx.beginPath();
-        ctx.moveTo(wx - 13 * dpr, groundY + 6 * dpr); ctx.lineTo(wx - 5 * dpr, groundY - wh); ctx.lineTo(wx + 5 * dpr, groundY - wh); ctx.lineTo(wx + 13 * dpr, groundY + 6 * dpr);
-        ctx.closePath(); ctx.fill();
-        ctx.save(); ctx.translate(wx, groundY - wh + 6 * dpr); ctx.rotate(worldDist * 0.024 + 0.4);
-        ctx.strokeStyle = stageIdx === 0 ? "#3c322a" : "#dde6f0"; ctx.lineWidth = 2.6 * dpr;
+        ctx.moveTo(tx - tw * 0.55, balcY - 11 * dpr);
+        ctx.lineTo(tx + tw * 0.55, balcY - 11 * dpr);
+        ctx.stroke();
+        for (let p = -5; p <= 5; p++) {
+            const px = tx + (p / 5) * (tw * 0.53);
+            ctx.beginPath();
+            ctx.moveTo(px, balcY - 11 * dpr);
+            ctx.lineTo(px, balcY - 3 * dpr);
+            ctx.stroke();
+        }
+
+        // Main Observatory Dome + Curved Panel Ribs + Observation Slit + Brass Finial
+        const domeR = tw * 0.48;
+        ctx.fillStyle = obsDomeCol;
+        ctx.strokeStyle = obsRimCol;
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.beginPath();
+        ctx.arc(tx, balcY - 3 * dpr, domeR, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dome rib seams
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.lineWidth = 1.1 * dpr;
+        [0.24, 0.56, 0.82].forEach((frac) => {
+            ctx.beginPath();
+            ctx.ellipse(tx, balcY - 3 * dpr, domeR * frac, domeR, 0, Math.PI, 0);
+            ctx.stroke();
+        });
+
+        // Observation shutter slit
+        ctx.fillStyle = "#0a101d";
+        ctx.beginPath();
+        ctx.roundRect(tx - domeR * 0.14, balcY - 3 * dpr - domeR * 0.94, domeR * 0.28, domeR * 0.92, 3 * dpr);
+        ctx.fill();
+
+        // Top brass finial & weathervane
+        const finBaseY = balcY - 3 * dpr - domeR;
+        ctx.fillStyle = brassCol;
+        ctx.fillRect(tx - 1.3 * dpr, finBaseY - 15 * dpr, 2.6 * dpr, 15 * dpr);
+        ctx.beginPath();
+        ctx.arc(tx, finBaseY - 15 * dpr, 3.2 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(tx - 9 * dpr, finBaseY - 9 * dpr, 18 * dpr, 1.8 * dpr);
+
+        // Main Arched Window with Warm Glow & Cross-Panes (Muntins)
+        const winY = groundY - th + 24 * dpr;
+        const winW = 24 * dpr, winH = 34 * dpr;
+        drawSoftGlow(ctx, tx, winY + 16 * dpr, 58 * dpr, "255, 214, 128", 0.42);
+        ctx.fillStyle = "#ffe094";
+        ctx.beginPath();
+        ctx.roundRect(tx - winW / 2, winY, winW, winH, [winW / 2, winW / 2, 2 * dpr, 2 * dpr]);
+        ctx.fill();
+
+        // Window stone frame & muntin cross-panes
+        ctx.strokeStyle = obsDomeCol;
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath();
+        ctx.roundRect(tx - winW / 2, winY, winW, winH, [winW / 2, winW / 2, 2 * dpr, 2 * dpr]);
+        ctx.stroke();
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(tx, winY); ctx.lineTo(tx, winY + winH);
+        ctx.moveTo(tx - winW / 2, winY + winH * 0.48); ctx.lineTo(tx + winW / 2, winY + winH * 0.48);
+        ctx.moveTo(tx - winW / 2, winY + winH * 0.76); ctx.lineTo(tx + winW / 2, winY + winH * 0.76);
+        ctx.stroke();
+
+        // Small glowing side slit windows
+        ctx.fillStyle = "#ffd685";
+        ctx.fillRect(tx - tw * 0.36, winY + 10 * dpr, 4.5 * dpr, 12 * dpr);
+        ctx.fillRect(tx + tw * 0.36 - 4.5 * dpr, winY + 10 * dpr, 4.5 * dpr, 12 * dpr);
+
+        // ---- RETRO WINDMILL WITH CONICAL CAP, LIT DOOR & FRAMED LATTICE SAILS ----
+        const wx = w * 0.25, wh = 84 * dpr;
+        const wmBaseY = groundY + 8 * dpr;
+        const wmCol = stageIdx === 0 ? "#dfd2be" : (stageIdx === 1 ? "#8a6870" : "#53647d");
+        const wmCapCol = stageIdx === 0 ? "#5e4132" : (stageIdx === 1 ? "#3e2230" : "#253145");
+
+        ctx.fillStyle = "rgba(6, 12, 16, 0.38)";
+        ctx.beginPath();
+        ctx.ellipse(wx, wmBaseY + 2 * dpr, 20 * dpr, 4.5 * dpr, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tapered stone windmill tower
+        ctx.fillStyle = wmCol;
+        ctx.beginPath();
+        ctx.moveTo(wx - 15 * dpr, wmBaseY);
+        ctx.lineTo(wx - 7 * dpr, groundY - wh);
+        ctx.lineTo(wx + 7 * dpr, groundY - wh);
+        ctx.lineTo(wx + 15 * dpr, wmBaseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle stone bands
+        ctx.strokeStyle = "rgba(20, 22, 28, 0.22)";
+        ctx.lineWidth = 1.1 * dpr;
+        for (let wy = groundY - wh + 14 * dpr; wy < wmBaseY - 6 * dpr; wy += 14 * dpr) {
+            const frac = (wy - (groundY - wh)) / (wmBaseY - (groundY - wh));
+            const halfW = (7 + frac * 8) * dpr;
+            ctx.beginPath();
+            ctx.moveTo(wx - halfW, wy);
+            ctx.lineTo(wx + halfW, wy);
+            ctx.stroke();
+        }
+
+        // Conical wooden roof cap
+        ctx.fillStyle = wmCapCol;
+        ctx.beginPath();
+        ctx.moveTo(wx - 10 * dpr, groundY - wh + 1 * dpr);
+        ctx.lineTo(wx, groundY - wh - 14 * dpr);
+        ctx.lineTo(wx + 10 * dpr, groundY - wh + 1 * dpr);
+        ctx.closePath();
+        ctx.fill();
+
+        // Warm lit doorway at windmill base
+        ctx.fillStyle = "#ffdf8e";
+        ctx.beginPath();
+        ctx.roundRect(wx - 4 * dpr, wmBaseY - 14 * dpr, 8 * dpr, 14 * dpr, [4 * dpr, 4 * dpr, 0, 0]);
+        ctx.fill();
+
+        // Rotating Framed Lattice Windmill Sails
+        ctx.save();
+        ctx.translate(wx, groundY - wh + 4 * dpr);
+        ctx.rotate(worldDist * 0.022 + 0.4);
+        const sailLen = 36 * dpr;
+        const sailW = 8.5 * dpr;
+        const sparCol = stageIdx === 0 ? "#423329" : "#d9e3f0";
+        const clothCol = stageIdx === 0 ? "rgba(248, 240, 222, 0.75)" : "rgba(210, 226, 245, 0.34)";
+
         for (let b = 0; b < 4; b++) {
             ctx.rotate(Math.PI / 2);
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -32 * dpr); ctx.stroke();
+            // Main wooden spar
+            ctx.strokeStyle = sparCol;
+            ctx.lineWidth = 2.2 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -sailLen);
+            ctx.stroke();
+
+            // Sail cloth backing
+            ctx.fillStyle = clothCol;
+            ctx.fillRect(1.5 * dpr, -sailLen + 2 * dpr, sailW, sailLen - 10 * dpr);
+
+            // Lattice frame & cross-bars
+            ctx.strokeStyle = sparCol;
+            ctx.lineWidth = 1.1 * dpr;
+            ctx.strokeRect(1.5 * dpr, -sailLen + 2 * dpr, sailW, sailLen - 10 * dpr);
+            for (let sy = -10 * dpr; sy > -sailLen + 4 * dpr; sy -= 6 * dpr) {
+                ctx.beginPath();
+                ctx.moveTo(1.5 * dpr, sy);
+                ctx.lineTo(1.5 * dpr + sailW, sy);
+                ctx.stroke();
+            }
         }
-        ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(0, 0, 3.6 * dpr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = brassCol;
+        ctx.beginPath(); ctx.arc(0, 0, 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        // Lush multi-depth grass tufts across the entire lower meadow (drawn over tower bases)
+        // ---- CLAMPED MEADOW FOLIAGE (ZERO OVERLAP WITH BUILDING FOOTPRINTS) ----
         const isDark = stageIdx >= 2;
         const meadowSpan = Math.max(90 * dpr, h - groundY);
         const grassColFar = isDark ? "#28534b" : "#3f7556";
         const grassColNear = isDark ? "#356e62" : "#53946c";
 
+        function isInsideBuildingFootprint(px, py) {
+            // Main observatory plinth exclusion zone
+            if (Math.abs(px - tx) < tw * 0.62 && py < obsBaseY + 12 * dpr) return true;
+            // Windmill base exclusion zone
+            if (Math.abs(px - wx) < 22 * dpr && py < wmBaseY + 10 * dpr) return true;
+            return false;
+        }
+
         meadowGrass.forEach((g) => {
             const gx = g.x * w;
-            const curveOff = Math.sin(g.x * Math.PI) * -9 * dpr;
-            const gy = groundY + curveOff + g.yFrac * meadowSpan;
-            const sway = Math.sin(t * 2.0 + g.phase) * (2.2 + g.yFrac * 2.4) * dpr;
+            const curveOff = Math.sin(g.x * Math.PI) * -7 * dpr;
+            const gy = groundY + 12 * dpr + curveOff + g.yFrac * meadowSpan;
+            if (isInsideBuildingFootprint(gx, gy)) return;
+
+            const sway = Math.sin(t * 2.0 + g.phase) * (2.0 + g.yFrac * 2.2) * dpr;
             ctx.strokeStyle = g.yFrac > 0.35 ? grassColNear : grassColFar;
-            ctx.lineWidth = (1.1 + g.yFrac * 0.7) * dpr;
+            ctx.lineWidth = (1.1 + g.yFrac * 0.65) * dpr;
             ctx.beginPath();
             for (let b = -1; b <= 1; b++) {
-                const spread = b * (3.2 + g.yFrac * 2.8) * dpr;
+                const spread = b * (3.0 + g.yFrac * 2.6) * dpr;
                 ctx.moveTo(gx + b * 1.4 * dpr, gy);
                 ctx.quadraticCurveTo(gx + spread * 0.45 + sway * 0.4, gy - g.tall * 0.55 * dpr, gx + spread + sway, gy - g.tall * dpr);
             }
             ctx.stroke();
         });
 
-        // Dense, perspective-scaled wildflowers across the full meadow
         const flowerCols = isDark
             ? ["#8ed9cc", "#b3c5f2", "#dfd4a9", "#9ec4d9"]
             : ["#f4a261", "#e9c46a", "#ee8f8a", "#f7ede2"];
 
         wildflowers.forEach((f) => {
             const fx = f.x * w;
-            const curveOff = Math.sin(f.x * Math.PI) * -8 * dpr;
-            const fy = groundY + curveOff + f.yFrac * meadowSpan;
-            const sway = Math.sin(t * 2.1 + f.phase) * (2.4 + f.yFrac * 2.6) * dpr;
+            const curveOff = Math.sin(f.x * Math.PI) * -6 * dpr;
+            const fy = groundY + 14 * dpr + curveOff + f.yFrac * meadowSpan;
+            if (isInsideBuildingFootprint(fx, fy)) return;
+
+            const sway = Math.sin(t * 2.1 + f.phase) * (2.2 + f.yFrac * 2.4) * dpr;
             const stemH = f.tall * dpr;
 
             ctx.strokeStyle = isDark ? "#336b60" : "#4b8764";
-            ctx.lineWidth = (1.15 + f.yFrac * 0.6) * dpr;
+            ctx.lineWidth = (1.1 + f.yFrac * 0.55) * dpr;
             ctx.beginPath();
             ctx.moveTo(fx, fy);
             ctx.quadraticCurveTo(fx + sway * 0.5, fy - stemH * 0.55, fx + sway, fy - stemH);
             ctx.stroke();
 
             const bx = fx + sway, by = fy - stemH;
-            const pr = 1.45 * f.scale * dpr;
+            const pr = 1.4 * f.scale * dpr;
             ctx.fillStyle = flowerCols[f.hue];
             ctx.beginPath();
             ctx.arc(bx - pr * 0.95, by + pr * 0.35, pr, 0, Math.PI * 2);
@@ -1526,6 +1747,7 @@
         const stIdx = getCurrentStageIndex();
         const worldObj = WORLDS[engine.visualMode] || WORLDS.boy;
         const stageInfo = worldObj.stages[stIdx];
+        const trackKey = stageInfo.ambience;
         const badgeText = (!locked && previewStageOverride !== null) ? `${stageInfo.short} • Preview` : stageInfo.short;
 
         const masterClockEl = document.getElementById("master-day-clock");
@@ -1584,12 +1806,11 @@
 
         const muteBtn = document.getElementById("ff-stage-mute");
         if (muteBtn) {
-            const isMuted = engine.ambienceMuted || engine.ambienceMode === "off";
-            muteBtn.innerHTML = isMuted ? SVG_VOL_OFF : SVG_VOL_ON;
-            muteBtn.classList.toggle("is-muted", isMuted);
+            muteBtn.innerHTML = engine.ambienceMuted ? SVG_VOL_OFF : SVG_VOL_ON;
+            muteBtn.classList.toggle("is-muted", engine.ambienceMuted);
         }
 
-        const lblCol = typeof window.getLabelColor === "function" ? window.getLabelColor(engine.label) : "#5f7a6a";
+        const lblCol = typeof window.getLabelColor === "function" ? window.getLabelColor(engine.label) : "#c85a3a";
         document.getElementById("ff-stage-label-dot").style.background = lblCol;
         document.getElementById("ff-stage-label-text").textContent = engine.label || "Study";
         document.getElementById("ff-stage-clock").textContent = info.clockText;
@@ -1599,7 +1820,7 @@
         document.getElementById("ff-folded-clock").textContent = info.clockText;
         document.getElementById("ff-folded-toggle").textContent = info.primaryBtnText;
 
-        // Clean Fold / Expand toggle (never show both buttons at once)
+        // Clean Fold / Expand toggle
         const hudBody = document.getElementById("ff-hud-collapsible-body");
         const hudFolded = document.getElementById("ff-hud-folded-row");
         const collapseBtn = document.getElementById("ff-hud-collapse-btn");
@@ -1641,12 +1862,28 @@
         document.getElementById("ff-drawer-scene")?.classList.toggle("hidden", openDrawer !== "scene");
         document.getElementById("ff-custom-hint")?.classList.toggle("hidden", engine.visualMode !== "custom");
         document.getElementById("ff-dock-scene").textContent = `World: ${worldObj.name}`;
-        document.getElementById("ff-dock-ambience").textContent = `Audio: ${engine.ambienceMuted ? "Muted" : (AMBIENCE_LABELS[engine.ambienceMode] || "Auto-Sync")}`;
+        document.getElementById("ff-dock-ambience").textContent = engine.ambienceMuted
+            ? "Audio: Muted"
+            : `Audio: ${MILESTONE_TRACK_SHORT[trackKey] || "Dawn"}`;
 
-        document.querySelectorAll("#ff-stage-amb-pills .ff-drawer-pill").forEach((b) => b.classList.toggle("active", b.getAttribute("data-amb") === engine.ambienceMode));
+        const syncLbl = document.getElementById("ff-audio-sync-label");
+        if (syncLbl) {
+            syncLbl.textContent = engine.ambienceMuted
+                ? "Audio Muted"
+                : `Milestone Sync: ${MILESTONE_TRACK_NAMES[trackKey] || "Dawn Breeze (0–2h)"}`;
+        }
+        const drawerMuteBtn = document.getElementById("ff-drawer-mute-btn");
+        if (drawerMuteBtn) {
+            drawerMuteBtn.textContent = engine.ambienceMuted ? "Unmute" : "Mute";
+            drawerMuteBtn.classList.toggle("active", engine.ambienceMuted);
+        }
+
         document.querySelectorAll("#ff-stage-scene-pills .ff-drawer-pill").forEach((b) => b.classList.toggle("active", b.getAttribute("data-sc") === engine.visualMode));
+        const volPct = Math.round(engine.ambienceVolume * 100);
         const volSlider = document.getElementById("ff-stage-amb-vol");
-        if (volSlider) volSlider.value = String(Math.round(engine.ambienceVolume * 100));
+        if (volSlider) volSlider.value = String(volPct);
+        const volPctEl = document.getElementById("ff-stage-vol-pct");
+        if (volPctEl) volPctEl.textContent = `${volPct}%`;
 
         const showPill = !engine.overlayOpen && info.started && !isHomePage;
         const wasHidden = floatingPill.classList.contains("hidden");
@@ -1705,11 +1942,13 @@
         engine.hudCompact = false; saveEngine(); syncAllUI();
     });
 
-    document.getElementById("ff-stage-mute")?.addEventListener("click", () => {
-        if (engine.ambienceMode === "off") { engine.ambienceMode = "auto"; engine.ambienceMuted = false; }
-        else engine.ambienceMuted = !engine.ambienceMuted;
+    function toggleAudioMute() {
+        engine.ambienceMuted = !engine.ambienceMuted;
         saveEngine(); syncStageAudio(true); syncAllUI();
-    });
+    }
+
+    document.getElementById("ff-stage-mute")?.addEventListener("click", toggleAudioMute);
+    document.getElementById("ff-drawer-mute-btn")?.addEventListener("click", toggleAudioMute);
 
     document.getElementById("ff-stage-fs")?.addEventListener("click", () => {
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1750,17 +1989,11 @@
     document.getElementById("ff-dock-ambience")?.addEventListener("click", () => { openDrawer = openDrawer === "ambience" ? null : "ambience"; syncAllUI(); });
     document.getElementById("ff-dock-scene")?.addEventListener("click", () => { openDrawer = openDrawer === "scene" ? null : "scene"; syncAllUI(); });
 
-    document.querySelectorAll("#ff-stage-amb-pills .ff-drawer-pill").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const amb = btn.getAttribute("data-amb") || "auto";
-            engine.ambienceMode = amb; engine.ambienceMuted = amb === "off";
-            saveEngine(); syncStageAudio(true); syncAllUI();
-        });
-    });
-
     document.getElementById("ff-stage-amb-vol")?.addEventListener("input", (e) => {
-        engine.ambienceVolume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
-        saveEngine(); syncStageAudio(true);
+        const val = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+        engine.ambienceVolume = val;
+        if (val > 0 && engine.ambienceMuted) engine.ambienceMuted = false;
+        saveEngine(); syncStageAudio(true); syncAllUI();
     });
 
     document.querySelectorAll("#ff-stage-scene-pills .ff-drawer-pill").forEach((btn) => {
