@@ -1,78 +1,90 @@
-# FocusFlow — Calm Pomodoro Timer & Productivity Suite
+# FocusFlow
 
-A lightweight, luminous Pomodoro timer and focus-tracking web application built with vanilla web technologies and backed by Supabase cloud sync.
+[![Live Preview](https://img.shields.io/badge/Live_Preview-Open_FocusFlow-c85a3a?style=for-the-badge)](https://bikugithub.github.io/Focus_Flow_with_timer/)
 
----
+**Live App:** [https://bikugithub.github.io/Focus_Flow_with_timer/](https://bikugithub.github.io/Focus_Flow_with_timer/)
 
-## Preview
-
-🔗 **Live Demo:** [FocusFlow Web App](https://bikugithub.github.io/Focus_Flow_with_timer/)
-
+**FocusFlow** is a retro-styled, offline-capable Progressive Web App (PWA) for deep work, habit building, and study analytics. Built with vanilla HTML, CSS, and JavaScript, it pairs a tactile dual-tone aesthetic with **multi-user cross-device cloud sync** powered by Supabase and Google OAuth—running 100% on free tiers.
 
 ---
 
-## Description
+## Key Features
 
-**FocusFlow** is designed to make deep work sessions calm, visually soothing, and easy to measure without clutter or heavy frameworks. It combines a drift-free Pomodoro timer with color-coded session tagging, real-time analytics, and optional cloud synchronization so your study, coding, and work sessions stay organized across devices.
+### 1. Animated Focus Timer (`index.html`)
+- Customizable **Focus**, **Short Break**, and **Long Break** intervals with optional auto-start.
+- Custom session labels with editable names and color tags (`Study`, `Coding`, `Reading`, `Work`, `General`, plus user-created labels).
+- Live daily progress summary (minutes focused, completed sessions, active streak) and quick-jump shortcuts.
 
-Unlike static timers, FocusFlow pairs **localStorage** speed with **Supabase** persistence, custom Web Audio sound synthesis (zero external audio files required), and a **Date-Wise Analysis** view that visualizes each day's effort as a dynamic, color-matched stacked bar.
+### 2. To-Do & Habit Tracker (`todo.html`)
+- Unified workspace for daily pending tasks and recurring habits.
+- Automatic local-to-cloud syncing whenever tasks or habit check-ins change.
 
----
+### 3. Zen Mode & Focus Garden (`zen.html`)
+- Distraction-free focus sessions that grow trees in your personal Zen Garden.
+- Built-in **Web Audio API soundscapes** (*Dawn*, *Lakeside*, *Rain*, and *Deep Ambient*) synthesized in real time—no external audio files required.
 
-## Utilities & Features
+### 4. Deep Analytics & Streak Protection (`analytics.html`)
+- **7-Day Focus Bar Chart** and color-coded **Label Breakdown**.
+- **Monthly Heatmap Calendar** with intensity tiers and daily session timelines.
+- **Day Off (`✈️`) Mode:** Mark rest days without breaking your active focus streak.
+- **Yearly 12-Month Overview:** Bird's-eye heatmap with click-to-jump navigation to any past month.
+- Editable **Daily Focus Goal** (10–960 minutes) with live progress bar.
 
-### 1. Focus Timer (`index.html`)
-- **3 Session Modes:** Focus, Short Break, and Long Break with customizable durations and an animated SVG circular progress ring.
-- **Tab-Accurate Countdown:** Uses real timestamps so the timer remains accurate even when switching browser tabs or locking your device.
-- **Auto-Start & Motivational Quotes:** Optional automatic transition between focus and break blocks, paired with a dismissible motivational quote banner upon session completion.
-- **Custom Color-Coded Session Labels:** Tap **+ Add Session** to create new labels, rename existing or default labels, pick any custom hex color, or delete unused labels for future sessions—without altering past history logs.
-- **Today's Overview & Recent History:** Live summary cards for daily minutes, completed sessions, current streak, and your 3 most recent logs.
+### 5. Periodic Reports (`report.html`)
+- Structured focus summaries with built-in future-period locking so reports stay accurate to today.
 
-### 2. Floating 10-Theme Palette
-- **Instant Switching Everywhere:** Click the palette icon in the top navigation bar on any page to open a floating 2×5 circular theme picker.
-- **5 Light Themes:** Sage Mist, Ocean Breeze, Lavender Cloud, Warm Peach, Rose Quartz.
-- **5 Dark Themes:** Midnight Pine, Deep Ocean, Twilight Plum, Amber Dusk, Nordic Slate.
-- **Ambient Floating UI:** Soft luminous radial gradients and subtle animated background icons that adapt automatically to the active theme.
+### 6. Multi-User Cloud Sync & Authentication (`settings.html`)
+- **Google Sign-In (OAuth 2.0)** with account picker (`select_account`) + **Email & Password** authentication.
+- **Strict Account Isolation:** Signing out or switching accounts wipes local cache cleanly so data never leaks between users on shared devices.
+- Syncs themes, timer settings, custom labels, daily goals, day-off dates, focus logs, To-Do tasks, habits, and Zen Garden state across phone and desktop.
+- **6 Synthesized Completion Chimes:** Classic Chime, Singing Bowl, Crystal Bell, Warm Gong, Soft Harp, and Water Drops.
 
-### 3. Date-Wise Analysis & Analytics (`analytics.html`)
-- **KPI Summary Cards:** Tracks Current Streak, Total Focus Time, Total Sessions Done, and 7-Day Daily Average.
-- **7-Day Bar Chart & Time by Label:** HTML5 Canvas bar graph of the last 7 days alongside color-coded percentage bars for all labels.
-- **3-Column Date-Wise Analysis:**
-  - **Custom Past Calendar:** Hoverable monthly calendar popover highlighting logged days so you can inspect any past date.
-  - **This Week Only Roller (Sun–Sat):** Scrollable with a mouse wheel on desktop/laptop and draggable via touch on mobile/tablet to roll smoothly through the current week.
-  - **Animated Stacked Bar (`Label - %`):** Tall rectangular, painterly stacked bar displaying each session label's percentage for the selected day, framed by a continuous glowing border that dynamically matches the user-chosen session colors.
+### 7. 4 Dual-Tone Retro Themes
+Switchable anytime from the navbar palette popover and synced to your account:
 
-### 4. Searchable Time History (`history.html`)
-- **Instant Search & Label Filtering:** Filter completed sessions by task name or session label with live session count and total minute summaries.
-- **Full Control:** Delete individual session entries or clear all logs with cloud sync support.
+| Theme Name | Theme ID | Mode |
+| :--- | :--- | :--- |
+| **Sage & Clay** | `retro-sage` | Light Dual |
+| **Paper & Cobalt** | `mocha-journal` | Light Dual |
+| **Charcoal & Amber** | `charcoal-desk` | Dark Dual |
+| **Harbor & Mint** | `slate-harbor` | Dark Dual |
 
-### 5. Studio Web Audio Alerts & Desktop Notifications (`settings.html`)
-- **6 Synthesized Completion Sounds:** Harmonic Chime, Tibetan Singing Bowl, Crystal Wind Chimes, Soft Zen Gong, Morning Harp, and Calm Water Drops—generated via the Web Audio API with instant dropdown preview and a **Test Sound** button.
-- **Desktop Notifications:** Optional browser notifications when focus or break intervals finish.
-- **Quick Guide Modal:** Built-in onboarding guide on first visit, re-openable anytime from the `?` navbar icon or Utilities card.
-
-### 6. Cloud Sync, Authentication & Feedback
-- **Email & Password Accounts:** Powered by Supabase Auth so users can sign up, sign in, and sync their personal `focus_logs` across devices (with Row Level Security).
-- **Offline-First Fallback:** Automatically caches settings, themes, custom labels, and logs in `localStorage`.
-- **In-App Feedback System:** 1–5 ★ rating and message form accessible from both the navbar icon and Settings, stored directly in Supabase.
+### 8. PWA & Interactive Guide
+- **Installable PWA (`sw.js` `v20`):** Works offline with network-first caching while bypassing cache for live Supabase and Google OAuth requests.
+- **Floating Biku Guide (`guide.js`):** Built-in interactive walkthrough available across every page.
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** HTML5, CSS3 (Custom Properties, Grid/Flexbox, `@property` Keyframe Animations), Vanilla JavaScript (ES6+)
-- **Audio & Graphics:** Web Audio API, HTML5 Canvas, Inline SVG
-- **Backend & Auth:** Supabase JS v2 (PostgreSQL + Row Level Security + Email/Password Auth)
+- **Frontend:** HTML5, CSS3 (CSS Variables), Vanilla JavaScript (ES6+)
+- **Audio:** Web Audio API (procedural chimes, goal fanfare, and ambient noise/pad soundscapes)
+- **Backend & Auth:** Supabase (PostgreSQL + Row Level Security + Google OAuth & Email Auth)
 - **Hosting:** GitHub Pages
+- **Offline Engine:** Service Worker (`sw.js`) + Web App Manifest (`manifest.json`)
 
 ---
 
 ## Project Structure
 
 ```text
-├── index.html       # Focus Timer, custom session label manager, quick guide & feedback modal
-├── history.html     # Searchable & filterable session log
-├── analytics.html   # KPI cards, 7-day Canvas chart & Date-Wise Analysis
-├── settings.html    # Timer durations, 6 Web Audio sounds, 10 themes, Auth & Feedback
-├── style.css        # 10 luminous themes, responsive layouts & Ghibli bar animations
-└── script.js        # Timer engine, Web Audio synth, Supabase sync, Auth & Date-Wise logic
+├── index.html          # Animated Timer & Focus Launchpad
+├── welcome.html        # First-time visitor onboarding screen
+├── todo.html           # To-Do List & Habit Tracker
+├── zen.html            # Zen Mode, Focus Garden & Soundscapes
+├── analytics.html      # 7-Day Chart, Monthly Heatmap, Day Offs & Yearly Grid
+├── report.html         # Periodic Focus Reports
+├── settings.html       # Google/Email Auth, Timer/Audio Preferences & Feedback
+├── style.css           # Dual-tone retro themes & responsive layout
+├── script.js           # Core engine, Web Audio, Theme manager & Supabase sync
+├── stopwatch.js        # Timer & stopwatch logic
+├── todo.js             # Task management module
+├── habits.js           # Habit tracking module
+├── zen.js              # Zen Garden & session growth module
+├── sleep-audio.js      # Ambient audio helper
+├── report.js           # Report calculations & views
+├── articles.js         # Focus tips & reading content
+├── guide.js            # Floating Biku interactive guide
+├── sw.js               # Service Worker (PWA offline cache v20)
+├── manifest.json       # PWA manifest
+└── icon.svg            # App icon
