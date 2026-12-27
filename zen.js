@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW ZEN MODE ENGINE (zen.js)
-// 60-90fps 3D Flippable Box Breathing Card (3.5s Visual Return Bar + Auto-Peek)
-// Smooth Normalized Playback Audio Bus • 20-Tile Sleep Mixer • Zen Garden
+// 60-90fps 3D Flippable Box Breathing Card • 20-Tile Sleep Mixer
+// Live Cross-Device Supabase Sync (Zen Garden Trees, Counts & Saved Sleep Mixes)
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
@@ -52,29 +52,31 @@
         return s.sound !== false;
     }
 
-    // ==========================================
-    // PERSISTENT ZEN STATE
-    // ==========================================
-    let zen = Object.assign({
-        selectedPlant: "lotus",
-        tone: "tibetan",
-        volume: 0.80,
-        counts: { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 },
-        trees: [],
-        plotRange: "today",
-        plotTag: "all",
-        savedMixes: []
-    }, readJSON("ff_zen_v1", {}));
+    function normalizeZenState(raw) {
+        const z = Object.assign({
+            selectedPlant: "lotus",
+            tone: "tibetan",
+            volume: 0.80,
+            counts: { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 },
+            trees: [],
+            plotRange: "today",
+            plotTag: "all",
+            savedMixes: []
+        }, raw || {});
 
-    if (!PLANTS.some((p) => p.id === zen.selectedPlant)) zen.selectedPlant = "lotus";
-    if (!VALID_TONES.includes(zen.tone)) zen.tone = "tibetan";
-    if (typeof zen.volume !== "number" || isNaN(zen.volume)) zen.volume = 0.80;
-    if (!zen.counts || typeof zen.counts !== "object") zen.counts = { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 };
-    if (!Array.isArray(zen.trees)) zen.trees = [];
-    if (!Array.isArray(zen.savedMixes)) zen.savedMixes = [];
+        if (!PLANTS.some((p) => p.id === z.selectedPlant)) z.selectedPlant = "lotus";
+        if (!VALID_TONES.includes(z.tone)) z.tone = "tibetan";
+        if (typeof z.volume !== "number" || isNaN(z.volume)) z.volume = 0.80;
+        if (!z.counts || typeof z.counts !== "object") z.counts = { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 };
+        if (!Array.isArray(z.trees)) z.trees = [];
+        if (!Array.isArray(z.savedMixes)) z.savedMixes = [];
+        return z;
+    }
+
+    let zen = normalizeZenState(readJSON("ff_zen_v1", {}));
 
     let timer = Object.assign({
-        practice: "meditation", // meditation | breathing | sleep
+        practice: "meditation",
         durationMins: 10,
         cycles: 10,
         running: false,
@@ -93,16 +95,20 @@
     let lastBreathPhaseIdx = -1;
     let previewStopTimer = null;
 
-    // 3D Flip Card State (Box Breathing <-> Garden)
     let isShowingGardenPeek = false;
     let flipReturnTimer = null;
     let lastSeenStageIdx = 0;
 
-    // Sleep Timer State
     let sleepTimerMins = 0;
     let sleepEndTime = null;
 
-    function saveZen() { writeJSON("ff_zen_v1", zen); }
+    function saveZen() {
+        if (window.FocusFlowCloud && typeof window.FocusFlowCloud.saveField === "function") {
+            window.FocusFlowCloud.saveField("zen_state", zen);
+        } else {
+            writeJSON("ff_zen_v1", zen);
+        }
+    }
     function saveTimer() { writeJSON("ff_zen_timer_v1", timer); }
 
     function getTotalTargetSec() {
@@ -1494,6 +1500,16 @@
         renderZenGardenPlot();
     }
 
+    // Live Cloud Sync Pull Listener
+    if (window.FocusFlowCloud && typeof window.FocusFlowCloud.onSynced === "function") {
+        window.FocusFlowCloud.onSynced((data) => {
+            if (data && data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
+                zen = normalizeZenState(data.zen_state);
+                renderAll();
+            }
+        });
+    }
+
     // ==========================================
     // EVENT WIRING
     // ==========================================
@@ -1609,7 +1625,6 @@
     document.getElementById("btn-zen-primary")?.addEventListener("click", startOrToggleZen);
     document.getElementById("btn-zen-giveup")?.addEventListener("click", giveUpZen);
 
-    // Sleep Mixer Controls
     document.getElementById("btn-sleep-playpause")?.addEventListener("click", () => {
         if (!sleepAudio) return;
         const snap = sleepAudio.getSnapshot();
