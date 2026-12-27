@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="retro-sage">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow | Zen Mode</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="theme-color" content="#5f7a6a">
+    <script>
+        (function () {
+            try {
+                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var map = {
+                    "sage-mist": "retro-sage",
+                    "gameboy-pocket": "retro-sage",
+                    "famicom-paper": "mocha-journal",
+                    "cyber-crt": "slate-harbor",
+                    "lofi-twilight": "charcoal-desk"
+                };
+                document.documentElement.setAttribute("data-theme", map[raw] || raw);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="floating-layer" aria-hidden="true">
+        <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
+        <svg class="float-icon f-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+        <svg class="float-icon f-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        <svg class="float-icon f-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+        <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </div>
+
+    <div class="app-shell">
+        <header class="navbar">
+            <a href="index.html" class="brand">FOCUSFLOW</a>
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Animated Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
+                <a href="zen.html" class="nav-link active">Zen Mode</a>
+                <a href="analytics.html" class="nav-link">Analytics</a>
+                <a href="report.html" class="nav-link">Reports</a>
+                <a href="settings.html" class="nav-link">Settings</a>
+            </nav>
+            <div class="nav-actions">
+                <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Status / Bloom / Wither Banner -->
+        <div id="zen-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
+            <span id="zen-banner-tag" class="dwa-sub-pill">BLOOMED</span>
+            <p id="zen-banner-text" class="todo-celeb-text"></p>
+            <button type="button" id="btn-zen-banner-close" class="icon-btn-sm" aria-label="Dismiss">✕</button>
+        </div>
+
+        <main class="garden-studio-shell">
+            <!-- 1. TOP CENTER: ZEN GARDEN TIMER (MEDITATION + BOX BREATHING) -->
+            <section class="card gd-dial-card" id="zen-dial-card">
+                <div class="gd-dial-header">
+                    <div class="gd-mode-switch" role="tablist" aria-label="Zen Practice Mode">
+                        <button type="button" class="gd-mode-btn zen-practice-btn active" data-practice="meditation" role="tab" aria-selected="true">Meditation</button>
+                        <button type="button" class="gd-mode-btn zen-practice-btn" data-practice="breathing" role="tab" aria-selected="false">Box Breathing</button>
+                    </div>
+                    <button type="button" id="zen-sound-toggle" class="btn-mini" title="Toggle gentle Zen chimes">Chimes: ON</button>
+                </div>
+
+                <!-- Visual Stage: Circular Blooming Tree + Optional Animated Box Breathing -->
+                <div class="zen-visual-stage" id="zen-visual-stage">
+                    <div class="gd-ring-wrap" id="zen-ring-wrap">
+                        <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+                            <circle class="gd-ring-track" cx="120" cy="120" r="108"/>
+                            <circle class="gd-ring-fill" id="zen-ring-fill" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"/>
+                        </svg>
+                        <div class="gd-circle-viewport">
+                            <canvas id="zen-tree-canvas" width="200" height="200"></canvas>
+                        </div>
+                        <span id="zen-stage-pill" class="gd-stage-pill">Stage 1 • Seed</span>
+                    </div>
+
+                    <!-- Box Breathing Visual Square (Shown in Box Breathing Mode) -->
+                    <div id="zen-box-panel" class="zen-box-panel hidden" aria-live="polite">
+                        <div class="zen-box-canvas-wrap">
+                            <canvas id="zen-box-canvas" width="210" height="210"></canvas>
+                            <div class="zen-box-overlay">
+                                <span id="zen-box-phase" class="zen-box-phase">READY</span>
+                                <strong id="zen-box-count" class="zen-box-count">4</strong>
+                            </div>
+                        </div>
+                        <span class="zen-box-caption">4s Inhale • 4s Hold • 4s Exhale • 4s Hold</span>
+                    </div>
+                </div>
+
+                <!-- Live Clock -->
+                <div class="gd-clock-block">
+                    <div id="zen-clock-display" class="gd-clock-display">10:00</div>
+                    <p id="zen-session-sub" class="muted-text" style="font-size: 0.74rem;">Quiet your mind and let your seed bloom.</p>
+                </div>
+
+                <!-- Duration Presets & Slider (Idle Only) -->
+                <div id="zen-duration-controls" class="gd-duration-controls">
+                    <div class="gd-preset-row" role="group" aria-label="Zen Duration Presets">
+                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="5">5m</button>
+                        <button type="button" class="goal-preset-btn zen-dur-btn active" data-mins="10">10m</button>
+                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="15">15m</button>
+                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="20">20m</button>
+                        <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="30">30m</button>
+                    </div>
+                    <div class="gd-slider-row">
+                        <span class="gd-slider-edge">3m</span>
+                        <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Zen Duration in Minutes">
+                        <span class="gd-slider-edge">60m</span>
+                    </div>
+                </div>
+
+                <!-- Primary Controls -->
+                <div class="gd-action-row">
+                    <button type="button" id="btn-zen-primary" class="btn-primary gd-main-btn">Begin &amp; Plant</button>
+                    <button type="button" id="btn-zen-giveup" class="btn-danger-sm gd-giveup-btn hidden">Give Up</button>
+                </div>
+            </section>
+
+            <!-- 2. MIDDLE STRIP: 5-PLANT SELECTOR (Clover | Bonsai | Sakura | Pine | Lotus) -->
+            <section class="card gd-species-card" aria-label="Choose Zen Plant">
+                <div id="zen-species-strip" class="gd-species-strip" role="radiogroup" aria-label="Zen Plant Species"></div>
+            </section>
+
+            <!-- 3. BOTTOM SPLIT: DAILY INSPIRING ARTICLE (LEFT) | TAGGED ZEN GARDEN (RIGHT) -->
+            <section class="gd-bottom-split">
+                <!-- Left Panel: Daily Inspiring Article -->
+                <article class="card zen-article-card" id="zen-article-card">
+                    <div class="card-header-row" style="margin-bottom: 10px;">
+                        <div class="garden-title-wrap">
+                            <h2 class="card-title" style="margin-bottom: 0;">DAILY INSPIRING READ</h2>
+                            <span id="zen-article-day" class="dwa-sub-pill">DAY 1</span>
+                        </div>
+                        <div class="zen-article-nav">
+                            <button type="button" id="btn-article-prev" class="btn-mini" aria-label="Previous Article">◀</button>
+                            <button type="button" id="btn-article-today" class="btn-mini">Today</button>
+                            <button type="button" id="btn-article-next" class="btn-mini" aria-label="Next Article">▶</button>
+                        </div>
+                    </div>
+
+                    <div class="zen-article-meta">
+                        <span id="zen-article-tag" class="garden-stage-tag">CLARITY</span>
+                        <span id="zen-article-readtime" class="muted-text" style="font-size: 0.7rem;">1 min read</span>
+                    </div>
+
+                    <h3 id="zen-article-title" class="zen-article-title"></h3>
+                    <div id="zen-article-body" class="zen-article-body"></div>
+                    <blockquote id="zen-article-takeaway" class="zen-article-takeaway"></blockquote>
+                </article>
+
+                <!-- Right Panel: Zen Grass Garden Plot (with Meditation / Box Breathing Tags) -->
+                <section class="card gd-plot-panel">
+                    <div class="card-header-row" style="margin-bottom: 8px;">
+                        <h2 class="card-title" style="margin-bottom: 0;">ZEN GARDEN</h2>
+                        <div id="zen-plot-ranges" class="gd-plot-tabs" role="tablist" aria-label="Zen Garden Range">
+                            <button type="button" class="todo-mini-filter active" data-plot-range="today">Today</button>
+                            <button type="button" class="todo-mini-filter" data-plot-range="week">Week</button>
+                            <button type="button" class="todo-mini-filter" data-plot-range="all">All</button>
+                        </div>
+                    </div>
+
+                    <div id="zen-plot-tags" class="zen-tag-filter-row" role="group" aria-label="Filter by Practice Tag">
+                        <button type="button" class="todo-mini-filter active" data-plot-tag="all">All Tags</button>
+                        <button type="button" class="todo-mini-filter" data-plot-tag="meditation">Meditation</button>
+                        <button type="button" class="todo-mini-filter" data-plot-tag="breathing">Box Breathing</button>
+                    </div>
+
+                    <div class="gd-plot-stats">
+                        <span id="zen-plot-summary" class="muted-text">0 calm trees today</span>
+                        <span id="zen-plot-mins" class="garden-stage-tag">0m calm</span>
+                    </div>
+
+                    <div class="gd-meadow-frame">
+                        <div id="zen-meadow-grid" class="gd-meadow-grid"></div>
+                    </div>
+
+                    <div id="zen-tree-inspector" class="gd-tree-inspector muted-text">
+                        Tap any tree in your Zen Garden to view its Meditation or Box Breathing tag.
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js"></script>
+    <script src="stopwatch.js"></script>
+    <script src="zen.js"></script>
+</body>
+</html>
