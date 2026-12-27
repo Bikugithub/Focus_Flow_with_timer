@@ -1,4 +1,4 @@
-const CACHE_NAME = "focusflow-retro-v18";
+const CACHE_NAME = "focusflow-retro-v19";
 const CORE_ASSETS = [
     "./",
     "./index.html",
@@ -47,8 +47,15 @@ self.addEventListener("fetch", (event) => {
     if (req.method !== "GET") return;
     const url = new URL(req.url);
 
-    // Always fetch Supabase API calls live from network
-    if (url.hostname.includes("supabase.co")) return;
+    // Always fetch Supabase and Google OAuth traffic live from network
+    if (
+        url.hostname.includes("supabase.co") ||
+        url.hostname.includes("google.com") ||
+        url.hostname.includes("googleapis.com") ||
+        url.search.includes("code=")
+    ) {
+        return;
+    }
 
     event.respondWith(
         fetch(req)
