@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW ZEN MODE ENGINE (zen.js)
-// 10 Realistic Compressor-Boosted Meditation Tones (Meditation + Box Breathing)
-// Glittering 5-20 Cycle Box Breathing Canvas • Today-Only 1->62 Daily Read • Zen Garden
+// 60-90fps 3D Flippable Box Breathing Card (Auto-Peek on Plant Evolution + 3.5s Return)
+// dt-Synced 4-Point Star Glints & Safe-Zone • Warm Non-Robotic 10 Tones • 20-Tile Sleep Mixer
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
@@ -17,7 +17,8 @@
     const VALID_TONES = ["tibetan", "om", "temple", "crystal", "tanpura", "ocean", "rain", "flute", "forest", "silent"];
     const STAGE_NAMES = ["Seed", "Sprout", "Sapling", "Full Bloom"];
     const RING_CIRC = 2 * Math.PI * 108;
-    const SECONDS_PER_BOX_CYCLE = 16; // 4s Inhale + 4s Hold + 4s Exhale + 4s Hold
+    const SECONDS_PER_BOX_CYCLE = 16;
+    const AUTO_RETURN_MS = 3500;
 
     function readJSON(key, fb) {
         try {
@@ -61,7 +62,8 @@
         counts: { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 },
         trees: [],
         plotRange: "today",
-        plotTag: "all"
+        plotTag: "all",
+        savedMixes: []
     }, readJSON("ff_zen_v1", {}));
 
     if (!PLANTS.some((p) => p.id === zen.selectedPlant)) zen.selectedPlant = "lotus";
@@ -69,11 +71,12 @@
     if (typeof zen.volume !== "number" || isNaN(zen.volume)) zen.volume = 0.80;
     if (!zen.counts || typeof zen.counts !== "object") zen.counts = { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 };
     if (!Array.isArray(zen.trees)) zen.trees = [];
+    if (!Array.isArray(zen.savedMixes)) zen.savedMixes = [];
 
     let timer = Object.assign({
-        practice: "meditation", // meditation | breathing
+        practice: "meditation", // meditation | breathing | sleep
         durationMins: 10,
-        cycles: 10, // 5 to 20 cycles for Box Breathing
+        cycles: 10,
         running: false,
         started: false,
         endTime: null,
@@ -81,7 +84,7 @@
         breathBaseMs: 0
     }, readJSON("ff_zen_timer_v1", {}));
 
-    if (!["meditation", "breathing"].includes(timer.practice)) timer.practice = "meditation";
+    if (!["meditation", "breathing", "sleep"].includes(timer.practice)) timer.practice = "meditation";
     timer.cycles = Math.min(20, Math.max(5, parseInt(timer.cycles, 10) || 10));
     timer.durationMins = Math.min(60, Math.max(3, parseInt(timer.durationMins, 10) || 10));
 
@@ -89,6 +92,15 @@
     let lastPreviewWitherUntil = 0;
     let lastBreathPhaseIdx = -1;
     let previewStopTimer = null;
+
+    // 3D Flip Card State (Box Breathing <-> Garden)
+    let isShowingGardenPeek = false;
+    let flipReturnTimer = null;
+    let lastSeenStageIdx = 0;
+
+    // Sleep Timer State
+    let sleepTimerMins = 0;
+    let sleepEndTime = null;
 
     function saveZen() { writeJSON("ff_zen_v1", zen); }
     function saveTimer() { writeJSON("ff_zen_timer_v1", timer); }
@@ -120,9 +132,11 @@
     }
 
     // ==========================================
-    // 10 REALISTIC, LOUDER (COMPRESSOR-BALANCED) MEDITATION TONES
+    // WARM, NON-ROBOTIC 10-TONE MEDITATION / BOX BREATHING BUS
+    // (Pure Stereo Noise Buffers + Pure Warm Sine Harmonics + 4.2kHz LP + Limiter)
     // ==========================================
     let zCtx = null;
+    let zWarmLP = null;
     let zComp = null;
     let activeBed = null;
 
@@ -131,35 +145,60 @@
         if (!AC) return null;
         if (!zCtx) {
             zCtx = new AC();
+            zWarmLP = zCtx.createBiquadFilter();
+            zWarmLP.type = "lowpass";
+            zWarmLP.frequency.value = 4200;
+            zWarmLP.Q.value = 0.65;
+
             zComp = zCtx.createDynamicsCompressor();
-            zComp.threshold.value = -16;
-            zComp.knee.value = 18;
-            zComp.ratio.value = 4;
-            zComp.attack.value = 0.008;
-            zComp.release.value = 0.18;
+            zComp.threshold.value = -15;
+            zComp.knee.value = 20;
+            zComp.ratio.value = 3.5;
+            zComp.attack.value = 0.01;
+            zComp.release.value = 0.22;
+
+            zWarmLP.connect(zComp);
             zComp.connect(zCtx.destination);
         }
         if (zCtx.state === "suspended") zCtx.resume().catch(() => {});
-        return { ctx: zCtx, out: zComp };
+        return { ctx: zCtx, out: zWarmLP };
     }
 
-    function makeNoiseBuffer(ctx, kind) {
-        const len = ctx.sampleRate * 4;
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        let b0 = 0, b1 = 0, b2 = 0, last = 0;
-        for (let i = 0; i < len; i++) {
-            const w = Math.random() * 2 - 1;
+    const zenNoiseCache = new Map();
+    function getWarmNoiseBuffer(ctx, kind) {
+        if (zenNoiseCache.has(kind)) return zenNoiseCache.get(kind);
+        const len = ctx.sampleRate * 12;
+        const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+            const out = buf.getChannelData(ch);
             if (kind === "brown") {
-                last = (last + 0.025 * w) / 1.025;
-                data[i] = last * 3.6;
+                let last = 0;
+                for (let i = 0; i < len; i++) {
+                    const w = Math.random() * 2 - 1;
+                    last = (last + 0.022 * w) / 1.022;
+                    out[i] = last * 3.5;
+                }
             } else {
-                b0 = 0.997 * b0 + w * 0.029;
-                b1 = 0.985 * b1 + w * 0.032;
-                b2 = 0.950 * b2 + w * 0.048;
-                data[i] = (b0 + b1 + b2 + w * 0.016) * 1.6;
+                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                for (let i = 0; i < len; i++) {
+                    const w = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + w * 0.0555179;
+                    b1 = 0.99332 * b1 + w * 0.0750759;
+                    b2 = 0.96900 * b2 + w * 0.1538520;
+                    b3 = 0.86650 * b3 + w * 0.3104856;
+                    b4 = 0.55000 * b4 + w * 0.5329522;
+                    b5 = -0.7616 * b5 - w * 0.0168980;
+                    out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+                    b6 = w * 0.115926;
+                }
+            }
+            const seam = Math.floor(ctx.sampleRate * 0.12);
+            for (let i = 0; i < seam; i++) {
+                const f = i / seam;
+                out[len - seam + i] = out[len - seam + i] * (1 - f) + out[i] * f;
             }
         }
+        zenNoiseCache.set(kind, buf);
         return buf;
     }
 
@@ -168,7 +207,7 @@
         if (!activeBed) return;
         const old = activeBed;
         activeBed = null;
-        old.timers.forEach((id) => clearInterval(id));
+        old.timers.forEach((stopFn) => { try { stopFn(); } catch (e) {} });
         const fade = fadeSec || 0.45;
         try {
             const now = old.ctx.currentTime;
@@ -193,25 +232,25 @@
         const { ctx, out } = audio;
 
         const master = ctx.createGain();
-        const boostedTarget = Math.max(0.0001, Math.min(1.15, zen.volume * 0.95));
+        const targetGain = Math.max(0.0001, Math.min(1.05, zen.volume * 0.90));
         const now = ctx.currentTime;
         master.gain.setValueAtTime(0.0001, now);
-        master.gain.exponentialRampToValueAtTime(boostedTarget, now + 0.85);
+        master.gain.exponentialRampToValueAtTime(targetGain, now + 0.9);
         master.connect(out);
 
         const nodes = [];
         const timers = [];
 
-        function addOsc(freq, wave, gainVal, detuneVal, lfoRate, lfoDepth) {
+        function addSine(freq, gainVal, lfoRate, lfoDepth, panVal) {
             const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = wave || "sine";
+            osc.type = "sine";
             osc.frequency.value = freq;
-            if (detuneVal) osc.detune.value = detuneVal;
+            const g = ctx.createGain();
             g.gain.value = gainVal;
             if (lfoRate && lfoDepth) {
                 const lfo = ctx.createOscillator();
                 const lg = ctx.createGain();
+                lfo.type = "sine";
                 lfo.frequency.value = lfoRate;
                 lg.gain.value = lfoDepth;
                 lfo.connect(lg);
@@ -220,33 +259,22 @@
                 nodes.push(lfo, lg);
             }
             osc.connect(g);
-            g.connect(master);
+            if (typeof ctx.createStereoPanner === "function" && typeof panVal === "number") {
+                const pan = ctx.createStereoPanner();
+                pan.pan.value = panVal;
+                g.connect(pan);
+                pan.connect(master);
+                nodes.push(pan);
+            } else {
+                g.connect(master);
+            }
             osc.start();
             nodes.push(osc, g);
-            return { osc, g };
-        }
-
-        function strikePartials(partials, dur) {
-            if (ctx.state !== "running") return;
-            const t0 = ctx.currentTime;
-            partials.forEach(([freq, peak, wave, decayMul]) => {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = wave || "sine";
-                osc.frequency.setValueAtTime(freq, t0);
-                g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(peak, t0 + 0.03);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * (decayMul || 1));
-                osc.connect(g);
-                g.connect(master);
-                osc.start(t0);
-                osc.stop(t0 + dur * (decayMul || 1) + 0.08);
-            });
         }
 
         function addNoise(kind, filterType, freq, qVal, gainVal, lfoRate, lfoDepth) {
             const src = ctx.createBufferSource();
-            src.buffer = makeNoiseBuffer(ctx, kind);
+            src.buffer = getWarmNoiseBuffer(ctx, kind);
             src.loop = true;
             const flt = ctx.createBiquadFilter();
             flt.type = filterType;
@@ -254,10 +282,10 @@
             if (qVal) flt.Q.value = qVal;
             const g = ctx.createGain();
             g.gain.value = gainVal;
-
             if (lfoRate && lfoDepth) {
                 const lfo = ctx.createOscillator();
                 const lg = ctx.createGain();
+                lfo.type = "sine";
                 lfo.frequency.value = lfoRate;
                 lg.gain.value = lfoDepth;
                 lfo.connect(lg);
@@ -268,109 +296,109 @@
             src.connect(flt);
             flt.connect(g);
             g.connect(master);
-            src.start();
+            src.start(0, Math.random() * 8);
             nodes.push(src, flt, g);
         }
 
+        function strikeWarmSine(partials, dur) {
+            if (ctx.state !== "running") return;
+            const t0 = ctx.currentTime;
+            partials.forEach(([freq, peak, mul]) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, t0);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.exponentialRampToValueAtTime(peak, t0 + 0.06);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * (mul || 1));
+                osc.connect(g);
+                g.connect(master);
+                osc.start(t0);
+                osc.stop(t0 + dur * (mul || 1) + 0.1);
+            });
+        }
+
+        function schedRand(minMs, maxMs, fn) {
+            let alive = true, tid = null;
+            function loop() {
+                if (!alive) return;
+                tid = setTimeout(() => {
+                    if (!alive) return;
+                    if (ctx.state === "running") fn();
+                    loop();
+                }, minMs + Math.random() * (maxMs - minMs));
+            }
+            loop();
+            timers.push(() => { alive = false; clearTimeout(tid); });
+        }
+
         if (toneId === "tibetan") {
-            // 1. Tibetan Singing Bowl: rich warm overtone shimmer + soft periodic rim strike
-            addOsc(196.0, "sine", 0.28, 0, 0.35, 0.05);
-            addOsc(197.4, "sine", 0.20, 0);
-            addOsc(542.0, "sine", 0.11, 0, 0.52, 0.03);
-            addOsc(988.0, "triangle", 0.04, 0);
-            const strike = () => strikePartials([[196, 0.34, "sine", 1], [542, 0.16, "sine", 0.85], [988, 0.08, "sine", 0.65]], 6.2);
-            strike();
-            timers.push(setInterval(strike, 6800));
+            addSine(174.0, 0.22, 0.14, 0.04, -0.2);
+            addSine(175.1, 0.16, 0.11, 0.03, 0.2);
+            addSine(522.0, 0.06, 0.19, 0.02, 0);
+            const hit = () => strikeWarmSine([[174, 0.28, 1.0], [348.5, 0.11, 0.85], [522, 0.05, 0.65]], 7.0);
+            hit();
+            schedRand(7500, 12500, hit);
         } else if (toneId === "om") {
-            // 2. Deep Om Drone: resonant 136.1Hz vocal-formant bed
-            const src1 = ctx.createOscillator();
-            const src2 = ctx.createOscillator();
-            src1.type = "sawtooth"; src1.frequency.value = 136.1;
-            src2.type = "triangle"; src2.frequency.value = 68.05;
-            const f1 = ctx.createBiquadFilter();
-            f1.type = "bandpass"; f1.frequency.value = 410; f1.Q.value = 2.6;
-            const f2 = ctx.createBiquadFilter();
-            f2.type = "lowpass"; f2.frequency.value = 520;
-            const g1 = ctx.createGain(); g1.gain.value = 0.42;
-            const g2 = ctx.createGain(); g2.gain.value = 0.34;
-            src1.connect(f1); f1.connect(g1); g1.connect(master);
-            src2.connect(f2); f2.connect(g2); g2.connect(master);
-            src1.start(); src2.start();
-            nodes.push(src1, src2, f1, f2, g1, g2);
-            addOsc(272.2, "sine", 0.12, 3, 0.22, 0.03);
+            // Pure sine vocal-warmth Om cloud (zero sawtooth buzz)
+            addSine(68.05, 0.18, 0.06, 0.03, 0);
+            addSine(136.1, 0.26, 0.08, 0.04, -0.25);
+            addSine(136.6, 0.22, 0.07, 0.03, 0.25);
+            addSine(272.2, 0.08, 0.11, 0.02, 0);
+            addNoise("brown", "lowpass", 180, 0.8, 0.16);
         } else if (toneId === "temple") {
-            // 3. Temple Bell: deep bronze strike + warm resonant bed
-            addOsc(146.83, "sine", 0.14, 0, 0.2, 0.03);
-            const ring = () => strikePartials([
-                [146.83, 0.44, "sine", 1.1],
-                [293.66, 0.22, "triangle", 0.9],
-                [440.0,  0.14, "sine", 0.72],
-                [715.0,  0.07, "sine", 0.45]
-            ], 6.4);
+            addSine(146.83, 0.12, 0.08, 0.02, 0);
+            const ring = () => strikeWarmSine([[146.83, 0.34, 1.1], [293.66, 0.14, 0.85], [440, 0.07, 0.65]], 7.2);
             ring();
-            timers.push(setInterval(ring, 7000));
+            schedRand(8500, 14000, ring);
         } else if (toneId === "crystal") {
-            // 4. Crystal Bowl (432Hz): glassy pure harmonic sustain
-            addOsc(432.0, "sine", 0.26, 0, 0.42, 0.04);
-            addOsc(433.6, "sine", 0.18, 0);
-            addOsc(864.0, "sine", 0.09, 0, 0.65, 0.025);
-            addOsc(216.0, "sine", 0.16, 0);
+            addSine(108.0, 0.16, 0.05, 0.03, 0);
+            addSine(216.0, 0.16, 0.07, 0.03, -0.3);
+            addSine(324.0, 0.09, 0.06, 0.02, 0.3);
+            addSine(432.0, 0.10, 0.09, 0.025, 0);
         } else if (toneId === "tanpura") {
-            // 5. Warm Tanpura Drone: classic 4-string meditative pluck cycle (Pa-Sa-Sa-sa)
-            addOsc(130.81, "sine", 0.18, 0);
-            const notes = [196.0, 261.63, 261.63, 130.81];
+            // Soft warm harmonic sine plucks (zero sawtooth buzz)
+            addSine(130.81, 0.16, 0.06, 0.02, 0);
+            const seq = [196.0, 261.63, 261.63, 130.81];
             let idx = 0;
             const pluck = () => {
-                const f = notes[idx % 4];
+                const f = seq[idx % 4];
                 idx++;
-                strikePartials([[f, 0.28, "sawtooth", 0.55], [f * 2, 0.14, "triangle", 0.75], [f, 0.24, "sine", 1.0]], 2.8);
+                strikeWarmSine([[f, 0.22, 1.0], [f * 2, 0.08, 0.72]], 3.6);
             };
             pluck();
-            timers.push(setInterval(pluck, 1250));
+            schedRand(1550, 1850, pluck);
         } else if (toneId === "ocean") {
-            // 6. Soft Ocean Waves: rhythmic surf swell
-            addNoise("brown", "lowpass", 420, 0.7, 0.62, 0.13, 240);
-            addNoise("pink", "bandpass", 780, 0.8, 0.22, 0.13, 260);
+            addNoise("pink", "lowpass", 620, 0.65, 0.44, 0.089, 250);
+            addNoise("brown", "lowpass", 240, 0.7, 0.46, 0.061, 65);
         } else if (toneId === "rain") {
-            // 7. Gentle Monsoon Rain: steady soft rainfall + warm bed
-            addNoise("pink", "bandpass", 1120, 0.6, 0.52, 0.09, 140);
-            addNoise("brown", "lowpass", 340, 0.7, 0.46, 0.12, 65);
-            timers.push(setInterval(() => {
-                strikePartials([[1550 + Math.random() * 850, 0.045, "sine", 1]], 0.16);
-            }, 620));
+            addNoise("pink", "bandpass", 1100, 0.55, 0.54, 0.073, 130);
+            addNoise("brown", "lowpass", 310, 0.7, 0.42, 0.043, 45);
         } else if (toneId === "flute") {
-            // 8. Bamboo Flute Pad: airy pentatonic phrases + soft breath bed
-            addNoise("pink", "bandpass", 920, 2.2, 0.14, 0.18, 120);
-            addOsc(261.63, "sine", 0.14, 0, 0.25, 0.03);
-            const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 523.25];
+            // Soft airy breath pad + gentle warm sine swells
+            addNoise("pink", "bandpass", 680, 1.8, 0.16, 0.09, 110);
+            addSine(196.0, 0.12, 0.07, 0.02, 0);
+            const scale = [293.66, 329.63, 392.0, 440.0, 329.63];
             let step = 0;
-            const blow = () => {
+            const swell = () => {
                 const f = scale[step % scale.length];
                 step++;
-                if (ctx.state !== "running") return;
                 const t0 = ctx.currentTime;
                 const osc = ctx.createOscillator();
-                const flt = ctx.createBiquadFilter();
                 const g = ctx.createGain();
-                osc.type = "triangle";
+                osc.type = "sine";
                 osc.frequency.setValueAtTime(f, t0);
-                flt.type = "lowpass"; flt.frequency.value = 1400;
                 g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(0.24, t0 + 0.55);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.4);
-                osc.connect(flt); flt.connect(g); g.connect(master);
-                osc.start(t0); osc.stop(t0 + 3.5);
+                g.gain.exponentialRampToValueAtTime(0.16, t0 + 1.1);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
+                osc.connect(g); g.connect(master);
+                osc.start(t0); osc.stop(t0 + 4.6);
             };
-            blow();
-            timers.push(setInterval(blow, 3700));
+            swell();
+            schedRand(4600, 6200, swell);
         } else if (toneId === "forest") {
-            // 9. Night Forest Breeze: soft wind + gentle distant cricket pulses
-            addNoise("pink", "bandpass", 460, 1.0, 0.42, 0.14, 150);
-            addNoise("brown", "lowpass", 240, 0.8, 0.28);
-            timers.push(setInterval(() => {
-                strikePartials([[3950, 0.045, "sine", 1], [4120, 0.03, "sine", 0.8]], 0.14);
-                setTimeout(() => strikePartials([[3950, 0.04, "sine", 1]], 0.14), 170);
-            }, 2400));
+            addNoise("pink", "bandpass", 410, 1.3, 0.46, 0.071, 150);
+            addNoise("brown", "lowpass", 220, 0.8, 0.28, 0.043, 50);
         }
 
         activeBed = { ctx, master, nodes, timers, toneId };
@@ -378,13 +406,12 @@
 
     function updateActiveBedVolume() {
         if (!activeBed) return;
-        const target = Math.max(0.0001, Math.min(1.15, zen.volume * 0.95));
+        const target = Math.max(0.0001, Math.min(1.05, zen.volume * 0.90));
         try {
             activeBed.master.gain.setTargetAtTime(target, activeBed.ctx.currentTime, 0.12);
         } catch (e) {}
     }
 
-    // Crisp Louder Zen Chimes (Start, Breath Phase Cue, Bloom, Wither)
     function playZenCue(kind) {
         if (!isGlobalSoundEnabled() || zen.volume <= 0.01) return;
         const audio = getZenAudio();
@@ -393,37 +420,27 @@
         const now = ctx.currentTime;
         const scaleVol = Math.max(0.25, zen.volume);
 
-        function chime(freq, off, dur, wave, peak) {
+        function chime(freq, off, dur, peak) {
             const osc = ctx.createOscillator();
             const g = ctx.createGain();
-            osc.type = wave || "sine";
+            osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now + off);
             g.gain.setValueAtTime(0.0001, now + off);
-            g.gain.exponentialRampToValueAtTime((peak || 0.22) * scaleVol, now + off + 0.02);
+            g.gain.exponentialRampToValueAtTime((peak || 0.20) * scaleVol, now + off + 0.025);
             g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
             osc.connect(g);
             g.connect(out);
             osc.start(now + off);
-            osc.stop(now + off + dur + 0.05);
+            osc.stop(now + off + dur + 0.06);
         }
 
-        if (kind === "click") {
-            chime(500, 0, 0.05, "triangle", 0.10);
-        } else if (kind === "inhale") {
-            chime(396, 0, 0.50, "sine", 0.24);
-        } else if (kind === "hold") {
-            chime(440, 0, 0.34, "sine", 0.18);
-        } else if (kind === "exhale") {
-            chime(330, 0, 0.55, "sine", 0.24);
-        } else if (kind === "start") {
-            chime(396, 0, 0.65, "sine", 0.28);
-            chime(528, 0.12, 0.9, "sine", 0.24);
-        } else if (kind === "wither") {
-            chime(260, 0, 0.18, "triangle", 0.22);
-            chime(196, 0.12, 0.26, "sine", 0.20);
-        } else if (kind === "bloom") {
-            [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.14, 0.95, "sine", 0.26));
-        }
+        if (kind === "click") chime(480, 0, 0.05, 0.08);
+        else if (kind === "inhale") chime(396, 0, 0.55, 0.20);
+        else if (kind === "hold") chime(432, 0, 0.36, 0.14);
+        else if (kind === "exhale") chime(324, 0, 0.60, 0.20);
+        else if (kind === "start") { chime(396, 0, 0.65, 0.24); chime(528, 0.14, 0.95, 0.20); }
+        else if (kind === "wither") { chime(260, 0, 0.20, 0.18); chime(196, 0.12, 0.28, 0.16); }
+        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.15, 1.0, 0.22)); }
     }
 
     function showBanner(tag, text) {
@@ -436,6 +453,51 @@
         el.classList.remove("hidden");
         clearTimeout(bannerTimer);
         bannerTimer = setTimeout(() => el.classList.add("hidden"), 5200);
+    }
+
+    // ==========================================
+    // 60-90FPS 3D FLIP CARD CONTROLLER
+    // ==========================================
+    const flipCardEl = document.getElementById("zen-flip-card");
+    const flipBtnEl = document.getElementById("btn-zen-flip");
+    const flipHintEl = document.getElementById("zen-flip-hint");
+
+    function applyFlipCardFace() {
+        if (!flipCardEl) return;
+        // In Meditation mode, always stay on the Garden face
+        const showGarden = timer.practice === "meditation" || isShowingGardenPeek;
+        flipCardEl.classList.toggle("is-garden-face", showGarden);
+
+        if (flipBtnEl) {
+            flipBtnEl.textContent = isShowingGardenPeek ? "↻ Back to Box" : "↻ Peek Garden (3.5s)";
+        }
+    }
+
+    function triggerGardenPeek(reasonText) {
+        if (timer.practice !== "breathing") return;
+        clearTimeout(flipReturnTimer);
+        isShowingGardenPeek = true;
+        if (flipHintEl && reasonText) flipHintEl.textContent = reasonText;
+        applyFlipCardFace();
+
+        flipReturnTimer = setTimeout(() => {
+            isShowingGardenPeek = false;
+            if (flipHintEl) flipHintEl.textContent = "Auto-peeks on plant growth";
+            applyFlipCardFace();
+        }, AUTO_RETURN_MS);
+    }
+
+    function toggleManualFlip() {
+        if (timer.practice !== "breathing") return;
+        playZenCue("click");
+        if (isShowingGardenPeek) {
+            clearTimeout(flipReturnTimer);
+            isShowingGardenPeek = false;
+            if (flipHintEl) flipHintEl.textContent = "Auto-peeks on plant growth";
+            applyFlipCardFace();
+        } else {
+            triggerGardenPeek("Returning to box in 3.5s...");
+        }
     }
 
     // ==========================================
@@ -638,7 +700,8 @@
     }
 
     // ==========================================
-    // GLITTERING 4-4-4-4 BOX BREATHING CANVAS ENGINE
+    // dt-SYNCED 60-90FPS GLITTERING BOX BREATHING CANVAS
+    // 4-Point Star Glints • Centered Text Safe-Zone • Corner Flare Bursts
     // ==========================================
     const boxCanvas = document.getElementById("zen-box-canvas");
     const boxCtx = boxCanvas ? boxCanvas.getContext("2d") : null;
@@ -647,50 +710,74 @@
 
     const trailParticles = [];
     const burstSparks = [];
-    const ambientGlitter = Array.from({ length: 24 }, (_, i) => ({
-        angle: (Math.PI * 2 * i) / 24,
-        dist: 0.35 + (i % 5) * 0.14,
-        phase: i * 0.85,
-        size: 2 + (i % 3)
+    let emitAccum = 0;
+
+    // 22 Orbiting 4-point star glints strictly outside the center safe-zone
+    const starGlints = Array.from({ length: 22 }, (_, i) => ({
+        angle: (Math.PI * 2 * i) / 22,
+        orbit: 0.62 + (i % 4) * 0.11, // stays outside text safe-zone
+        phase: i * 1.13,
+        size: 3.2 + (i % 3) * 1.4,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.18 + (i % 3) * 0.06)
     }));
 
+    function drawFourPointStar(ctx, x, y, r, col, alpha) {
+        if (alpha <= 0.02 || r <= 0.5) return;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.fillStyle = col;
+        ctx.translate(x, y);
+        ctx.beginPath();
+        const inner = r * 0.28;
+        for (let i = 0; i < 8; i++) {
+            const rad = i % 2 === 0 ? r : inner;
+            const a = (Math.PI * i) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
     function spawnCornerBurst(x, y, accent) {
-        for (let i = 0; i < 10; i++) {
-            const a = (Math.PI * 2 * i) / 10 + Math.random() * 0.3;
-            const sp = 0.7 + Math.random() * 1.4;
+        for (let i = 0; i < 12; i++) {
+            const a = (Math.PI * 2 * i) / 12 + (Math.random() * 0.25);
+            const sp = 42 + Math.random() * 68; // pixels per second (dt-synced)
             burstSparks.push({
                 x, y,
                 vx: Math.cos(a) * sp,
                 vy: Math.sin(a) * sp,
                 life: 1.0,
-                size: i % 2 === 0 ? 3.5 : 2.5,
-                col: i % 2 === 0 ? accent : "#ffe38f"
+                size: i % 2 === 0 ? 5.2 : 3.6,
+                col: i % 2 === 0 ? "#ffe99e" : accent
             });
         }
     }
 
-    function renderBoxBreathing(nowMs, t) {
+    function renderBoxBreathing(nowMs, t, dt) {
         if (!boxCtx || timer.practice !== "breathing") return;
         const w = boxCanvas.width;
         const h = boxCanvas.height;
         const cs = getComputedStyle(document.documentElement);
         const accent = cs.getPropertyValue("--accent").trim() || "#c85a3a";
         const borderCol = cs.getPropertyValue("--border").trim() || "#485d50";
+        const surf = cs.getPropertyValue("--surface").trim() || "#f5f8f3";
         const surf2 = cs.getPropertyValue("--surface-2").trim() || "#d8e1d4";
 
         boxCtx.clearRect(0, 0, w, h);
 
-        const pad = 28;
+        const pad = 30;
         const side = w - pad * 2;
         const x0 = pad, y0 = pad, x1 = pad + side, y1 = pad + side;
         const cx = w / 2, cy = h / 2;
 
-        // Outer track square
+        // Outer track frame
         boxCtx.strokeStyle = surf2;
         boxCtx.lineWidth = 7;
         boxCtx.strokeRect(x0, y0, side, side);
 
-        // Glowing corner anchors
+        // Corner diamond nodes
         const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
         corners.forEach(([kx, ky]) => {
             boxCtx.fillStyle = borderCol;
@@ -699,13 +786,13 @@
 
         let phaseIdx = 0;
         let phaseFrac = 0;
-        let lungFill = 0.50; // Keeps inner border clear of READY / INHALE text
+        let lungFill = 0.56;
         let dotX = x0, dotY = y0;
 
         if (timer.running) {
             const elapsedSec = Math.max(0, (nowMs - (timer.breathBaseMs || nowMs)) / 1000);
             const cycleSec = elapsedSec % SECONDS_PER_BOX_CYCLE;
-            phaseIdx = Math.floor(cycleSec / 4); // 0:Inhale, 1:Hold, 2:Exhale, 3:Hold
+            phaseIdx = Math.floor(cycleSec / 4);
             phaseFrac = (cycleSec % 4) / 4;
 
             if (phaseIdx !== lastBreathPhaseIdx) {
@@ -723,67 +810,47 @@
             if (boxCountEl) boxCountEl.textContent = String(countNum);
 
             if (phaseIdx === 0) {
-                dotX = x0 + side * phaseFrac;
-                dotY = y0;
-                lungFill = 0.48 + phaseFrac * 0.42; // Expands smoothly
+                dotX = x0 + side * phaseFrac; dotY = y0;
+                lungFill = 0.56 + phaseFrac * 0.36;
             } else if (phaseIdx === 1) {
-                dotX = x1;
-                dotY = y0 + side * phaseFrac;
-                lungFill = 0.90 + Math.sin(t * 5) * 0.015; // Calm shimmer hold
+                dotX = x1; dotY = y0 + side * phaseFrac;
+                lungFill = 0.92 + Math.sin(t * 5.2) * 0.015;
             } else if (phaseIdx === 2) {
-                dotX = x1 - side * phaseFrac;
-                dotY = y1;
-                lungFill = 0.90 - phaseFrac * 0.42; // Contracts smoothly
+                dotX = x1 - side * phaseFrac; dotY = y1;
+                lungFill = 0.92 - phaseFrac * 0.36;
             } else {
-                dotX = x0;
-                dotY = y1 - side * phaseFrac;
-                lungFill = 0.48 + Math.sin(t * 4) * 0.01;
+                dotX = x0; dotY = y1 - side * phaseFrac;
+                lungFill = 0.56 + Math.sin(t * 4.0) * 0.01;
             }
 
-            // Emit comet stardust trail behind the orb
-            if (Math.random() < 0.72) {
+            // dt-synced comet trail emission (~48 particles/sec regardless of 60Hz/90Hz/120Hz)
+            emitAccum += dt * 48;
+            while (emitAccum >= 1) {
+                emitAccum -= 1;
                 trailParticles.push({
-                    x: dotX + (Math.random() - 0.5) * 5,
-                    y: dotY + (Math.random() - 0.5) * 5,
-                    vx: (Math.random() - 0.5) * 0.35,
-                    vy: (Math.random() - 0.5) * 0.35,
+                    x: dotX + (Math.random() - 0.5) * 6,
+                    y: dotY + (Math.random() - 0.5) * 6,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.5) * 18,
                     life: 1.0,
-                    size: Math.random() < 0.5 ? 3 : 2,
-                    col: Math.random() < 0.45 ? "#ffe38f" : accent
+                    size: Math.random() < 0.5 ? 4.2 : 2.8,
+                    col: Math.random() < 0.5 ? "#ffe99e" : accent
                 });
             }
 
-            // Concentric breath aura rings
-            boxCtx.save();
-            const auraR = (side * 0.32) * lungFill;
-            const grd = boxCtx.createRadialGradient(cx, cy, 4, cx, cy, auraR * 1.45);
-            grd.addColorStop(0, "rgba(255, 227, 143, 0.24)");
-            grd.addColorStop(0.55, "rgba(255, 227, 143, 0.08)");
-            grd.addColorStop(1, "rgba(255, 227, 143, 0)");
-            boxCtx.fillStyle = grd;
-            boxCtx.beginPath();
-            boxCtx.arc(cx, cy, auraR * 1.45, 0, Math.PI * 2);
-            boxCtx.fill();
-            boxCtx.restore();
-
-            // Active progress perimeter trace
+            // Active glowing perimeter ribbon
             boxCtx.save();
             boxCtx.strokeStyle = accent;
             boxCtx.lineWidth = 7;
             boxCtx.lineCap = "square";
             boxCtx.shadowColor = accent;
-            boxCtx.shadowBlur = 10;
+            boxCtx.shadowBlur = 12;
             boxCtx.beginPath();
             boxCtx.moveTo(x0, y0);
-            if (phaseIdx === 0) {
-                boxCtx.lineTo(dotX, dotY);
-            } else if (phaseIdx === 1) {
-                boxCtx.lineTo(x1, y0); boxCtx.lineTo(dotX, dotY);
-            } else if (phaseIdx === 2) {
-                boxCtx.lineTo(x1, y0); boxCtx.lineTo(x1, y1); boxCtx.lineTo(dotX, dotY);
-            } else {
-                boxCtx.lineTo(x1, y0); boxCtx.lineTo(x1, y1); boxCtx.lineTo(x0, y1); boxCtx.lineTo(dotX, dotY);
-            }
+            if (phaseIdx === 0) boxCtx.lineTo(dotX, dotY);
+            else if (phaseIdx === 1) { boxCtx.lineTo(x1, y0); boxCtx.lineTo(dotX, dotY); }
+            else if (phaseIdx === 2) { boxCtx.lineTo(x1, y0); boxCtx.lineTo(x1, y1); boxCtx.lineTo(dotX, dotY); }
+            else { boxCtx.lineTo(x1, y0); boxCtx.lineTo(x1, y1); boxCtx.lineTo(x0, y1); boxCtx.lineTo(dotX, dotY); }
             boxCtx.stroke();
             boxCtx.restore();
         } else {
@@ -792,87 +859,121 @@
             if (boxCountEl) boxCountEl.textContent = "4";
         }
 
-        // Living Ambient Glitter Particles (drift inward on Inhale, shimmer on Hold, drift outward on Exhale)
-        ambientGlitter.forEach((g) => {
-            const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(t * 3.1 + g.phase));
-            let radial = g.dist;
-            if (timer.running) {
-                if (phaseIdx === 0) radial = Math.max(0.28, g.dist * (1.15 - phaseFrac * 0.45));
-                else if (phaseIdx === 2) radial = Math.min(0.95, g.dist * (0.70 + phaseFrac * 0.45));
-            }
-            const gx = cx + Math.cos(g.angle + t * 0.25) * (side * 0.48 * radial);
-            const gy = cy + Math.sin(g.angle + t * 0.25) * (side * 0.48 * radial);
-            boxCtx.fillStyle = g.phase % 1.5 > 0.75 ? "#ffe38f" : accent;
-            boxCtx.globalAlpha = twinkle * (timer.running ? 0.85 : 0.35);
-            boxCtx.fillRect(Math.round(gx), Math.round(gy), g.size, g.size);
-        });
-        boxCtx.globalAlpha = 1;
+        // Layered radial breathing halo
+        const haloR = (side * 0.44) * lungFill;
+        const grd = boxCtx.createRadialGradient(cx, cy, 42, cx, cy, Math.max(46, haloR * 1.15));
+        grd.addColorStop(0, "rgba(255, 233, 158, 0.26)");
+        grd.addColorStop(0.6, "rgba(255, 233, 158, 0.08)");
+        grd.addColorStop(1, "rgba(255, 233, 158, 0)");
+        boxCtx.fillStyle = grd;
+        boxCtx.beginPath();
+        boxCtx.arc(cx, cy, Math.max(46, haloR * 1.15), 0, Math.PI * 2);
+        boxCtx.fill();
 
-        // Expanding / contracting inner breathing square (always clears center text)
-        const innerSide = (side - 20) * lungFill;
+        // Expanding / contracting inner frame
+        const innerSide = (side - 18) * lungFill;
         const ix = (w - innerSide) / 2;
         const iy = (h - innerSide) / 2;
         boxCtx.save();
-        boxCtx.globalAlpha = 0.16;
+        boxCtx.globalAlpha = 0.14;
         boxCtx.fillStyle = accent;
         boxCtx.fillRect(ix, iy, innerSide, innerSide);
-        boxCtx.globalAlpha = 0.75;
+        boxCtx.globalAlpha = 0.72;
         boxCtx.strokeStyle = accent;
         boxCtx.lineWidth = 2;
         boxCtx.strokeRect(ix, iy, innerSide, innerSide);
         boxCtx.restore();
 
-        // Update & draw comet trail particles
+        // Orbiting 4-Point Star Glints (strictly outside centered safe-zone radius 48px)
+        starGlints.forEach((g) => {
+            const twinkle = 0.22 + 0.78 * Math.abs(Math.sin(t * 2.8 + g.phase));
+            let rNorm = g.orbit;
+            if (timer.running) {
+                if (phaseIdx === 0) rNorm = Math.max(0.56, g.orbit * (1.08 - phaseFrac * 0.20));
+                else if (phaseIdx === 2) rNorm = Math.min(0.98, g.orbit * (0.86 + phaseFrac * 0.22));
+            }
+            const distPx = Math.max(50, side * 0.48 * rNorm);
+            const ang = g.angle + t * g.speed;
+            const gx = cx + Math.cos(ang) * distPx;
+            const gy = cy + Math.sin(ang) * distPx;
+            drawFourPointStar(boxCtx, gx, gy, g.size * (0.7 + twinkle * 0.45), g.phase % 2 > 1 ? "#ffe99e" : accent, twinkle * (timer.running ? 0.92 : 0.42));
+        });
+
+        // Centered Safe-Zone Anchor Ring (guarantees razor-sharp text readability)
+        boxCtx.save();
+        boxCtx.fillStyle = surf;
+        boxCtx.globalAlpha = 0.88;
+        boxCtx.beginPath();
+        boxCtx.arc(cx, cy, 43, 0, Math.PI * 2);
+        boxCtx.fill();
+        boxCtx.globalAlpha = 0.65;
+        boxCtx.strokeStyle = accent;
+        boxCtx.lineWidth = 2;
+        boxCtx.beginPath();
+        boxCtx.arc(cx, cy, 43, 0, Math.PI * 2);
+        boxCtx.stroke();
+        boxCtx.restore();
+
+        // Update & draw dt-synced comet trail stars
         for (let i = trailParticles.length - 1; i >= 0; i--) {
             const p = trailParticles[i];
-            p.x += p.vx; p.y += p.vy; p.life -= 0.032;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt * 1.85;
             if (p.life <= 0) { trailParticles.splice(i, 1); continue; }
-            boxCtx.globalAlpha = p.life;
-            boxCtx.fillStyle = p.col;
-            boxCtx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+            drawFourPointStar(boxCtx, p.x, p.y, p.size * p.life, p.col, p.life);
         }
 
-        // Update & draw corner burst sparks
+        // Update & draw dt-synced corner flare bursts
         for (let i = burstSparks.length - 1; i >= 0; i--) {
             const s = burstSparks[i];
-            s.x += s.vx; s.y += s.vy; s.life -= 0.028;
+            s.x += s.vx * dt;
+            s.y += s.vy * dt;
+            s.vx *= Math.pow(0.25, dt);
+            s.vy *= Math.pow(0.25, dt);
+            s.life -= dt * 1.45;
             if (s.life <= 0) { burstSparks.splice(i, 1); continue; }
-            boxCtx.globalAlpha = s.life;
-            boxCtx.fillStyle = s.col;
-            boxCtx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
+            drawFourPointStar(boxCtx, s.x, s.y, s.size * (0.5 + s.life * 0.6), s.col, s.life);
         }
-        boxCtx.globalAlpha = 1;
 
         // Glowing tracer orb
         if (timer.running) {
             boxCtx.save();
-            boxCtx.shadowColor = "#ffe38f";
-            boxCtx.shadowBlur = 14;
+            boxCtx.shadowColor = "#ffe99e";
+            boxCtx.shadowBlur = 16;
             boxCtx.fillStyle = accent;
             boxCtx.beginPath();
-            boxCtx.arc(dotX, dotY, 8.5, 0, Math.PI * 2);
+            boxCtx.arc(dotX, dotY, 9, 0, Math.PI * 2);
             boxCtx.fill();
-            boxCtx.fillStyle = "#fff8dc";
+            boxCtx.fillStyle = "#fffbe6";
             boxCtx.beginPath();
-            boxCtx.arc(dotX, dotY, 3.6, 0, Math.PI * 2);
+            boxCtx.arc(dotX, dotY, 4, 0, Math.PI * 2);
             boxCtx.fill();
             boxCtx.restore();
         }
     }
 
-    // Live Animation Loop
+    // Native 60-90fps Delta-Time Animation Loop
     const treeCanvas = document.getElementById("zen-tree-canvas");
     const treeCtx = treeCanvas.getContext("2d");
+    let lastRafTs = 0;
 
     function renderZenFrame(ts) {
+        if (!lastRafTs) lastRafTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastRafTs) / 1000));
+        lastRafTs = ts;
         const t = ts / 1000;
-        const frac = getProgressFraction();
-        const isWitherPreview = Date.now() < lastPreviewWitherUntil && !timer.started;
-        const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
 
-        treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
-        drawPixelTree(treeCtx, zen.selectedPlant, stageIdx, t, isWitherPreview, treeCanvas.width);
-        renderBoxBreathing(Date.now(), t);
+        if (timer.practice !== "sleep") {
+            const frac = getProgressFraction();
+            const isWitherPreview = Date.now() < lastPreviewWitherUntil && !timer.started;
+            const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
+
+            treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+            drawPixelTree(treeCtx, zen.selectedPlant, stageIdx, t, isWitherPreview, treeCanvas.width);
+            renderBoxBreathing(Date.now(), t, dt);
+        }
+
         requestAnimationFrame(renderZenFrame);
     }
     requestAnimationFrame(renderZenFrame);
@@ -886,6 +987,9 @@
             return;
         }
 
+        // Stop Sleep Mixer if starting a Meditation/Box session
+        if (window.FocusFlowSleepAudio) window.FocusFlowSleepAudio.clearAll(0.25);
+
         if (!timer.started) {
             timer.started = true;
             timer.running = true;
@@ -893,6 +997,9 @@
             timer.endTime = Date.now() + timer.remainingSec * 1000;
             timer.breathBaseMs = Date.now();
             lastBreathPhaseIdx = -1;
+            lastSeenStageIdx = 0;
+            isShowingGardenPeek = false;
+            clearTimeout(flipReturnTimer);
             playZenCue("start");
             startZenSoundBed(zen.tone);
         } else if (timer.running) {
@@ -920,7 +1027,7 @@
         const totalSec = getTotalTargetSec();
         const minsRounded = Math.max(1, Math.round(totalSec / 60));
         const plantId = zen.selectedPlant;
-        const tag = timer.practice;
+        const tag = timer.practice === "breathing" ? "breathing" : "meditation";
         const cyclesDone = tag === "breathing" ? timer.cycles : null;
         const plantObj = PLANTS.find((p) => p.id === plantId) || PLANTS[0];
         const tagLabel = tag === "breathing" ? `Box Breathing • ${cyclesDone}× (${formatMinSec(totalSec)})` : `Meditation • ${timer.durationMins}m`;
@@ -930,6 +1037,7 @@
         timer.endTime = null;
         timer.remainingSec = getTotalTargetSec();
         lastBreathPhaseIdx = -1;
+        lastSeenStageIdx = 0;
         saveTimer();
 
         zen.trees.unshift({
@@ -948,6 +1056,7 @@
         saveZen();
 
         playZenCue("bloom");
+        if (tag === "breathing") triggerGardenPeek("Full Bloom! Planted in Zen Garden.");
         showBanner("ZEN BLOOMED", `${plantObj.fullName} [${tagLabel}] planted in your Zen Garden.`);
         renderAll();
     }
@@ -955,13 +1064,14 @@
     function giveUpZen() {
         if (!confirm("Leave this Zen session early? Your growing plant will wither in today's Zen Garden.")) return;
         stopZenSoundBed(0.3);
-        const tagLabel = timer.practice === "breathing" ? "Box Breathing" : "Meditation";
+        const tag = timer.practice === "breathing" ? "breathing" : "meditation";
+        const tagLabel = tag === "breathing" ? "Box Breathing" : "Meditation";
 
         zen.trees.unshift({
             id: Date.now(),
             plantId: zen.selectedPlant,
-            tag: timer.practice,
-            cycles: timer.practice === "breathing" ? timer.cycles : null,
+            tag,
+            cycles: tag === "breathing" ? timer.cycles : null,
             durationSec: 0,
             date: dateKey(),
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -977,6 +1087,7 @@
         timer.endTime = null;
         timer.remainingSec = getTotalTargetSec();
         lastBreathPhaseIdx = -1;
+        lastSeenStageIdx = 0;
         saveTimer();
 
         playZenCue("wither");
@@ -985,12 +1096,186 @@
     }
 
     // ==========================================
-    // UI RENDERERS
+    // 20-TILE SLEEP SOUNDSCAPE MIXER UI
+    // ==========================================
+    const sleepAudio = window.FocusFlowSleepAudio;
+
+    function renderSleepMixesRow() {
+        const row = document.getElementById("sleep-mixes-row");
+        if (!row || !sleepAudio) return;
+        row.innerHTML = "";
+
+        sleepAudio.STARTER_MIXES.forEach((mix) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sleep-mix-chip";
+            btn.textContent = mix.name;
+            btn.addEventListener("click", () => {
+                sleepAudio.applyMix(mix.layers);
+                renderSleepMixerUI();
+            });
+            row.appendChild(btn);
+        });
+
+        zen.savedMixes.forEach((mix, idx) => {
+            const wrap = document.createElement("span");
+            wrap.className = "sleep-mix-custom-wrap";
+            wrap.innerHTML = `
+                <button type="button" class="sleep-mix-chip is-saved">${mix.name}</button>
+                <button type="button" class="sleep-mix-del" title="Delete saved mix" aria-label="Delete ${mix.name}">✕</button>
+            `;
+            wrap.querySelector(".sleep-mix-chip").addEventListener("click", () => {
+                sleepAudio.applyMix(mix.layers);
+                renderSleepMixerUI();
+            });
+            wrap.querySelector(".sleep-mix-del").addEventListener("click", () => {
+                zen.savedMixes.splice(idx, 1);
+                saveZen();
+                renderSleepMixesRow();
+            });
+            row.appendChild(wrap);
+        });
+    }
+
+    function renderSleepGroups() {
+        const container = document.getElementById("sleep-groups-container");
+        if (!container || !sleepAudio) return;
+        const snap = sleepAudio.getSnapshot();
+        container.innerHTML = "";
+
+        sleepAudio.GROUPS.forEach((grp) => {
+            const sec = document.createElement("div");
+            sec.className = "sleep-group-block";
+            sec.innerHTML = `<span class="sleep-group-title">${grp.title}</span><div class="sleep-tile-grid"></div>`;
+            const grid = sec.querySelector(".sleep-tile-grid");
+
+            grp.tiles.forEach((tile) => {
+                const isActive = Object.prototype.hasOwnProperty.call(snap.layers, tile.id);
+                const curVol = isActive ? Math.round(snap.layers[tile.id] * 100) : Math.round(tile.defVol * 100);
+
+                const card = document.createElement("div");
+                card.className = `sleep-tile ${isActive ? "is-active" : ""}`;
+                card.innerHTML = `
+                    <button type="button" class="sleep-tile-btn" aria-pressed="${isActive}">
+                        <span class="sleep-tile-icon" aria-hidden="true">${tile.icon}</span>
+                        <span class="sleep-tile-name">${tile.name}</span>
+                    </button>
+                    <div class="sleep-tile-slider-wrap ${isActive ? "" : "hidden"}">
+                        <input type="range" class="sleep-tile-vol" min="5" max="100" value="${curVol}" aria-label="${tile.name} volume">
+                    </div>
+                `;
+
+                card.querySelector(".sleep-tile-btn").addEventListener("click", () => {
+                    sleepAudio.toggleTile(tile.id);
+                    renderSleepMixerUI();
+                });
+
+                card.querySelector(".sleep-tile-vol").addEventListener("input", (e) => {
+                    sleepAudio.setTileVolume(tile.id, Number(e.target.value) / 100);
+                });
+
+                grid.appendChild(card);
+            });
+
+            container.appendChild(sec);
+        });
+    }
+
+    function renderSleepMixerUI() {
+        if (!sleepAudio) return;
+        const snap = sleepAudio.getSnapshot();
+
+        const badge = document.getElementById("zen-sleep-badge");
+        if (badge) {
+            badge.classList.toggle("hidden", timer.practice !== "sleep");
+            badge.textContent = `${snap.activeCount} SOUND${snap.activeCount === 1 ? "" : "S"} ACTIVE`;
+        }
+
+        const playBtn = document.getElementById("btn-sleep-playpause");
+        const saveBtn = document.getElementById("btn-sleep-save-mix");
+        const clearBtn = document.getElementById("btn-sleep-clear");
+
+        if (playBtn) {
+            playBtn.disabled = snap.activeCount === 0;
+            playBtn.textContent = snap.activeCount === 0 ? "Tap Sounds Below" : (snap.isPaused ? "Resume Mix" : "Pause Mix");
+        }
+        if (saveBtn) saveBtn.disabled = snap.activeCount === 0;
+        if (clearBtn) clearBtn.disabled = snap.activeCount === 0;
+
+        const mVol = Math.round(snap.masterVolume * 100);
+        const mSlider = document.getElementById("sleep-master-vol");
+        const mPct = document.getElementById("sleep-master-pct");
+        if (mSlider) mSlider.value = String(mVol);
+        if (mPct) mPct.textContent = `${mVol}%`;
+
+        const activeStrip = document.getElementById("sleep-active-strip");
+        if (activeStrip) {
+            const keys = Object.keys(snap.layers);
+            activeStrip.classList.toggle("hidden", keys.length === 0);
+            if (keys.length) {
+                activeStrip.innerHTML = `<span class="hb-swatch-label">NOW PLAYING:</span> ` + keys.map((id) => {
+                    const tObj = sleepAudio.TILE_MAP[id];
+                    return `<span class="garden-stage-tag">${tObj ? `${tObj.icon} ${tObj.name}` : id}</span>`;
+                }).join(" ");
+            }
+        }
+
+        renderSleepMixesRow();
+        renderSleepGroups();
+        updateSleepTimerReadout();
+    }
+    window.FocusFlowSleepUIUpdate = renderSleepMixerUI;
+
+    function updateSleepTimerReadout() {
+        const el = document.getElementById("sleep-timer-readout");
+        if (!el) return;
+        if (!sleepEndTime || sleepTimerMins === 0) {
+            el.textContent = "No Timer (∞)";
+            return;
+        }
+        const remSec = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
+        if (remSec <= 30 && remSec > 0) {
+            el.textContent = `Fading out • ${remSec}s`;
+        } else {
+            el.textContent = `Stops in ${pad2(Math.floor(remSec / 60))}:${pad2(remSec % 60)}`;
+        }
+    }
+
+    // ==========================================
+    // MAIN ZEN DIAL UI RENDERER
     // ==========================================
     function renderDialUI() {
+        const isSleep = timer.practice === "sleep";
+        const isBreathing = timer.practice === "breathing";
+
+        document.getElementById("zen-timer-panel")?.classList.toggle("hidden", isSleep);
+        document.getElementById("zen-species-card")?.classList.toggle("hidden", isSleep);
+        document.getElementById("zen-sleep-panel")?.classList.toggle("hidden", !isSleep);
+
+        document.querySelectorAll(".zen-practice-btn").forEach((b) => {
+            const act = b.getAttribute("data-practice") === timer.practice;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-selected", String(act));
+            b.disabled = timer.started && !act;
+        });
+
+        if (isSleep) {
+            document.getElementById("zen-cycle-pill")?.classList.add("hidden");
+            renderSleepMixerUI();
+            return;
+        }
+
+        document.getElementById("zen-sleep-badge")?.classList.add("hidden");
+
         const frac = getProgressFraction();
         const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
-        const isBreathing = timer.practice === "breathing";
+
+        // Auto-peek to Garden for 3.5s whenever plant evolves during Box Breathing
+        if (isBreathing && timer.running && stageIdx > lastSeenStageIdx) {
+            lastSeenStageIdx = stageIdx;
+            triggerGardenPeek(`Evolved to ${STAGE_NAMES[stageIdx]}!`);
+        }
+
         const totalSec = getTotalTargetSec();
         const rem = timer.started ? getRemainingSec() : totalSec;
 
@@ -1020,19 +1305,9 @@
                 : "Sit comfortably, soften your focus, and let your seed bloom.";
         }
 
-        const visualStage = document.getElementById("zen-visual-stage");
-        const boxPanel = document.getElementById("zen-box-panel");
-        boxPanel?.classList.toggle("hidden", !isBreathing);
-        visualStage?.classList.toggle("has-box", isBreathing);
+        document.getElementById("zen-flip-bar")?.classList.toggle("hidden", !isBreathing);
+        applyFlipCardFace();
 
-        document.querySelectorAll(".zen-practice-btn").forEach((b) => {
-            const act = b.getAttribute("data-practice") === timer.practice;
-            b.classList.toggle("active", act);
-            b.setAttribute("aria-selected", String(act));
-            b.disabled = timer.started;
-        });
-
-        // Audio bar sync
         const toneSel = document.getElementById("zen-tone-select");
         if (toneSel) toneSel.value = zen.tone;
         const volPct = Math.round(zen.volume * 100);
@@ -1041,7 +1316,6 @@
         const volPctEl = document.getElementById("zen-vol-pct");
         if (volPctEl) volPctEl.textContent = `${volPct}%`;
 
-        // Duration / Cycle controls (idle only)
         document.getElementById("zen-med-controls")?.classList.toggle("hidden", timer.started || isBreathing);
         document.getElementById("zen-box-controls")?.classList.toggle("hidden", timer.started || !isBreathing);
 
@@ -1096,7 +1370,6 @@
         });
     }
 
-    // Today-Only Article Renderer (from standalone articles.js, 1 -> 62 auto-cycle)
     function renderTodayArticle() {
         if (!window.FocusFlowArticles || typeof window.FocusFlowArticles.getTodayArticle !== "function") return;
         const info = window.FocusFlowArticles.getTodayArticle();
@@ -1207,17 +1480,32 @@
     }
 
     // ==========================================
-    // EVENT WIRING & TICK LOOP
+    // EVENT WIRING
     // ==========================================
     document.querySelectorAll(".zen-practice-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (timer.started) return;
             playZenCue("click");
-            timer.practice = btn.getAttribute("data-practice") === "breathing" ? "breathing" : "meditation";
-            timer.remainingSec = getTotalTargetSec();
+            const nextMode = btn.getAttribute("data-practice");
+            if (!["meditation", "breathing", "sleep"].includes(nextMode)) return;
+            timer.practice = nextMode;
+            isShowingGardenPeek = false;
+            clearTimeout(flipReturnTimer);
+            if (nextMode !== "sleep") {
+                timer.remainingSec = getTotalTargetSec();
+            } else {
+                stopZenSoundBed(0.3);
+            }
             saveTimer();
             renderDialUI();
         });
+    });
+
+    document.getElementById("btn-zen-flip")?.addEventListener("click", toggleManualFlip);
+    document.getElementById("zen-flip-scene")?.addEventListener("click", (e) => {
+        if (timer.practice !== "breathing") return;
+        if (e.target.closest("button")) return;
+        toggleManualFlip();
     });
 
     document.getElementById("zen-tone-select")?.addEventListener("change", (e) => {
@@ -1227,7 +1515,6 @@
         saveZen();
         if (timer.running) startZenSoundBed(zen.tone);
         else {
-            // Brief 4-second audition when switching tones while idle
             if (zen.tone === "silent") {
                 stopZenSoundBed(0.2);
                 playZenCue("inhale");
@@ -1265,7 +1552,6 @@
         updateActiveBedVolume();
     });
 
-    // Meditation duration presets & slider
     document.querySelectorAll(".zen-dur-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (timer.started) return;
@@ -1285,7 +1571,6 @@
         renderDialUI();
     });
 
-    // Box Breathing 5-20 cycle presets & slider
     document.querySelectorAll(".zen-cycle-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (timer.started) return;
@@ -1307,6 +1592,57 @@
 
     document.getElementById("btn-zen-primary")?.addEventListener("click", startOrToggleZen);
     document.getElementById("btn-zen-giveup")?.addEventListener("click", giveUpZen);
+
+    // Sleep Mixer Controls
+    document.getElementById("btn-sleep-playpause")?.addEventListener("click", () => {
+        if (!sleepAudio) return;
+        const snap = sleepAudio.getSnapshot();
+        sleepAudio.setPaused(!snap.isPaused);
+        renderSleepMixerUI();
+    });
+
+    document.getElementById("btn-sleep-clear")?.addEventListener("click", () => {
+        if (!sleepAudio) return;
+        sleepAudio.clearAll(0.35);
+        sleepTimerMins = 0;
+        sleepEndTime = null;
+        document.querySelectorAll(".sleep-tm-btn").forEach((b) =>
+            b.classList.toggle("active", b.getAttribute("data-sleep-mins") === "0")
+        );
+        renderSleepMixerUI();
+    });
+
+    document.getElementById("btn-sleep-save-mix")?.addEventListener("click", () => {
+        if (!sleepAudio) return;
+        const snap = sleepAudio.getSnapshot();
+        if (snap.activeCount === 0) return;
+        const name = (prompt("Name your custom sleep mix (e.g. Rainy Night):", "My Sleep Mix") || "").trim().slice(0, 26);
+        if (!name) return;
+        zen.savedMixes.unshift({ id: Date.now(), name, layers: snap.layers });
+        if (zen.savedMixes.length > 8) zen.savedMixes.pop();
+        saveZen();
+        renderSleepMixesRow();
+        showBanner("MIX SAVED", `Saved "${name}" to your One-Tap Mixes.`);
+    });
+
+    document.getElementById("sleep-master-vol")?.addEventListener("input", (e) => {
+        if (!sleepAudio) return;
+        const pct = Number(e.target.value);
+        sleepAudio.setMasterVolume(pct / 100);
+        const pctEl = document.getElementById("sleep-master-pct");
+        if (pctEl) pctEl.textContent = `${pct}%`;
+    });
+
+    document.querySelectorAll(".sleep-tm-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const mins = parseInt(btn.getAttribute("data-sleep-mins"), 10) || 0;
+            sleepTimerMins = mins;
+            sleepEndTime = mins > 0 ? Date.now() + mins * 60000 : null;
+            if (sleepAudio) sleepAudio.setFadeMultiplier(1.0);
+            document.querySelectorAll(".sleep-tm-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            updateSleepTimerReadout();
+        });
+    });
 
     document.querySelectorAll("#zen-plot-ranges .todo-mini-filter").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1332,13 +1668,32 @@
 
     window.addEventListener("beforeunload", () => stopZenSoundBed(0.15));
 
-    // Live 500ms tick loop
+    // Live 500ms Tick Loop (Zen Timer + Sleep Timer 30s Smooth Fade-Out)
     setInterval(() => {
         if (timer.running && timer.endTime && Date.now() >= timer.endTime) {
             completeZenSession();
             return;
         }
         if (timer.running) renderDialUI();
+
+        if (sleepEndTime && sleepAudio) {
+            const remMs = sleepEndTime - Date.now();
+            if (remMs <= 0) {
+                sleepAudio.clearAll(0.4);
+                sleepEndTime = null;
+                sleepTimerMins = 0;
+                document.querySelectorAll(".sleep-tm-btn").forEach((b) =>
+                    b.classList.toggle("active", b.getAttribute("data-sleep-mins") === "0")
+                );
+                renderSleepMixerUI();
+                showBanner("SLEEP TIMER DONE", "Your sleep soundscape faded out peacefully.");
+            } else {
+                if (remMs <= 30000) {
+                    sleepAudio.setFadeMultiplier(Math.max(0.02, remMs / 30000));
+                }
+                updateSleepTimerReadout();
+            }
+        }
     }, 500);
 
     if (timer.running && timer.endTime && Date.now() >= timer.endTime) {
