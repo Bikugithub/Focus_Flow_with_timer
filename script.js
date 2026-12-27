@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
 // 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide
-// Full Cross-Device Supabase Sync Bridge (Timer, To-Do, Habits, Zen, Analytics Day Off)
+// Multi-User Isolated Cross-Device Supabase Sync (Timer, To-Do, Habits, Zen, Day Off)
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -47,6 +47,25 @@ const DEFAULT_LABEL_COLORS = {
     Work: "#b8748a",
     General: "#8979b3"
 };
+
+const USER_STORAGE_KEYS = [
+    "ff_history",
+    "ff_day_off_v1",
+    "ff_todo_tasks_v1",
+    "ff_forest_v1",
+    "ff_habits_v1",
+    "ff_zen_v1",
+    "ff_zen_timer_v1",
+    "ff_settings",
+    "ff_custom_labels",
+    "ff_label_colors",
+    "ff_daily_goal",
+    "ff_user_name",
+    "ff_prefs_updated_at",
+    "ff_theme_updated_at",
+    "ff_unified_engine",
+    "ff_last_user_id"
+];
 
 const QUOTES = [
     { text: "Small focused blocks compounded daily build extraordinary results.", author: "FocusFlow" },
@@ -544,8 +563,7 @@ window.playGoalFanfare = playGoalFanfare;
 })();
 
 // ==========================================
-// FULL CROSS-DEVICE SUPABASE SYNC ENGINE (ALL MODES)
-// Auto-Bridges To-Do, Habits, Zen Garden, Sleep Mixes & Day Off Dates
+// MULTI-USER ISOLATED CROSS-DEVICE SUPABASE SYNC ENGINE
 // ==========================================
 let pendingCloudTimer = null;
 let isApplyingCloudPull = false;
@@ -573,6 +591,44 @@ const CLOUD_WATCH_KEYS = {
         };
     } catch (e) {}
 })();
+
+// Completely clears all per-user local data so switching accounts never leaks previous user data
+function wipeLocalUserData() {
+    clearTimeout(pendingCloudTimer);
+    pendingCloudTimer = null;
+    isApplyingCloudPull = true;
+    try {
+        USER_STORAGE_KEYS.forEach((k) => {
+            try { localStorage.removeItem(k); } catch (e) {}
+        });
+        try { sessionStorage.removeItem("ff_todo_sync_reload"); } catch (e) {}
+
+        settings = normalizeSettings({});
+        historyLog = [];
+        dayOffMap = {};
+        sessionLabels = DEFAULT_LABELS.slice();
+        labelColors = Object.assign({}, DEFAULT_LABEL_COLORS);
+        dailyGoalMins = 360;
+        userProfileName = "";
+
+        applyTheme("retro-sage", false);
+    } finally {
+        isApplyingCloudPull = false;
+    }
+
+    if (typeof onPreferencesSynced === "function") onPreferencesSynced();
+    cloudSyncListeners.forEach((fn) => { try { fn(null); } catch (e) {} });
+    if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
+}
+
+function setUserProfileFromAuth(user) {
+    const metaName = (user && user.user_metadata && user.user_metadata.full_name || "").trim();
+    userProfileName = metaName;
+    try {
+        if (metaName) localStorage.setItem("ff_user_name", metaName);
+        else localStorage.removeItem("ff_user_name");
+    } catch (e) {}
+}
 
 function buildCloudPrefsPayload() {
     const todoTasks = loadJSON("ff_todo_tasks_v1", []);
@@ -632,7 +688,7 @@ window.FocusFlowCloud = {
     }
 };
 
-async function syncPreferencesFromCloud() {
+async function syncPreferencesFromCloud(forceCloudWins) {
     if (!db || !currentUser) return;
     lastCloudPullMs = Date.now();
     try {
@@ -643,7 +699,7 @@ async function syncPreferencesFromCloud() {
             .maybeSingle();
         if (error) return;
 
-        // First sign-in with no cloud row yet: push all existing local data up immediately
+        // Brand-new account with no cloud row yet: create its initial row cleanly
         if (!data) {
             await savePreferencesToCloud();
             return;
@@ -653,55 +709,57 @@ async function syncPreferencesFromCloud() {
         const localThemeTs = parseInt(localStorage.getItem("ff_theme_updated_at") || "0", 10) || 0;
         const localPrefsTs = parseInt(localStorage.getItem("ff_prefs_updated_at") || "0", 10) || 0;
 
-        if (data.theme && cloudTs > localThemeTs) {
-            applyTheme(migrateThemeId(data.theme), false);
+        if (forceCloudWins || cloudTs >= localThemeTs) {
+            applyTheme(migrateThemeId(data.theme || "retro-sage"), false);
+            if (cloudTs > 0) localStorage.setItem("ff_theme_updated_at", String(cloudTs));
         } else if (localThemeTs > cloudTs) {
             savePreferencesToCloud();
         }
 
-        if (cloudTs >= localPrefsTs) {
+        if (forceCloudWins || cloudTs >= localPrefsTs) {
             const prevTodoRaw = localStorage.getItem("ff_todo_tasks_v1") || "[]";
             const prevHabitsRaw = localStorage.getItem("ff_habits_v1") || "{}";
             let todoOrHabitsChanged = false;
 
             isApplyingCloudPull = true;
             try {
-                if (data.settings) {
-                    settings = normalizeSettings(data.settings);
-                    saveJSON("ff_settings", settings);
-                }
-                if (Array.isArray(data.labels) && data.labels.length) {
-                    sessionLabels = data.labels;
-                    saveJSON("ff_custom_labels", sessionLabels);
-                }
-                if (data.label_colors && typeof data.label_colors === "object") {
-                    labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, data.label_colors);
-                    saveJSON("ff_label_colors", labelColors);
-                }
-                if (data.daily_goal) {
-                    dailyGoalMins = Math.min(960, Math.max(10, parseInt(data.daily_goal, 10) || 360));
-                    localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
-                }
-                if (data.day_off_dates && typeof data.day_off_dates === "object" && !Array.isArray(data.day_off_dates)) {
-                    dayOffMap = data.day_off_dates;
-                    saveJSON("ff_day_off_v1", dayOffMap);
-                }
-                if (Array.isArray(data.todo_tasks) && (data.todo_tasks.length > 0 || cloudTs > localPrefsTs)) {
-                    const nextRaw = JSON.stringify(data.todo_tasks);
-                    if (nextRaw !== prevTodoRaw) todoOrHabitsChanged = true;
-                    localStorage.setItem("ff_todo_tasks_v1", nextRaw);
-                }
-                if (data.habits_state && typeof data.habits_state === "object" && (Object.keys(data.habits_state).length > 0 || cloudTs > localPrefsTs)) {
-                    const nextRaw = JSON.stringify(data.habits_state);
-                    if (nextRaw !== prevHabitsRaw) todoOrHabitsChanged = true;
-                    localStorage.setItem("ff_habits_v1", nextRaw);
-                }
-                if (data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
-                    saveJSON("ff_zen_v1", data.zen_state);
-                }
-                if (cloudTs > 0) {
-                    localStorage.setItem("ff_prefs_updated_at", String(cloudTs));
-                }
+                settings = normalizeSettings(data.settings || {});
+                saveJSON("ff_settings", settings);
+
+                sessionLabels = (Array.isArray(data.labels) && data.labels.length)
+                    ? data.labels
+                    : DEFAULT_LABELS.slice();
+                saveJSON("ff_custom_labels", sessionLabels);
+
+                labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, (data.label_colors && typeof data.label_colors === "object") ? data.label_colors : {});
+                saveJSON("ff_label_colors", labelColors);
+
+                dailyGoalMins = Math.min(960, Math.max(10, parseInt(data.daily_goal, 10) || 360));
+                localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
+
+                dayOffMap = (data.day_off_dates && typeof data.day_off_dates === "object" && !Array.isArray(data.day_off_dates))
+                    ? data.day_off_dates
+                    : {};
+                saveJSON("ff_day_off_v1", dayOffMap);
+
+                const nextTodo = Array.isArray(data.todo_tasks) ? data.todo_tasks : [];
+                const nextTodoRaw = JSON.stringify(nextTodo);
+                if (nextTodoRaw !== prevTodoRaw) todoOrHabitsChanged = true;
+                localStorage.setItem("ff_todo_tasks_v1", nextTodoRaw);
+
+                const nextHabits = (data.habits_state && typeof data.habits_state === "object" && !Array.isArray(data.habits_state))
+                    ? data.habits_state
+                    : {};
+                const nextHabitsRaw = JSON.stringify(nextHabits);
+                if (nextHabitsRaw !== prevHabitsRaw) todoOrHabitsChanged = true;
+                localStorage.setItem("ff_habits_v1", nextHabitsRaw);
+
+                const nextZen = (data.zen_state && typeof data.zen_state === "object" && !Array.isArray(data.zen_state))
+                    ? data.zen_state
+                    : {};
+                saveJSON("ff_zen_v1", nextZen);
+
+                localStorage.setItem("ff_prefs_updated_at", String(cloudTs || Date.now()));
             } finally {
                 isApplyingCloudPull = false;
             }
@@ -710,7 +768,6 @@ async function syncPreferencesFromCloud() {
             cloudSyncListeners.forEach((fn) => { try { fn(data); } catch (e) {} });
             if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
 
-            // Refresh To-Do & Habit page cleanly once if newer cloud data arrived before interaction
             const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "";
             if (file === "todo.html" && todoOrHabitsChanged && !userHasInteracted) {
                 const reloadStamp = sessionStorage.getItem("ff_todo_sync_reload") || "";
@@ -790,23 +847,29 @@ const authReady = (async function initAuth() {
     try {
         const { data } = await db.auth.getSession();
         currentUser = data && data.session ? data.session.user : null;
+        const prevUid = localStorage.getItem("ff_last_user_id") || "";
+
         if (currentUser) {
-            const metaName = (currentUser.user_metadata && currentUser.user_metadata.full_name) || "";
-            if (metaName) {
-                userProfileName = metaName;
-                localStorage.setItem("ff_user_name", metaName);
+            let switchedAccount = false;
+            if (prevUid && prevUid !== currentUser.id) {
+                wipeLocalUserData();
+                switchedAccount = true;
             }
-            await syncPreferencesFromCloud();
+            localStorage.setItem("ff_last_user_id", currentUser.id);
+            setUserProfileFromAuth(currentUser);
+            await syncPreferencesFromCloud(switchedAccount);
             await syncLogsFromCloud();
+        } else if (prevUid) {
+            // Session ended or expired: wipe previous user's cached local data
+            wipeLocalUserData();
         }
     } catch (e) {}
     return currentUser;
 })();
 
-// Re-sync silently when returning to the app on another device (throttled to every 25s)
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && currentUser && Date.now() - lastCloudPullMs > 25000) {
-        syncPreferencesFromCloud();
+        syncPreferencesFromCloud(false);
         syncLogsFromCloud();
     }
 });
@@ -1368,8 +1431,6 @@ if (fullHistoryList) {
 
 // ==========================================
 // PAGE 3: ANALYTICS (analytics.html)
-// 7-Day KPIs • Monday-First 5-Tier Monthly Heatmap • Day Off (✈️ Synced)
-// Full-Width Subject Stack • Interactive 12-Month Yearly Grid
 // ==========================================
 const focusChartCanvas = document.getElementById("focus-chart");
 if (focusChartCanvas) {
@@ -1977,6 +2038,15 @@ if (settingsForm) {
     const authFeedback = document.getElementById("auth-feedback");
     const logoutBtn = document.getElementById("btn-auth-logout");
     const signupBtn = document.getElementById("btn-email-signup");
+    const authNameInp = document.getElementById("auth-name");
+    const authEmailInp = document.getElementById("auth-email");
+    const authPassInp = document.getElementById("auth-password");
+
+    function clearAuthInputs() {
+        if (authNameInp) authNameInp.value = "";
+        if (authEmailInp) authEmailInp.value = "";
+        if (authPassInp) authPassInp.value = "";
+    }
 
     function renderAuthUI() {
         if (currentUser) {
@@ -1997,19 +2067,26 @@ if (settingsForm) {
             authFeedback.textContent = "Cloud sync is currently unavailable. Your data is saved locally.";
             return;
         }
-        const email = document.getElementById("auth-email").value.trim();
-        const password = document.getElementById("auth-password").value;
+        const email = (authEmailInp?.value || "").trim();
+        const password = authPassInp?.value || "";
         authFeedback.textContent = "Signing in...";
+
         const { data, error } = await db.auth.signInWithPassword({ email, password });
         if (error) {
             authFeedback.textContent = error.message;
             return;
         }
+
+        // Wipe any prior account's local cache before loading this user's cloud data
+        wipeLocalUserData();
         currentUser = data.user;
-        userProfileName = (currentUser.user_metadata && currentUser.user_metadata.full_name) || "";
-        if (userProfileName) localStorage.setItem("ff_user_name", userProfileName);
-        await syncPreferencesFromCloud();
+        localStorage.setItem("ff_last_user_id", currentUser.id);
+        setUserProfileFromAuth(currentUser);
+        clearAuthInputs();
+
+        await syncPreferencesFromCloud(true);
         await syncLogsFromCloud();
+        syncSettingsFormInputs();
         authFeedback.textContent = "Signed in and synced across all modes.";
         renderAuthUI();
     });
@@ -2019,14 +2096,16 @@ if (settingsForm) {
             authFeedback.textContent = "Cloud sync is currently unavailable. Your data is saved locally.";
             return;
         }
-        const fullName = (document.getElementById("auth-name").value || "").trim();
-        const email = document.getElementById("auth-email").value.trim();
-        const password = document.getElementById("auth-password").value;
+        const fullName = (authNameInp?.value || "").trim();
+        const email = (authEmailInp?.value || "").trim();
+        const password = authPassInp?.value || "";
         if (!email || password.length < 6) {
             authFeedback.textContent = "Enter a valid email and a password of at least 6 characters.";
             return;
         }
         authFeedback.textContent = "Creating account...";
+
+        const hadPrevUser = Boolean(localStorage.getItem("ff_last_user_id"));
         const { data, error } = await db.auth.signUp({
             email,
             password,
@@ -2036,27 +2115,47 @@ if (settingsForm) {
             authFeedback.textContent = error.message;
             return;
         }
-        if (fullName) {
-            userProfileName = fullName;
-            localStorage.setItem("ff_user_name", fullName);
+
+        if (hadPrevUser) wipeLocalUserData();
+        clearAuthInputs();
+
+        if (data.session && data.user) {
+            currentUser = data.user;
+            localStorage.setItem("ff_last_user_id", currentUser.id);
+            setUserProfileFromAuth(currentUser);
+            await savePreferencesToCloud();
+            syncSettingsFormInputs();
+            authFeedback.textContent = "Account created and synced across all modes.";
+        } else {
+            authFeedback.textContent = "Account created! Check your email to confirm, then sign in.";
         }
-        currentUser = data.user;
-        await savePreferencesToCloud();
-        authFeedback.textContent = "Account created! Check your email if verification is enabled.";
         renderAuthUI();
     });
 
     logoutBtn?.addEventListener("click", async () => {
-        if (db) await db.auth.signOut();
+        if (pendingCloudTimer && currentUser) {
+            clearTimeout(pendingCloudTimer);
+            pendingCloudTimer = null;
+            await savePreferencesToCloud();
+        }
+        if (db) {
+            try { await db.auth.signOut({ scope: "local" }); } catch (e) {}
+        }
         currentUser = null;
-        authFeedback.textContent = "Signed out.";
+        wipeLocalUserData();
+        clearAuthInputs();
+        syncSettingsFormInputs();
+        authFeedback.textContent = "Signed out. Local data cleared cleanly.";
         renderAuthUI();
     });
 
     wireFeedbackForm("settings-feedback-form", "settings-fb-text", "settings-fb-status", "settings");
 
     renderAuthUI();
-    authReady.then(renderAuthUI);
+    authReady.then(() => {
+        syncSettingsFormInputs();
+        renderAuthUI();
+    });
 }
 
 // ==========================================
