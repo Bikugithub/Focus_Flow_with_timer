@@ -1,4 +1,4 @@
-const CACHE_NAME = "focusflow-retro-v20";
+const CACHE_NAME = "focusflow-retro-v21";
 const CORE_ASSETS = [
     "./",
     "./index.html",
