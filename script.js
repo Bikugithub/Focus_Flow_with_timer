@@ -1,5 +1,5 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js)
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v20 STABLE)
 // 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide
 // Multi-User Isolated Cross-Device Supabase Sync + Google & Email Auth
 // ==========================================
@@ -252,11 +252,6 @@ let userProfileName = (localStorage.getItem("ff_user_name") || "").trim();
 let onPreferencesSynced = null;
 let onAuthStateUpdated = null;
 const cloudSyncListeners = [];
-let userHasInteracted = false;
-
-["pointerdown", "keydown"].forEach((evt) => {
-    window.addEventListener(evt, () => { userHasInteracted = true; }, { once: true, passive: true });
-});
 
 function getLabelColor(label) {
     if (labelColors[label]) return labelColors[label];
@@ -564,12 +559,13 @@ window.playGoalFanfare = playGoalFanfare;
 })();
 
 // ==========================================
-// MULTI-USER ISOLATED CROSS-DEVICE SUPABASE SYNC ENGINE
+// MULTI-USER ISOLATED CROSS-DEVICE SUPABASE SYNC ENGINE (LOCK-SAFE)
 // ==========================================
 let pendingCloudTimer = null;
 let isApplyingCloudPull = false;
 let lastCloudPullMs = 0;
 let lastSyncedUserId = null;
+let activeHydrationPromise = null;
 
 const CLOUD_WATCH_KEYS = {
     "ff_todo_tasks_v1": true,
@@ -594,7 +590,7 @@ const CLOUD_WATCH_KEYS = {
     } catch (e) {}
 })();
 
-// Completely clears all per-user local data so switching accounts never leaks previous user data
+// Clears per-user local data ONLY on explicit Sign Out or true account switch
 function wipeLocalUserData() {
     clearTimeout(pendingCloudTimer);
     pendingCloudTimer = null;
@@ -603,7 +599,6 @@ function wipeLocalUserData() {
         USER_STORAGE_KEYS.forEach((k) => {
             try { localStorage.removeItem(k); } catch (e) {}
         });
-        try { sessionStorage.removeItem("ff_todo_sync_reload"); } catch (e) {}
 
         settings = normalizeSettings({});
         historyLog = [];
@@ -710,7 +705,6 @@ async function syncPreferencesFromCloud(forceCloudWins) {
             .maybeSingle();
         if (error) return;
 
-        // Brand-new account with no cloud row yet: create its initial row cleanly
         if (!data) {
             await savePreferencesToCloud();
             return;
@@ -728,10 +722,6 @@ async function syncPreferencesFromCloud(forceCloudWins) {
         }
 
         if (forceCloudWins || cloudTs >= localPrefsTs) {
-            const prevTodoRaw = localStorage.getItem("ff_todo_tasks_v1") || "[]";
-            const prevHabitsRaw = localStorage.getItem("ff_habits_v1") || "{}";
-            let todoOrHabitsChanged = false;
-
             isApplyingCloudPull = true;
             try {
                 settings = normalizeSettings(data.settings || {});
@@ -754,16 +744,12 @@ async function syncPreferencesFromCloud(forceCloudWins) {
                 saveJSON("ff_day_off_v1", dayOffMap);
 
                 const nextTodo = Array.isArray(data.todo_tasks) ? data.todo_tasks : [];
-                const nextTodoRaw = JSON.stringify(nextTodo);
-                if (nextTodoRaw !== prevTodoRaw) todoOrHabitsChanged = true;
-                localStorage.setItem("ff_todo_tasks_v1", nextTodoRaw);
+                saveJSON("ff_todo_tasks_v1", nextTodo);
 
                 const nextHabits = (data.habits_state && typeof data.habits_state === "object" && !Array.isArray(data.habits_state))
                     ? data.habits_state
                     : {};
-                const nextHabitsRaw = JSON.stringify(nextHabits);
-                if (nextHabitsRaw !== prevHabitsRaw) todoOrHabitsChanged = true;
-                localStorage.setItem("ff_habits_v1", nextHabitsRaw);
+                saveJSON("ff_habits_v1", nextHabits);
 
                 const nextZen = (data.zen_state && typeof data.zen_state === "object" && !Array.isArray(data.zen_state))
                     ? data.zen_state
@@ -778,15 +764,6 @@ async function syncPreferencesFromCloud(forceCloudWins) {
             if (typeof onPreferencesSynced === "function") onPreferencesSynced();
             cloudSyncListeners.forEach((fn) => { try { fn(data); } catch (e) {} });
             if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
-
-            const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "";
-            if (file === "todo.html" && todoOrHabitsChanged && !userHasInteracted) {
-                const reloadStamp = sessionStorage.getItem("ff_todo_sync_reload") || "";
-                if (reloadStamp !== String(cloudTs)) {
-                    sessionStorage.setItem("ff_todo_sync_reload", String(cloudTs));
-                    window.location.reload();
-                }
-            }
         } else if (localPrefsTs > cloudTs) {
             savePreferencesToCloud();
         }
@@ -853,27 +830,49 @@ async function clearLogsFromCloud() {
     } catch (e) {}
 }
 
-async function hydrateSignedInSession(user, forceCloudWins) {
-    if (!user) return;
+function hydrateSignedInSession(user, isExplicitFreshSignIn) {
+    if (!user) return Promise.resolve(null);
+
+    // Prevent concurrent duplicate hydration for the same user
+    if (activeHydrationPromise && lastSyncedUserId === user.id && !isExplicitFreshSignIn) {
+        return activeHydrationPromise;
+    }
+
     const prevUid = localStorage.getItem("ff_last_user_id") || "";
     const switchedAccount = Boolean(prevUid && prevUid !== user.id);
 
-    if (switchedAccount || forceCloudWins) {
+    // Only wipe local cache when switching to a DIFFERENT account (never on normal tab navigation)
+    if (switchedAccount) {
         wipeLocalUserData();
     }
 
     currentUser = user;
     lastSyncedUserId = user.id;
-    localStorage.setItem("ff_last_user_id", user.id);
+    try { localStorage.setItem("ff_last_user_id", user.id); } catch (e) {}
     setUserProfileFromAuth(user);
 
-    await syncPreferencesFromCloud(switchedAccount || forceCloudWins);
-    await syncLogsFromCloud();
-    cleanOAuthUrlParams();
-
+    // Immediately show signed-in state in UI before background network pull finishes
     if (typeof onAuthStateUpdated === "function") {
-        onAuthStateUpdated(forceCloudWins ? "Signed in and synced across all modes." : "");
+        onAuthStateUpdated(isExplicitFreshSignIn ? "Syncing your account..." : "");
     }
+
+    const forceCloudWins = Boolean(switchedAccount || isExplicitFreshSignIn || !prevUid);
+
+    activeHydrationPromise = (async () => {
+        await syncPreferencesFromCloud(forceCloudWins);
+        await syncLogsFromCloud();
+        cleanOAuthUrlParams();
+
+        if (typeof onPreferencesSynced === "function") onPreferencesSynced();
+        if (typeof onAuthStateUpdated === "function") {
+            onAuthStateUpdated(isExplicitFreshSignIn ? "Signed in and synced across all modes." : "");
+        }
+        return currentUser;
+    })().finally(() => {
+        activeHydrationPromise = null;
+    });
+
+    return activeHydrationPromise;
 }
 
 const authReady = (async function initAuth() {
@@ -893,21 +892,28 @@ const authReady = (async function initAuth() {
     return currentUser;
 })();
 
+// IMPORTANT: Defer async Supabase calls with setTimeout(0) to avoid Supabase v2 auth lock deadlocks
 if (db && db.auth && typeof db.auth.onAuthStateChange === "function") {
     db.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_IN" && session && session.user) {
-            if (lastSyncedUserId !== session.user.id) {
-                const isOAuthReturn = window.location.search.includes("code=") || window.location.hash.includes("access_token=");
-                hydrateSignedInSession(session.user, isOAuthReturn || true);
+            const isOAuthReturn = window.location.search.includes("code=") || window.location.hash.includes("access_token=");
+            if (lastSyncedUserId !== session.user.id || isOAuthReturn) {
+                setTimeout(() => {
+                    hydrateSignedInSession(session.user, isOAuthReturn);
+                }, 0);
             }
         } else if (event === "SIGNED_OUT") {
+            currentUser = null;
             lastSyncedUserId = null;
+            if (typeof onAuthStateUpdated === "function") {
+                onAuthStateUpdated("");
+            }
         }
     });
 }
 
 document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && currentUser && Date.now() - lastCloudPullMs > 25000) {
+    if (document.visibilityState === "visible" && currentUser && Date.now() - lastCloudPullMs > 30000) {
         syncPreferencesFromCloud(false);
         syncLogsFromCloud();
     }
