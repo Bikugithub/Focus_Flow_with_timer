@@ -133,10 +133,13 @@
                             </div>
                         </div>
 
-                        <!-- Flip Control Pill (Visible in Box Breathing Mode) -->
+                        <!-- Flip Control Pill + 3.5s Visual Auto-Return Progress Bar -->
                         <div id="zen-flip-bar" class="zen-flip-bar hidden">
                             <button type="button" id="btn-zen-flip" class="btn-mini zen-flip-pill">↻ Peek Garden (3.5s)</button>
                             <span id="zen-flip-hint" class="zen-flip-hint">Auto-peeks on plant growth</span>
+                            <div id="zen-flip-timer-track" class="zen-flip-timer-track hidden" aria-hidden="true">
+                                <div id="zen-flip-timer-fill" class="zen-flip-timer-fill"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -149,11 +152,11 @@
                     <!-- Meditation Duration Controls (Minutes) -->
                     <div id="zen-med-controls" class="gd-duration-controls">
                         <div class="gd-preset-row" role="group" aria-label="Meditation Duration Presets">
-                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="5">5m</button>
-                            <button type="button" class="goal-preset-btn zen-dur-btn active" data-mins="10">10m</button>
-                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="15">15m</button>
-                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="20">20m</button>
-                            <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="30">30m</button>
+                            <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="5">5m</button>
+                            <button type="button" class="zen-preset-btn zen-dur-btn active" data-mins="10">10m</button>
+                            <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="15">15m</button>
+                            <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="20">20m</button>
+                            <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="30">30m</button>
                         </div>
                         <div class="gd-slider-row">
                             <span class="gd-slider-edge">3m</span>
@@ -165,11 +168,11 @@
                     <!-- Box Breathing Cycle Controls (5 to 20 Cycles, 1 Cycle = 16s) -->
                     <div id="zen-box-controls" class="gd-duration-controls hidden">
                         <div class="gd-preset-row" role="group" aria-label="Box Breathing Cycle Presets">
-                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
-                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
-                            <button type="button" class="goal-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
-                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
-                            <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
+                            <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
+                            <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
+                            <button type="button" class="zen-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
+                            <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
+                            <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
                         </div>
                         <div class="gd-slider-row">
                             <span class="gd-slider-edge">5×</span>
@@ -187,7 +190,7 @@
                 </div>
 
                 <!-- =========================================
-                     PANEL B: 20-TILE BETTER-SLEEP SOUNDSCAPE MIXER
+                     PANEL B: 20-TILE SLEEP SOUNDSCAPE MIXER
                      ========================================= -->
                 <div id="zen-sleep-panel" class="zen-sleep-panel hidden">
                     <p class="muted-text" style="font-size: 0.76rem;">
@@ -215,12 +218,12 @@
                             <span id="sleep-timer-readout" class="garden-stage-tag">No Timer (∞)</span>
                         </div>
                         <div class="gd-preset-row" id="sleep-timer-presets" role="group" aria-label="Sleep Timer Presets">
-                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="15">15m</button>
-                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="30">30m</button>
-                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="45">45m</button>
-                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="60">60m</button>
-                            <button type="button" class="goal-preset-btn sleep-tm-btn" data-sleep-mins="90">90m</button>
-                            <button type="button" class="goal-preset-btn sleep-tm-btn active" data-sleep-mins="0">∞</button>
+                            <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="15">15m</button>
+                            <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="30">30m</button>
+                            <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="45">45m</button>
+                            <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="60">60m</button>
+                            <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="90">90m</button>
+                            <button type="button" class="zen-preset-btn sleep-tm-btn active" data-sleep-mins="0">∞</button>
                         </div>
                     </div>
 
