@@ -73,21 +73,21 @@ const GUIDE_STEPS = [
     },
     {
         icon: "03",
+        title: "Focus Garden & Leveling",
+        body: "Grow 5 distinct retro plants (Sage Clover, Mocha Bonsai, Sakura Sprig, Alpine Pine, and Moonlit Lotus) by completing tasks and focus sessions. Switch between Synced and Independent mode anytime.",
+        tip: "Tip: In Synced mode, tap any task title to arm it as your session note."
+    },
+    {
+        icon: "04",
         title: "Auto-Synced Soundscapes",
         body: "Audio crossfades automatically to match each 2-hour scenery and gently softens whenever you pause. Use the top speaker button for instant mute, or lock a manual track in the Audio drawer.",
         tip: "Tip: Both Pomodoro and Focus Flow feed the same Daily Master Clock."
     },
     {
-        icon: "04",
-        title: "Goal Celebration & Retro Reports",
-        body: "Set a 4h, 6h, 8h, or custom target to unlock a full-screen confetti celebration and fanfare when reached. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
-        tip: "Tip: Adjust your daily target anytime from the home screen or Settings."
-    },
-    {
         icon: "05",
-        title: "4 Soothing Themes & Cloud Sync",
-        body: "Tap the palette icon in the top bar to switch between Retro Sage, Mocha Journal, Charcoal Desk, and Slate Harbor. Sign in under Settings to sync logs, labels, and preferences across devices.",
-        tip: "Tip: Your theme choice is saved locally first and synced automatically."
+        title: "4 Soothing Themes & Reports",
+        body: "Switch between Retro Sage, Mocha Journal, Charcoal Desk, and Slate Harbor via the palette icon. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
+        tip: "Tip: Sign in under Settings to sync logs, labels, and preferences across devices."
     }
 ];
 
@@ -788,6 +788,321 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
 }
 
 // ==========================================
+// FOCUS GARDEN ENGINE: 5 DISTINCT PLANTS + LEVELED TO-DO
+// ==========================================
+(function initFocusGarden() {
+    const PLANTS = [
+        { id: "clover", name: "Sage Clover",   short: "Clover", target: 100, leaf: "#6b9c78", accent: "#a8d5b0", pot: "#b36e54" },
+        { id: "bonsai", name: "Mocha Bonsai",  short: "Bonsai", target: 140, leaf: "#5c8c69", accent: "#8cb895", pot: "#73584c" },
+        { id: "sakura", name: "Sakura Sprig",  short: "Sakura", target: 180, leaf: "#e098ad", accent: "#f7cbd7", pot: "#856a66" },
+        { id: "pine",   name: "Alpine Pine",   short: "Pine",   target: 220, leaf: "#48786d", accent: "#7fb3a6", pot: "#635a52" },
+        { id: "lotus",  name: "Moonlit Lotus", short: "Lotus",  target: 260, leaf: "#9ebce0", accent: "#e8effa", pot: "#475c73" }
+    ];
+
+    const TIER_ORDER = ["easy", "med", "hard"];
+    const TIERS = {
+        easy: { label: "EASY", xp: 15, growth: 15 },
+        med:  { label: "MED",  xp: 30, growth: 30 },
+        hard: { label: "HARD", xp: 60, growth: 60 }
+    };
+
+    const STAGE_NAMES = ["Seed", "Sprout", "Bud", "Full Bloom"];
+
+    function xpForNext(level) {
+        return 100 + (Math.max(1, level) - 1) * 50;
+    }
+
+    let garden = Object.assign({
+        level: 1,
+        xp: 0,
+        plantIdx: 0,
+        growth: 0,
+        mode: "synced", // synced | independent
+        selectedTier: "med",
+        armedTaskId: null,
+        collection: { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 },
+        items: []
+    }, loadJSON("ff_garden_v1", {}));
+
+    if (!garden.collection || typeof garden.collection !== "object") {
+        garden.collection = { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 };
+    }
+    if (!Array.isArray(garden.items)) garden.items = [];
+    if (!TIERS[garden.selectedTier]) garden.selectedTier = "med";
+    garden.plantIdx = ((Number(garden.plantIdx) || 0) % PLANTS.length + PLANTS.length) % PLANTS.length;
+
+    function saveGarden() { saveJSON("ff_garden_v1", garden); }
+
+    let bloomBannerTimer = null;
+    function flashGardenBanner(msg) {
+        const el = document.getElementById("garden-bloom-banner");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(bloomBannerTimer);
+        bloomBannerTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+    }
+
+    function getStageIndex(growth, target) {
+        const pct = (growth / Math.max(1, target)) * 100;
+        if (pct >= 85) return 3;
+        if (pct >= 55) return 2;
+        if (pct >= 25) return 1;
+        return 0;
+    }
+
+    function buildPlantSVG(plant, stageIdx) {
+        const pot = plant.pot;
+        const leaf = plant.leaf;
+        const acc = plant.accent;
+
+        // Pot or shallow water basin for Moonlit Lotus
+        const base = plant.id === "lotus"
+            ? `<ellipse cx="32" cy="52" rx="20" ry="6" fill="${pot}" stroke="#1c242b" stroke-width="1.8"/>
+               <ellipse cx="32" cy="51" rx="15" ry="3.5" fill="#6b8ba8" opacity="0.75"/>`
+            : `<path d="M18 44 L46 44 L42 58 L22 58 Z" fill="${pot}" stroke="#1f1c18" stroke-width="1.8"/>
+               <rect x="16" y="40" width="32" height="5" rx="2" fill="${pot}" stroke="#1f1c18" stroke-width="1.8"/>`;
+
+        let foliage = "";
+
+        if (stageIdx === 0) {
+            // Seed
+            foliage = `<ellipse cx="32" cy="40" rx="5" ry="3.5" fill="#c9a87c" stroke="#241e18" stroke-width="1.5"/>
+                       <path d="M32 37 Q34 33 36 34" fill="none" stroke="${leaf}" stroke-width="2" stroke-linecap="round"/>`;
+        } else if (stageIdx === 1) {
+            // Sprout
+            foliage = `<path d="M32 41 L32 29" stroke="#4f7556" stroke-width="2.4" stroke-linecap="round"/>
+                       <ellipse cx="26" cy="29" rx="5.5" ry="3" transform="rotate(-24 26 29)" fill="${leaf}" stroke="#1f2922" stroke-width="1.4"/>
+                       <ellipse cx="38" cy="29" rx="5.5" ry="3" transform="rotate(24 38 29)" fill="${acc}" stroke="#1f2922" stroke-width="1.4"/>`;
+        } else if (plant.id === "clover") {
+            const r = stageIdx === 3 ? 6.8 : 5.4;
+            foliage = `<path d="M32 41 Q30 31 32 21" fill="none" stroke="#4c7a57" stroke-width="2.5" stroke-linecap="round"/>
+                       <circle cx="26" cy="21" r="${r}" fill="${leaf}" stroke="#1f2b22" stroke-width="1.4"/>
+                       <circle cx="38" cy="21" r="${r}" fill="${leaf}" stroke="#1f2b22" stroke-width="1.4"/>
+                       <circle cx="32" cy="14" r="${r}" fill="${acc}" stroke="#1f2b22" stroke-width="1.4"/>
+                       ${stageIdx === 3 ? `<circle cx="32" cy="20" r="2.2" fill="#f7f3d4"/>` : ""}`;
+        } else if (plant.id === "bonsai") {
+            foliage = `<path d="M32 41 C27 35 38 28 31 20" fill="none" stroke="#5e4638" stroke-width="4.2" stroke-linecap="round"/>
+                       <path d="M33 30 L42 26" stroke="#5e4638" stroke-width="2.6" stroke-linecap="round"/>
+                       <ellipse cx="29" cy="17" rx="${stageIdx === 3 ? 13 : 10}" ry="6.5" fill="${leaf}" stroke="#1e2920" stroke-width="1.5"/>
+                       <ellipse cx="42" cy="24" rx="${stageIdx === 3 ? 9 : 7}" ry="4.8" fill="${acc}" stroke="#1e2920" stroke-width="1.4"/>`;
+        } else if (plant.id === "sakura") {
+            foliage = `<path d="M30 41 Q31 28 24 18 M30 30 Q38 24 44 19" fill="none" stroke="#634843" stroke-width="2.8" stroke-linecap="round"/>
+                       <circle cx="24" cy="17" r="${stageIdx === 3 ? 5.5 : 4}" fill="${leaf}" stroke="#3b232a" stroke-width="1.3"/>
+                       <circle cx="34" cy="14" r="${stageIdx === 3 ? 5 : 3.5}" fill="${acc}" stroke="#3b232a" stroke-width="1.3"/>
+                       <circle cx="43" cy="19" r="${stageIdx === 3 ? 5.2 : 3.8}" fill="${leaf}" stroke="#3b232a" stroke-width="1.3"/>
+                       ${stageIdx === 3 ? `<circle cx="29" cy="23" r="4" fill="${acc}" stroke="#3b232a" stroke-width="1.2"/>` : ""}`;
+        } else if (plant.id === "pine") {
+            foliage = `<rect x="30" y="34" width="4" height="8" fill="#5c4738"/>
+                       <polygon points="32,19 18,36 46,36" fill="${leaf}" stroke="#182622" stroke-width="1.5"/>
+                       <polygon points="32,12 21,27 43,27" fill="${acc}" stroke="#182622" stroke-width="1.5"/>
+                       ${stageIdx === 3 ? `<polygon points="32,6 24,18 40,18" fill="${leaf}" stroke="#182622" stroke-width="1.4"/>` : ""}`;
+        } else {
+            // Moonlit Lotus
+            foliage = `<ellipse cx="32" cy="46" rx="14" ry="4" fill="#467363" stroke="#182622" stroke-width="1.4"/>
+                       <path d="M32 45 C22 40 20 26 26 22 C29 28 31 36 32 45 Z" fill="${leaf}" stroke="#233245" stroke-width="1.4"/>
+                       <path d="M32 45 C42 40 44 26 38 22 C35 28 33 36 32 45 Z" fill="${leaf}" stroke="#233245" stroke-width="1.4"/>
+                       <path d="M32 44 C27 34 27 20 32 14 C37 20 37 34 32 44 Z" fill="${acc}" stroke="#233245" stroke-width="1.5"/>
+                       ${stageIdx === 3 ? `<circle cx="32" cy="26" r="2.8" fill="#ffe699"/>` : ""}`;
+        }
+
+        return `<svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">${base}${foliage}</svg>`;
+    }
+
+    function addGardenProgress(addXp, addGrowth) {
+        garden.xp = Math.max(0, (Number(garden.xp) || 0) + addXp);
+        garden.growth = Math.max(0, (Number(garden.growth) || 0) + addGrowth);
+
+        let leveledUp = false;
+        while (garden.xp >= xpForNext(garden.level)) {
+            garden.xp -= xpForNext(garden.level);
+            garden.level += 1;
+            leveledUp = true;
+        }
+
+        let bloomedName = null;
+        let currentPlant = PLANTS[garden.plantIdx];
+        while (garden.growth >= currentPlant.target) {
+            garden.growth -= currentPlant.target;
+            garden.collection[currentPlant.id] = (Number(garden.collection[currentPlant.id]) || 0) + 1;
+            bloomedName = currentPlant.name;
+            garden.plantIdx = (garden.plantIdx + 1) % PLANTS.length;
+            currentPlant = PLANTS[garden.plantIdx];
+        }
+
+        saveGarden();
+        renderGarden();
+
+        if (bloomedName) {
+            playChime("harp");
+            flashGardenBanner(`${bloomedName} bloomed! Next planted: ${currentPlant.name}.`);
+        } else if (leveledUp) {
+            playChime("crystal");
+            flashGardenBanner(`Level Up! Reached LVL ${garden.level}.`);
+        }
+    }
+
+    function revertGardenProgress(subXp, subGrowth) {
+        garden.xp = Math.max(0, (Number(garden.xp) || 0) - subXp);
+        garden.growth = Math.max(0, (Number(garden.growth) || 0) - subGrowth);
+        saveGarden();
+        renderGarden();
+    }
+
+    function renderGarden() {
+        const card = document.getElementById("focus-garden-card");
+        if (!card) return;
+
+        const plant = PLANTS[garden.plantIdx];
+        const stageIdx = getStageIndex(garden.growth, plant.target);
+        const xpNeed = xpForNext(garden.level);
+        const growthPct = Math.min(100, Math.round((garden.growth / plant.target) * 100));
+        const xpPct = Math.min(100, Math.round((garden.xp / xpNeed) * 100));
+
+        document.getElementById("garden-level-badge").textContent = `LVL ${garden.level}`;
+        document.getElementById("garden-plant-name").textContent = plant.name;
+        document.getElementById("garden-plant-stage").textContent = STAGE_NAMES[stageIdx];
+        document.getElementById("garden-plant-svg").innerHTML = buildPlantSVG(plant, stageIdx);
+        document.getElementById("garden-growth-text").textContent = `${garden.growth} / ${plant.target}`;
+        document.getElementById("garden-growth-fill").style.width = `${growthPct}%`;
+        document.getElementById("garden-xp-text").textContent = `${garden.xp} / ${xpNeed}`;
+        document.getElementById("garden-xp-fill").style.width = `${xpPct}%`;
+
+        const syncBtn = document.getElementById("btn-garden-sync-mode");
+        if (syncBtn) {
+            const isSynced = garden.mode === "synced";
+            syncBtn.textContent = isSynced ? "Synced" : "Independent";
+            syncBtn.classList.toggle("is-synced", isSynced);
+        }
+
+        const tierBtn = document.getElementById("btn-garden-tier");
+        if (tierBtn) {
+            tierBtn.textContent = TIERS[garden.selectedTier].label;
+            tierBtn.className = `garden-tier-btn tier-${garden.selectedTier}`;
+        }
+
+        // 5-plant shelf
+        const shelfEl = document.getElementById("garden-shelf");
+        if (shelfEl) {
+            shelfEl.innerHTML = PLANTS.map((p, idx) => {
+                const count = Number(garden.collection[p.id]) || 0;
+                const isActive = idx === garden.plantIdx;
+                return `
+                    <div class="garden-shelf-chip ${isActive ? "is-growing" : ""}" title="${p.name} (${count} bloomed)">
+                        <span class="shelf-dot" style="background:${p.leaf}"></span>
+                        <span class="shelf-name">${p.short}</span>
+                        <span class="shelf-count">×${count}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Task list
+        const listEl = document.getElementById("garden-task-list");
+        if (!listEl) return;
+        if (!garden.items.length) {
+            listEl.innerHTML = `<p class="muted-text" style="text-align:center; padding:6px 0;">Add a task to start growing ${plant.name}.</p>`;
+            return;
+        }
+
+        listEl.innerHTML = "";
+        garden.items.forEach((item) => {
+            const tierInfo = TIERS[item.tier] || TIERS.med;
+            const isArmed = garden.mode === "synced" && garden.armedTaskId === item.id && !item.done;
+            const row = document.createElement("div");
+            row.className = `garden-task-item ${item.done ? "is-done" : ""} ${isArmed ? "is-armed" : ""}`;
+            row.innerHTML = `
+                <input type="checkbox" class="garden-check" ${item.done ? "checked" : ""} aria-label="Complete ${escapeHTML(item.title)}">
+                <button type="button" class="garden-task-title" title="${garden.mode === "synced" ? "Tap to set as active session note" : ""}">${escapeHTML(item.title)}</button>
+                <span class="garden-xp-tag tier-${item.tier}">+${tierInfo.xp}</span>
+                <button type="button" class="garden-del-btn" aria-label="Delete task">✕</button>
+            `;
+
+            row.querySelector(".garden-check").addEventListener("change", (e) => {
+                const nowDone = e.target.checked;
+                if (nowDone === item.done) return;
+                item.done = nowDone;
+                if (nowDone) {
+                    if (garden.armedTaskId === item.id) garden.armedTaskId = null;
+                    addGardenProgress(tierInfo.xp, tierInfo.growth);
+                } else {
+                    revertGardenProgress(tierInfo.xp, tierInfo.growth);
+                }
+            });
+
+            row.querySelector(".garden-task-title").addEventListener("click", () => {
+                if (garden.mode !== "synced" || item.done) return;
+                if (window.FocusFlowEngine && typeof window.FocusFlowEngine.isLocked === "function" && window.FocusFlowEngine.isLocked()) {
+                    flashGardenBanner("Timer is active. Finish or reset to switch synced task.");
+                    return;
+                }
+                garden.armedTaskId = item.id;
+                saveGarden();
+                if (window.FocusFlowEngine && typeof window.FocusFlowEngine.setTaskNote === "function") {
+                    window.FocusFlowEngine.setTaskNote(item.title);
+                }
+                renderGarden();
+            });
+
+            row.querySelector(".garden-del-btn").addEventListener("click", () => {
+                garden.items = garden.items.filter((x) => x.id !== item.id);
+                if (garden.armedTaskId === item.id) garden.armedTaskId = null;
+                saveGarden();
+                renderGarden();
+            });
+
+            listEl.appendChild(row);
+        });
+    }
+
+    // Wire Garden DOM controls (if on index.html)
+    const gardenCard = document.getElementById("focus-garden-card");
+    if (gardenCard) {
+        document.getElementById("btn-garden-sync-mode")?.addEventListener("click", () => {
+            garden.mode = garden.mode === "synced" ? "independent" : "synced";
+            if (garden.mode === "independent") garden.armedTaskId = null;
+            saveGarden();
+            renderGarden();
+        });
+
+        document.getElementById("btn-garden-tier")?.addEventListener("click", () => {
+            const nextIdx = (TIER_ORDER.indexOf(garden.selectedTier) + 1) % TIER_ORDER.length;
+            garden.selectedTier = TIER_ORDER[nextIdx];
+            saveGarden();
+            renderGarden();
+        });
+
+        document.getElementById("garden-add-form")?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const inp = document.getElementById("garden-task-input");
+            const title = (inp && inp.value || "").trim();
+            if (!title) return;
+            garden.items.unshift({
+                id: Date.now(),
+                title,
+                tier: garden.selectedTier,
+                done: false
+            });
+            inp.value = "";
+            saveGarden();
+            renderGarden();
+        });
+
+        renderGarden();
+    }
+
+    window.FocusFlowGarden = {
+        onFocusComplete(mins) {
+            if (garden.mode !== "synced") return;
+            const m = Math.floor(Number(mins) || 0);
+            if (m < 1) return;
+            const pts = m * 2;
+            addGardenProgress(pts, pts);
+        }
+    };
+})();
+
+// ==========================================
 // PAGE 1: COLLAPSIBLE FOCUS LAUNCHPAD (index.html)
 // ==========================================
 const launchpadCard = document.getElementById("launchpad-card");
@@ -812,13 +1127,11 @@ if (launchpadCard) {
     }
 
     modeTrigger?.addEventListener("click", () => {
-        const nextOpen = !modeDrawer.classList.contains("is-open");
-        setDrawerOpen(modeDrawer, modeTrigger, nextOpen);
+        setDrawerOpen(modeDrawer, modeTrigger, !modeDrawer.classList.contains("is-open"));
     });
 
     labelTrigger?.addEventListener("click", () => {
-        const nextOpen = !labelDrawer.classList.contains("is-open");
-        setDrawerOpen(labelDrawer, labelTrigger, nextOpen);
+        setDrawerOpen(labelDrawer, labelTrigger, !labelDrawer.classList.contains("is-open"));
     });
 
     function getSelectedLabel() {
@@ -883,7 +1196,6 @@ if (launchpadCard) {
             labelPillGroup.appendChild(btn);
         });
 
-        // Manage button tucked into final slot of label cascade grid
         const manageBtn = document.createElement("button");
         manageBtn.type = "button";
         manageBtn.disabled = locked;
@@ -1606,6 +1918,54 @@ if (settingsForm) {
     renderAuthUI();
     authReady.then(renderAuthUI);
 }
+
+// ==========================================
+// REPORTS PAGE: FUTURE PERIOD LOCK (WEEKLY / MONTHLY / YEARLY)
+// ==========================================
+(function initReportFutureLock() {
+    const rangeNav = document.querySelector(".report-range-nav");
+    if (!rangeNav) return;
+
+    const buttons = rangeNav.querySelectorAll("button");
+    if (buttons.length < 2) return;
+    const prevBtn = buttons[0];
+    const nextBtn = buttons[buttons.length - 1];
+
+    let offset = 0; // 0 = current week/month/year; negative = past; > 0 blocked
+
+    function syncLock() {
+        if (offset > 0) offset = 0;
+        nextBtn.disabled = offset >= 0;
+        nextBtn.classList.toggle("is-future-locked", offset >= 0);
+        nextBtn.title = offset >= 0 ? "Future periods are locked" : "Next period";
+    }
+
+    // Capture phase ensures future clicks are blocked before report.js increments
+    nextBtn.addEventListener("click", (e) => {
+        if (offset >= 0) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            syncLock();
+            return;
+        }
+        offset += 1;
+        syncLock();
+    }, true);
+
+    prevBtn.addEventListener("click", () => {
+        offset -= 1;
+        syncLock();
+    }, true);
+
+    document.querySelectorAll(".report-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+            offset = 0;
+            syncLock();
+        }, true);
+    });
+
+    syncLock();
+})();
 
 // ==========================================
 // PWA OFFLINE ENGINE & AUTO-HIDE INSTALL UI
