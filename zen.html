@@ -6,7 +6,7 @@
     <title>FocusFlow | Zen Mode</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#5f7a6a">
+    <meta name="theme-color" content="#c85a3a">
     <script>
         (function () {
             try {
@@ -61,17 +61,41 @@
         </div>
 
         <main class="garden-studio-shell">
-            <!-- 1. TOP CENTER: ZEN GARDEN TIMER (MEDITATION + BOX BREATHING) -->
+            <!-- 1. TOP CENTER: ZEN GARDEN TIMER (MEDITATION + GLITTERING BOX BREATHING) -->
             <section class="card gd-dial-card" id="zen-dial-card">
                 <div class="gd-dial-header">
                     <div class="gd-mode-switch" role="tablist" aria-label="Zen Practice Mode">
                         <button type="button" class="gd-mode-btn zen-practice-btn active" data-practice="meditation" role="tab" aria-selected="true">Meditation</button>
                         <button type="button" class="gd-mode-btn zen-practice-btn" data-practice="breathing" role="tab" aria-selected="false">Box Breathing</button>
                     </div>
-                    <button type="button" id="zen-sound-toggle" class="btn-mini" title="Toggle gentle Zen chimes">Chimes: ON</button>
+                    <span id="zen-cycle-pill" class="dwa-sub-pill hidden">CYCLE 0 / 10</span>
                 </div>
 
-                <!-- Visual Stage: Circular Blooming Tree + Optional Animated Box Breathing -->
+                <!-- 10-Tone Meditation Sound Bar (Shared by Meditation & Box Breathing) -->
+                <div class="zen-audio-bar">
+                    <div class="zen-tone-row">
+                        <select id="zen-tone-select" class="zen-tone-select" aria-label="Select Meditation Tone">
+                            <option value="tibetan">1. Tibetan Singing Bowl</option>
+                            <option value="om">2. Deep Om Drone (136Hz)</option>
+                            <option value="temple">3. Temple Bell</option>
+                            <option value="crystal">4. Crystal Bowl (432Hz)</option>
+                            <option value="tanpura">5. Warm Tanpura Drone</option>
+                            <option value="ocean">6. Soft Ocean Waves</option>
+                            <option value="rain">7. Gentle Monsoon Rain</option>
+                            <option value="flute">8. Bamboo Flute Pad</option>
+                            <option value="forest">9. Night Forest Breeze</option>
+                            <option value="silent">10. Silent (Chimes Only)</option>
+                        </select>
+                        <button type="button" id="zen-tone-preview" class="btn-mini">Test</button>
+                    </div>
+                    <div class="zen-vol-wrap">
+                        <span class="zen-vol-label">VOL</span>
+                        <input type="range" id="zen-vol-slider" min="0" max="100" value="80" aria-label="Zen Audio Volume">
+                        <span id="zen-vol-pct" class="zen-vol-pct">80%</span>
+                    </div>
+                </div>
+
+                <!-- Visual Stage: Circular Blooming Tree + Glittering Box Breathing Square -->
                 <div class="zen-visual-stage" id="zen-visual-stage">
                     <div class="gd-ring-wrap" id="zen-ring-wrap">
                         <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
@@ -84,10 +108,10 @@
                         <span id="zen-stage-pill" class="gd-stage-pill">Stage 1 • Seed</span>
                     </div>
 
-                    <!-- Box Breathing Visual Square (Shown in Box Breathing Mode) -->
+                    <!-- Glittering Box Breathing Square (Shown in Box Breathing Mode) -->
                     <div id="zen-box-panel" class="zen-box-panel hidden" aria-live="polite">
                         <div class="zen-box-canvas-wrap">
-                            <canvas id="zen-box-canvas" width="210" height="210"></canvas>
+                            <canvas id="zen-box-canvas" width="232" height="232"></canvas>
                             <div class="zen-box-overlay">
                                 <span id="zen-box-phase" class="zen-box-phase">READY</span>
                                 <strong id="zen-box-count" class="zen-box-count">4</strong>
@@ -103,9 +127,9 @@
                     <p id="zen-session-sub" class="muted-text" style="font-size: 0.74rem;">Quiet your mind and let your seed bloom.</p>
                 </div>
 
-                <!-- Duration Presets & Slider (Idle Only) -->
-                <div id="zen-duration-controls" class="gd-duration-controls">
-                    <div class="gd-preset-row" role="group" aria-label="Zen Duration Presets">
+                <!-- Meditation Duration Controls (Minutes) -->
+                <div id="zen-med-controls" class="gd-duration-controls">
+                    <div class="gd-preset-row" role="group" aria-label="Meditation Duration Presets">
                         <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="5">5m</button>
                         <button type="button" class="goal-preset-btn zen-dur-btn active" data-mins="10">10m</button>
                         <button type="button" class="goal-preset-btn zen-dur-btn" data-mins="15">15m</button>
@@ -114,9 +138,26 @@
                     </div>
                     <div class="gd-slider-row">
                         <span class="gd-slider-edge">3m</span>
-                        <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Zen Duration in Minutes">
+                        <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Meditation Duration in Minutes">
                         <span class="gd-slider-edge">60m</span>
                     </div>
+                </div>
+
+                <!-- Box Breathing Cycle Controls (5 to 20 Cycles, 1 Cycle = 16s) -->
+                <div id="zen-box-controls" class="gd-duration-controls hidden">
+                    <div class="gd-preset-row" role="group" aria-label="Box Breathing Cycle Presets">
+                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
+                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
+                        <button type="button" class="goal-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
+                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
+                        <button type="button" class="goal-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
+                    </div>
+                    <div class="gd-slider-row">
+                        <span class="gd-slider-edge">5×</span>
+                        <input type="range" id="zen-cycle-slider" min="5" max="20" step="1" value="10" aria-label="Box Breathing Cycles">
+                        <span class="gd-slider-edge">20×</span>
+                    </div>
+                    <span id="zen-cycle-duration-label" class="zen-box-caption">10 cycles = 2m 40s (1 cycle = 16s box)</span>
                 </div>
 
                 <!-- Primary Controls -->
@@ -131,25 +172,23 @@
                 <div id="zen-species-strip" class="gd-species-strip" role="radiogroup" aria-label="Zen Plant Species"></div>
             </section>
 
-            <!-- 3. BOTTOM SPLIT: DAILY INSPIRING ARTICLE (LEFT) | TAGGED ZEN GARDEN (RIGHT) -->
+            <!-- 3. BOTTOM SPLIT: TODAY-ONLY DAILY READ (LEFT) | TAGGED ZEN GARDEN (RIGHT) -->
             <section class="gd-bottom-split">
-                <!-- Left Panel: Daily Inspiring Article -->
+                <!-- Left Panel: Today-Only Daily Inspiring Read (1 -> 62 Auto-Cycle) -->
                 <article class="card zen-article-card" id="zen-article-card">
-                    <div class="card-header-row" style="margin-bottom: 10px;">
+                    <div class="card-header-row" style="margin-bottom: 6px;">
                         <div class="garden-title-wrap">
-                            <h2 class="card-title" style="margin-bottom: 0;">DAILY INSPIRING READ</h2>
-                            <span id="zen-article-day" class="dwa-sub-pill">DAY 1</span>
+                            <h2 class="card-title" style="margin-bottom: 0;">TODAY'S INSPIRING READ</h2>
                         </div>
-                        <div class="zen-article-nav">
-                            <button type="button" id="btn-article-prev" class="btn-mini" aria-label="Previous Article">◀</button>
-                            <button type="button" id="btn-article-today" class="btn-mini">Today</button>
-                            <button type="button" id="btn-article-next" class="btn-mini" aria-label="Next Article">▶</button>
+                        <div class="zen-article-badges">
+                            <span id="zen-article-date" class="garden-stage-tag">TODAY</span>
+                            <span id="zen-article-day" class="dwa-sub-pill">1 / 62</span>
                         </div>
                     </div>
 
                     <div class="zen-article-meta">
-                        <span id="zen-article-tag" class="garden-stage-tag">CLARITY</span>
-                        <span id="zen-article-readtime" class="muted-text" style="font-size: 0.7rem;">1 min read</span>
+                        <span id="zen-article-tag" class="garden-stage-tag">FOCUS</span>
+                        <span id="zen-article-source" class="zen-article-source"></span>
                     </div>
 
                     <h3 id="zen-article-title" class="zen-article-title"></h3>
@@ -184,7 +223,7 @@
                     </div>
 
                     <div id="zen-tree-inspector" class="gd-tree-inspector muted-text">
-                        Tap any tree in your Zen Garden to view its Meditation or Box Breathing tag.
+                        Tap any tree in your Zen Garden to inspect its Meditation or Box Breathing details.
                     </div>
                 </section>
             </section>
@@ -194,6 +233,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
+    <script src="articles.js"></script>
     <script src="zen.js"></script>
 </body>
 </html>
