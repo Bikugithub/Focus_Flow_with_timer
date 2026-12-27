@@ -1,171 +1,204 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="sage-mist">
+<html lang="en" data-theme="retro-sage">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Settings</title>
+    <title>Settings — FocusFlow</title>
+    <meta name="theme-color" content="#c85a3a">
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#358a6d">
-    <script>
-        (function () {
-            try {
-                var savedTheme = localStorage.getItem("ff_theme_v3");
-                if (savedTheme) {
-                    document.documentElement.setAttribute("data-theme", savedTheme);
-                }
-            } catch (e) {}
-        })();
-    </script>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="floating-layer" aria-hidden="true">
-        <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
-        <svg class="float-icon f-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-        <svg class="float-icon f-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-        <svg class="float-icon f-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
-        <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </div>
+    <header class="navbar">
+        <a href="index.html" class="nav-brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>FocusFlow</span>
+        </a>
 
-    <div class="app-shell">
-        <header class="navbar">
-            <a href="index.html" class="brand">FOCUSFLOW</a>
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Timer</a>
-                <a href="history.html" class="nav-link">History</a>
-                <a href="analytics.html" class="nav-link">Analytics</a>
-                <a href="report.html" class="nav-link">Reports</a>
-                <a href="settings.html" class="nav-link active">Settings</a>
-            </nav>
-            <div class="nav-actions">
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                </button>
+        <nav class="nav-links" aria-label="Primary navigation">
+            <a href="index.html" class="nav-link">Animated Timer</a>
+            <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
+            <a href="zen.html" class="nav-link">Zen Mode</a>
+            <a href="analytics.html" class="nav-link">Analytics</a>
+            <a href="report.html" class="nav-link">Reports</a>
+            <a href="settings.html" class="nav-link active">Settings</a>
+        </nav>
+
+        <div class="nav-actions">
+            <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+            <div class="theme-control-wrap" style="position:relative;">
+                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Change theme" title="Change Theme"></button>
             </div>
-        </header>
+        </div>
+    </header>
 
-        <main class="stack-layout">
-            <!-- Install App (Auto-hides once installed) -->
-            <section class="card" id="pwa-install-card">
-                <h2 class="card-title">INSTALL FOCUSFLOW APP</h2>
-                <p id="pwa-install-status" class="muted-text" style="margin-bottom: 12px;">Install FocusFlow on your phone or desktop for fullscreen launch and offline access.</p>
-                <button type="button" id="btn-install-app-settings" class="btn-primary" style="max-width: 280px;">Install FocusFlow App</button>
-            </section>
+    <main class="container settings-page">
+        <section class="page-header">
+            <h1>Settings &amp; Sync</h1>
+            <p class="muted-text">Customize your timer, chimes, daily goal, and cross-device cloud sync.</p>
+        </section>
 
-            <!-- Timer, Goal & Audio Settings -->
-            <section class="card">
-                <h1 class="page-heading">Timer, Goal &amp; Audio</h1>
-                <p class="muted-text" style="margin-bottom: 16px;">Customize Pomodoro shifts, your daily celebration target, and completion chimes.</p>
+        <div class="settings-grid">
+            <!-- CARD 1: ACCOUNT & CLOUD SYNC (GOOGLE + EMAIL) -->
+            <section class="card" id="account-sync-card">
+                <h2>Account &amp; Cloud Sync</h2>
+                <p id="auth-status" class="muted-text">
+                    Sign in with Google or email to sync your sessions, To-Do, Habits, Zen Garden, Day Offs, and settings across devices.
+                </p>
 
-                <form id="settings-form" class="settings-form">
-                    <div class="form-grid-3">
-                        <div class="field">
-                            <label for="set-focus">Focus (min)</label>
-                            <input type="number" id="set-focus" min="1" max="180" value="25" required>
-                        </div>
-                        <div class="field">
-                            <label for="set-short">Short Break (5–12 min)</label>
-                            <input type="number" id="set-short" min="5" max="12" value="5" required>
-                        </div>
-                        <div class="field">
-                            <label for="set-long">Long Break (15–50 min)</label>
-                            <input type="number" id="set-long" min="15" max="50" value="15" required>
-                        </div>
+                <!-- Google Sign-In Block -->
+                <div id="google-auth-wrap" style="margin: 14px 0 12px;">
+                    <button
+                        type="button"
+                        id="btn-google-login"
+                        style="width:100%; display:flex; align-items:center; justify-content:center; gap:10px; padding:11px 16px; border:2px solid var(--ink, #2c3d33); border-radius:10px; background:var(--card, #ffffff); color:var(--ink, #2c3d33); font-family:inherit; font-weight:700; font-size:0.95rem; cursor:pointer; box-shadow:3px 3px 0 var(--ink, #2c3d33);"
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+
+                    <div style="display:flex; align-items:center; gap:10px; margin:14px 0 4px; opacity:0.7; font-size:0.78rem; font-weight:700; letter-spacing:0.08em;">
+                        <span style="flex:1; height:1px; background:var(--ink, #2c3d33); opacity:0.35;"></span>
+                        <span>OR USE EMAIL</span>
+                        <span style="flex:1; height:1px; background:var(--ink, #2c3d33); opacity:0.35;"></span>
+                    </div>
+                </div>
+
+                <!-- Email & Password Form -->
+                <form id="auth-form" class="auth-form" autocomplete="on">
+                    <div class="field">
+                        <label for="auth-name">Full Name (for new account)</label>
+                        <input type="text" id="auth-name" placeholder="Your name" maxlength="60" autocomplete="name">
                     </div>
 
                     <div class="field">
-                        <label for="set-daily-goal">Daily Focus Goal (min — e.g. 360 for 6h, 480 for 8h)</label>
-                        <input type="number" id="set-daily-goal" min="10" max="960" value="360" required>
-                    </div>
-
-                    <div class="toggle-row">
-                        <div>
-                            <strong>Gentle Audio Alert</strong>
-                            <p class="muted-text">Play a chime on session completion and fanfare on daily goal achievement.</p>
-                        </div>
-                        <input type="checkbox" id="set-sound" class="checkbox-lg" checked>
+                        <label for="auth-email">Email</label>
+                        <input type="email" id="auth-email" placeholder="you@example.com" required autocomplete="email">
                     </div>
 
                     <div class="field">
-                        <label for="set-sound-type">Completion Sound</label>
-                        <select id="set-sound-type">
-                            <option value="chime">Harmonic Chime (Default)</option>
-                            <option value="bowl">Tibetan Singing Bowl</option>
-                            <option value="crystal">Crystal Wind Chimes</option>
-                            <option value="gong">Soft Zen Gong</option>
-                            <option value="harp">Morning Harp</option>
-                            <option value="drops">Calm Water Drops</option>
-                        </select>
+                        <label for="auth-password">Password</label>
+                        <input type="password" id="auth-password" placeholder="At least 6 characters" minlength="6" required autocomplete="current-password">
                     </div>
 
-                    <div class="toggle-row">
-                        <div>
-                            <strong>Auto-Start Next Session</strong>
-                            <p class="muted-text">Automatically begin the next break or focus block in Pomodoro mode.</p>
-                        </div>
-                        <input type="checkbox" id="set-autostart" class="checkbox-lg">
-                    </div>
-
-                    <div class="settings-actions">
-                        <button type="submit" class="btn-primary">Save Settings</button>
-                        <button type="button" id="btn-test-sound" class="btn-secondary">Test Sound</button>
-                    </div>
-                    <p id="save-feedback" class="feedback-msg"></p>
-                </form>
-            </section>
-
-            <!-- Account & Cloud Sync -->
-            <section class="card">
-                <h2 class="card-title">ACCOUNT &amp; CLOUD SYNC</h2>
-                <p id="auth-status" class="muted-text" style="margin-bottom: 14px;">Sign in or create an account to sync your sessions, labels, and preferences across devices.</p>
-
-                <form id="auth-form" class="auth-form">
-                    <div class="field">
-                        <label for="auth-name">Full Name</label>
-                        <input type="text" id="auth-name" placeholder="Your full name" maxlength="60" autocomplete="name">
-                    </div>
-                    <div class="field">
-                        <label for="auth-email">Email Address</label>
-                        <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email" required>
-                    </div>
-                    <div class="field">
-                        <label for="auth-password">Password (min 6 characters)</label>
-                        <input type="password" id="auth-password" placeholder="••••••••" minlength="6" autocomplete="current-password" required>
-                    </div>
-                    <div class="auth-btn-row">
-                        <button type="submit" id="btn-email-login" class="btn-primary">Sign In</button>
+                    <div class="btn-row" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                        <button type="submit" class="btn-primary">Sign In</button>
                         <button type="button" id="btn-email-signup" class="btn-secondary">Create Account</button>
                     </div>
                 </form>
 
-                <button type="button" id="btn-auth-logout" class="btn-danger-sm hidden" style="margin-top: 8px; padding: 10px 18px;">Sign Out</button>
-                <p id="auth-feedback" class="feedback-msg" style="margin-top: 10px;"></p>
+                <button type="button" id="btn-auth-logout" class="btn-danger hidden" style="margin-top:12px;">
+                    Sign Out
+                </button>
+
+                <p id="auth-feedback" class="feedback-msg" role="status" aria-live="polite" style="margin-top:10px;"></p>
             </section>
 
-            <!-- Send Feedback -->
+            <!-- CARD 2: TIMER & SOUND PREFERENCES -->
             <section class="card">
-                <h2 class="card-title">SEND FEEDBACK</h2>
-                <p class="muted-text" style="margin-bottom: 14px;">Share ideas, bugs, or features you would like to see next.</p>
-                <form id="settings-feedback-form" class="feedback-form">
-                    <div class="rating-row" data-rating-group="settings">
-                        <button type="button" class="rate-btn" data-val="1">1 ★</button>
-                        <button type="button" class="rate-btn" data-val="2">2 ★</button>
-                        <button type="button" class="rate-btn" data-val="3">3 ★</button>
-                        <button type="button" class="rate-btn" data-val="4">4 ★</button>
-                        <button type="button" class="rate-btn active" data-val="5">5 ★</button>
+                <h2>Timer &amp; Audio Preferences</h2>
+                <form id="settings-form">
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="set-focus">Focus Duration (min)</label>
+                            <input type="number" id="set-focus" min="1" max="180" value="25" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="set-short">Short Break (min)</label>
+                            <input type="number" id="set-short" min="5" max="12" value="5" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="set-long">Long Break (min)</label>
+                            <input type="number" id="set-long" min="15" max="50" value="15" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="set-daily-goal">Daily Focus Goal (min)</label>
+                            <input type="number" id="set-daily-goal" min="10" max="960" value="360" required>
+                        </div>
                     </div>
-                    <textarea id="settings-fb-text" rows="4" placeholder="Write your feedback here..." required></textarea>
-                    <button type="submit" class="btn-primary" style="max-width: 240px;">Send Feedback</button>
-                    <p id="settings-fb-status" class="feedback-msg"></p>
+
+                    <div class="field" style="margin-top:12px;">
+                        <label for="set-sound-type">Completion Chime</label>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <select id="set-sound-type" style="flex:1;">
+                                <option value="chime">Classic Chime</option>
+                                <option value="bowl">Singing Bowl</option>
+                                <option value="crystal">Crystal Bell</option>
+                                <option value="gong">Warm Gong</option>
+                                <option value="harp">Soft Harp</option>
+                                <option value="drops">Water Drops</option>
+                            </select>
+                            <button type="button" id="btn-test-sound" class="btn-secondary">Test</button>
+                        </div>
+                    </div>
+
+                    <label class="toggle-row" style="display:flex; align-items:center; gap:10px; margin-top:14px; cursor:pointer;">
+                        <input type="checkbox" id="set-sound" checked>
+                        <span>Play chime when timer completes</span>
+                    </label>
+
+                    <label class="toggle-row" style="display:flex; align-items:center; gap:10px; margin-top:10px; cursor:pointer;">
+                        <input type="checkbox" id="set-autostart">
+                        <span>Auto-start next break or focus block</span>
+                    </label>
+
+                    <div style="margin-top:16px;">
+                        <button type="submit" class="btn-primary">Save Settings</button>
+                    </div>
+                    <p id="save-feedback" class="feedback-msg" role="status" aria-live="polite" style="margin-top:10px;"></p>
                 </form>
             </section>
-        </main>
-    </div>
+
+            <!-- CARD 3: INSTALL PWA -->
+            <section class="card" id="pwa-install-card">
+                <h2>Install FocusFlow App</h2>
+                <p id="pwa-install-status" class="muted-text">
+                    Install FocusFlow on your phone or desktop for fullscreen focus and offline support.
+                </p>
+                <button type="button" id="btn-install-app-settings" class="btn-secondary" style="margin-top:12px;">
+                    Install App
+                </button>
+            </section>
+
+            <!-- CARD 4: SEND FEEDBACK -->
+            <section class="card">
+                <h2>Send Feedback</h2>
+                <p class="muted-text">Spotted a bug or have a feature idea? Drop a quick note.</p>
+
+                <form id="settings-feedback-form" style="margin-top:12px;">
+                    <div class="rating-row" data-rating-group="settings" style="display:flex; gap:8px; margin-bottom:12px;">
+                        <button type="button" class="rate-btn" data-val="1">1</button>
+                        <button type="button" class="rate-btn" data-val="2">2</button>
+                        <button type="button" class="rate-btn" data-val="3">3</button>
+                        <button type="button" class="rate-btn" data-val="4">4</button>
+                        <button type="button" class="rate-btn active" data-val="5">5</button>
+                    </div>
+
+                    <div class="field">
+                        <label for="settings-fb-text">Message</label>
+                        <textarea id="settings-fb-text" rows="3" placeholder="Tell us what you think..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top:10px;">Send Feedback</button>
+                    <p id="settings-fb-status" class="feedback-msg" role="status" aria-live="polite" style="margin-top:10px;"></p>
+                </form>
+            </section>
+        </div>
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
-    <script src="stopwatch.js"></script>
 </body>
 </html>
