@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
-// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Global ? Guide Button
-// First-Visit Welcome Page Route • Upgraded Monthly/Yearly Analytics + Day Off
+// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide (Zero ? Navbar Clutter)
+// Full Cross-Device Supabase Sync Engine (day_off_dates, todo_tasks, habits_state, zen_state)
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -10,9 +10,6 @@ const db = (typeof supabase !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY
     ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
-// ==========================================
-// 4 DUAL-TONE RETRO THEMES (50/50 SPLIT SWATCHES)
-// ==========================================
 const THEMES = [
     {
         id: "retro-sage",
@@ -60,9 +57,6 @@ const QUOTES = [
     { text: "Show up, start the clock, and let momentum handle the rest.", author: "FocusFlow" }
 ];
 
-// ==========================================
-// STORAGE & SHARED HELPERS
-// ==========================================
 function loadJSON(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
@@ -126,7 +120,7 @@ function migrateThemeId(id) {
 }
 
 // ==========================================
-// FIRST-TIME VISITOR WELCOME PAGE ROUTE (NON-INTRUSIVE FOR RETURNING USERS)
+// FIRST-TIME VISITOR WELCOME PAGE ROUTE
 // ==========================================
 (function checkFirstVisitWelcome() {
     try {
@@ -143,16 +137,18 @@ function migrateThemeId(id) {
 })();
 
 // ==========================================
-// DYNAMIC LOADER FOR GLOBAL PLAIN-ENGLISH GUIDE (guide.js)
+// AUTO-LOAD BIKU FLOATING GUIDE ON EVERY PAGE (ZERO ? NAVBAR BUTTONS)
 // ==========================================
 let guideScriptPromise = null;
-function openGlobalGuide(tabId) {
-    if (window.FocusFlowGuide && typeof window.FocusFlowGuide.open === "function") {
-        window.FocusFlowGuide.open(tabId);
-        return;
-    }
+function ensureGuideLoaded() {
+    if (window.FocusFlowGuide) return Promise.resolve(true);
     if (!guideScriptPromise) {
         guideScriptPromise = new Promise((resolve) => {
+            const existing = document.querySelector('script[src*="guide.js"]');
+            if (existing) {
+                existing.addEventListener("load", () => resolve(true));
+                return;
+            }
             const s = document.createElement("script");
             s.src = "guide.js";
             s.onload = () => resolve(true);
@@ -160,7 +156,11 @@ function openGlobalGuide(tabId) {
             document.body.appendChild(s);
         });
     }
-    guideScriptPromise.then(() => {
+    return guideScriptPromise;
+}
+
+function openGlobalGuide(tabId) {
+    ensureGuideLoaded().then(() => {
         if (window.FocusFlowGuide && typeof window.FocusFlowGuide.open === "function") {
             window.FocusFlowGuide.open(tabId);
         }
@@ -168,8 +168,15 @@ function openGlobalGuide(tabId) {
 }
 window.FocusFlowOpenGuide = openGlobalGuide;
 
+// Auto-mount Biku across all 6 pages as soon as DOM is ready
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => ensureGuideLoaded());
+} else {
+    ensureGuideLoaded();
+}
+
 // ==========================================
-// AUTOMATIC 6-TAB NAVBAR + GLOBAL ? GUIDE BUTTON + INSTALL BUTTON SYNC
+// AUTOMATIC 6-TAB NAVBAR + REMOVE OLD ? / ?? BUTTONS
 // ==========================================
 (function initNav6TabSync() {
     const navLinks = document.querySelector(".nav-links");
@@ -192,6 +199,9 @@ window.FocusFlowOpenGuide = openGlobalGuide;
 
     const navActions = document.querySelector(".nav-actions");
     if (navActions) {
+        // Remove any legacy ? or ?? buttons from navbar — Biku floats everywhere instead
+        navActions.querySelectorAll("#btn-global-guide, #btn-open-guide, .nav-help-btn").forEach((el) => el.remove());
+
         if (!document.getElementById("btn-install-app")) {
             const btn = document.createElement("button");
             btn.type = "button";
@@ -200,20 +210,6 @@ window.FocusFlowOpenGuide = openGlobalGuide;
             btn.title = "Install FocusFlow App";
             btn.textContent = "Install App";
             navActions.prepend(btn);
-        }
-
-        if (!document.getElementById("btn-global-guide")) {
-            const helpBtn = document.createElement("button");
-            helpBtn.type = "button";
-            helpBtn.id = "btn-global-guide";
-            helpBtn.className = "icon-btn nav-help-btn";
-            helpBtn.title = "Simple Guide for This Page";
-            helpBtn.setAttribute("aria-label", "Open Page Guide");
-            helpBtn.textContent = "?";
-            helpBtn.addEventListener("click", () => openGlobalGuide());
-            const themeBtn = document.getElementById("theme-toggle");
-            if (themeBtn) navActions.insertBefore(helpBtn, themeBtn);
-            else navActions.appendChild(helpBtn);
         }
     }
 })();
@@ -237,6 +233,7 @@ let dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff
 let currentUser = null;
 let userProfileName = (localStorage.getItem("ff_user_name") || "").trim();
 let onPreferencesSynced = null;
+const cloudSyncListeners = [];
 
 function getLabelColor(label) {
     if (labelColors[label]) return labelColors[label];
@@ -260,7 +257,7 @@ window.FocusFlowSetDailyGoal = function (mins) {
 };
 
 // ==========================================
-// WEB AUDIO: CHIMES, GOAL FANFARE & 4-STAGE CROSSFADING SOUNDSCAPES
+// WEB AUDIO: CHIMES, GOAL FANFARE & STUDY STAGE SOUNDSCAPES
 // ==========================================
 let sharedAudioCtx = null;
 function getAudioCtx(allowCreate) {
@@ -268,7 +265,7 @@ function getAudioCtx(allowCreate) {
     if (!AudioCtx) return null;
     if (!sharedAudioCtx) {
         if (allowCreate === false) return null;
-        sharedAudioCtx = new AudioCtx();
+        try { sharedAudioCtx = new AudioCtx({ latencyHint: "playback" }); } catch (e) { sharedAudioCtx = new AudioCtx(); }
     }
     if (sharedAudioCtx.state === "suspended" && allowCreate !== false) {
         sharedAudioCtx.resume().catch(() => {});
@@ -353,22 +350,29 @@ window.playGoalFanfare = playGoalFanfare;
     let activeChannel = null;
 
     function createNoiseBuffer(ctx, color) {
-        const len = ctx.sampleRate * 4;
+        const len = ctx.sampleRate * 6;
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const data = buf.getChannelData(0);
         let b0 = 0, b1 = 0, b2 = 0, last = 0;
         for (let i = 0; i < len; i++) {
             const white = Math.random() * 2 - 1;
             if (color === "brown") {
-                last = (last + 0.025 * white) / 1.025;
-                data[i] = last * 3.4;
+                last = (last + 0.02 * white) * 0.996;
+                data[i] = last;
             } else {
                 b0 = 0.997 * b0 + white * 0.029;
                 b1 = 0.985 * b1 + white * 0.032;
                 b2 = 0.950 * b2 + white * 0.048;
-                data[i] = (b0 + b1 + b2 + white * 0.015) * 1.4;
+                data[i] = b0 + b1 + b2 + white * 0.015;
             }
         }
+        let peak = 0.0001;
+        for (let i = 0; i < len; i++) {
+            const a = Math.abs(data[i]);
+            if (a > peak) peak = a;
+        }
+        const norm = 0.78 / peak;
+        for (let i = 0; i < len; i++) data[i] *= norm;
         return buf;
     }
 
@@ -538,23 +542,62 @@ window.playGoalFanfare = playGoalFanfare;
 })();
 
 // ==========================================
-// SUPABASE CLOUD SYNC HELPERS (TIMESTAMP-SAFE)
+// FULL CROSS-DEVICE SUPABASE SYNC ENGINE (TIMESTAMP-SAFE + DEBOUNCED)
 // ==========================================
+let pendingCloudTimer = null;
+
+function buildCloudPrefsPayload() {
+    const todoTasks = loadJSON("ff_todo_tasks_v1", []);
+    const habitsState = loadJSON("ff_habits_v1", {});
+    const zenState = loadJSON("ff_zen_v1", {});
+    return {
+        user_id: currentUser.id,
+        theme: migrateThemeId(localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme")),
+        settings,
+        labels: sessionLabels,
+        label_colors: labelColors,
+        daily_goal: dailyGoalMins,
+        day_off_dates: dayOffMap,
+        todo_tasks: Array.isArray(todoTasks) ? todoTasks : [],
+        habits_state: habitsState && typeof habitsState === "object" ? habitsState : {},
+        zen_state: zenState && typeof zenState === "object" ? zenState : {},
+        updated_at: new Date().toISOString()
+    };
+}
+
 async function savePreferencesToCloud() {
     if (!db || !currentUser) return;
     try {
-        const nowIso = new Date().toISOString();
-        await db.from("user_preferences").upsert({
-            user_id: currentUser.id,
-            theme: migrateThemeId(localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme")),
-            settings,
-            labels: sessionLabels,
-            label_colors: labelColors,
-            daily_goal: dailyGoalMins,
-            updated_at: nowIso
-        }, { onConflict: "user_id" });
+        await db.from("user_preferences").upsert(buildCloudPrefsPayload(), { onConflict: "user_id" });
     } catch (e) {}
 }
+
+function scheduleCloudSync() {
+    try { localStorage.setItem("ff_prefs_updated_at", String(Date.now())); } catch (e) {}
+    if (!db || !currentUser) return;
+    clearTimeout(pendingCloudTimer);
+    pendingCloudTimer = setTimeout(() => { savePreferencesToCloud(); }, 550);
+}
+
+window.FocusFlowCloud = {
+    isSignedIn() { return Boolean(db && currentUser); },
+    saveField(colName, value) {
+        if (colName === "day_off_dates" && value && typeof value === "object") {
+            dayOffMap = value;
+            saveJSON("ff_day_off_v1", dayOffMap);
+        } else if (colName === "todo_tasks" && Array.isArray(value)) {
+            saveJSON("ff_todo_tasks_v1", value);
+        } else if (colName === "habits_state" && value && typeof value === "object") {
+            saveJSON("ff_habits_v1", value);
+        } else if (colName === "zen_state" && value && typeof value === "object") {
+            saveJSON("ff_zen_v1", value);
+        }
+        scheduleCloudSync();
+    },
+    onSynced(cb) {
+        if (typeof cb === "function") cloudSyncListeners.push(cb);
+    }
+};
 
 async function syncPreferencesFromCloud() {
     if (!db || !currentUser) return;
@@ -593,8 +636,25 @@ async function syncPreferencesFromCloud() {
                 dailyGoalMins = Math.min(960, Math.max(10, parseInt(data.daily_goal, 10) || 360));
                 localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
             }
+            if (data.day_off_dates && typeof data.day_off_dates === "object" && !Array.isArray(data.day_off_dates)) {
+                dayOffMap = data.day_off_dates;
+                saveJSON("ff_day_off_v1", dayOffMap);
+            }
+            if (Array.isArray(data.todo_tasks) && (data.todo_tasks.length > 0 || cloudTs > localPrefsTs)) {
+                saveJSON("ff_todo_tasks_v1", data.todo_tasks);
+            }
+            if (data.habits_state && typeof data.habits_state === "object" && Object.keys(data.habits_state).length > 0) {
+                saveJSON("ff_habits_v1", data.habits_state);
+            }
+            if (data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
+                saveJSON("ff_zen_v1", data.zen_state);
+            }
+
             if (typeof onPreferencesSynced === "function") onPreferencesSynced();
+            cloudSyncListeners.forEach((fn) => { try { fn(data); } catch (e) {} });
             if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
+        } else if (localPrefsTs > cloudTs) {
+            savePreferencesToCloud();
         }
     } catch (e) {}
 }
@@ -815,9 +875,6 @@ function computeOverviewStats(logs) {
     return { todayMins, todayCount, totalMins, totalSessions: (logs || []).length, streak };
 }
 
-// ==========================================
-// SHARED FEEDBACK FORM HANDLER
-// ==========================================
 function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
     const form = document.getElementById(formId);
     if (!form) return;
@@ -863,9 +920,6 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
     });
 }
 
-// ==========================================
-// LIVE HOME QUICK SHORTCUTS (index.html)
-// ==========================================
 function refreshHomeShortcuts() {
     const elTodo = document.getElementById("home-sc-todo");
     const elHabit = document.getElementById("home-sc-habit");
@@ -1088,8 +1142,7 @@ if (launchpadCard) {
                 if (getSelectedLabel() === oldName) setSelectedLabel(newName);
                 saveJSON("ff_custom_labels", sessionLabels);
                 saveJSON("ff_label_colors", labelColors);
-                localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
-                savePreferencesToCloud();
+                scheduleCloudSync();
                 renderLabelPills();
                 renderLabelManager();
                 if (labelModalMsg) {
@@ -1103,8 +1156,7 @@ if (launchpadCard) {
                 const removed = sessionLabels.splice(idx, 1)[0];
                 if (getSelectedLabel() === removed) setSelectedLabel(sessionLabels[0]);
                 saveJSON("ff_custom_labels", sessionLabels);
-                localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
-                savePreferencesToCloud();
+                scheduleCloudSync();
                 renderLabelPills();
                 renderLabelManager();
             });
@@ -1125,15 +1177,11 @@ if (launchpadCard) {
         labelColors[name] = (colInp && colInp.value) || "#c85a3a";
         saveJSON("ff_custom_labels", sessionLabels);
         saveJSON("ff_label_colors", labelColors);
-        localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
-        savePreferencesToCloud();
+        scheduleCloudSync();
         inp.value = "";
         renderLabelPills();
         renderLabelManager();
     });
-
-    // Wire Home Page Guide Button straight to the new plain-English guide.js hub
-    document.getElementById("btn-open-guide")?.addEventListener("click", () => openGlobalGuide("timer"));
 
     const fbModal = document.getElementById("feedback-modal");
     document.getElementById("btn-open-feedback")?.addEventListener("click", () => fbModal?.classList.remove("hidden"));
@@ -1245,8 +1293,8 @@ if (fullHistoryList) {
 }
 
 // ==========================================
-// PAGE 3: UPGRADED ANALYTICS (analytics.html)
-// 7-Day KPIs • Monday-First 5-Tier Monthly Heatmap • Day Off (✈️)
+// PAGE 3: ANALYTICS (analytics.html)
+// 7-Day KPIs • Monday-First 5-Tier Monthly Heatmap • Day Off (✈️ Synced)
 // Full-Width Subject Stack • Interactive 12-Month Yearly Grid
 // ==========================================
 const focusChartCanvas = document.getElementById("focus-chart");
@@ -1756,7 +1804,7 @@ if (focusChartCanvas) {
         if (selectedDateKey > todayStr) return;
         if (dayOffMap[selectedDateKey]) delete dayOffMap[selectedDateKey];
         else dayOffMap[selectedDateKey] = true;
-        saveJSON("ff_day_off_v1", dayOffMap);
+        window.FocusFlowCloud.saveField("day_off_dates", dayOffMap);
         renderAllAnalytics();
     });
 
@@ -1862,7 +1910,7 @@ if (settingsForm) {
             authForm?.classList.add("hidden");
             logoutBtn?.classList.remove("hidden");
         } else {
-            if (authStatus) authStatus.textContent = "Sign in or create an account to sync your sessions, labels, and settings across devices.";
+            if (authStatus) authStatus.textContent = "Sign in or create an account to sync your sessions, To-Do, Habits, Zen Garden, and settings across devices.";
             authForm?.classList.remove("hidden");
             logoutBtn?.classList.add("hidden");
         }
@@ -1887,7 +1935,7 @@ if (settingsForm) {
         if (userProfileName) localStorage.setItem("ff_user_name", userProfileName);
         await syncPreferencesFromCloud();
         await syncLogsFromCloud();
-        authFeedback.textContent = "Signed in and synced.";
+        authFeedback.textContent = "Signed in and synced across devices.";
         renderAuthUI();
     });
 
@@ -1918,6 +1966,7 @@ if (settingsForm) {
             localStorage.setItem("ff_user_name", fullName);
         }
         currentUser = data.user;
+        await savePreferencesToCloud();
         authFeedback.textContent = "Account created! Check your email if verification is enabled.";
         renderAuthUI();
     });
@@ -1936,7 +1985,7 @@ if (settingsForm) {
 }
 
 // ==========================================
-// REPORTS PAGE: FUTURE PERIOD LOCK (WEEKLY / MONTHLY / YEARLY)
+// REPORTS PAGE: FUTURE PERIOD LOCK
 // ==========================================
 (function initReportFutureLock() {
     const rangeNav = document.querySelector(".report-range-nav");
