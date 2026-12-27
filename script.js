@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
-// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide (Zero ? Navbar Clutter)
-// Full Cross-Device Supabase Sync Engine (day_off_dates, todo_tasks, habits_state, zen_state)
+// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide
+// Full Cross-Device Supabase Sync Bridge (Timer, To-Do, Habits, Zen, Analytics Day Off)
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -137,7 +137,7 @@ function migrateThemeId(id) {
 })();
 
 // ==========================================
-// AUTO-LOAD BIKU FLOATING GUIDE ON EVERY PAGE (ZERO ? NAVBAR BUTTONS)
+// AUTO-LOAD BIKU FLOATING GUIDE ON EVERY PAGE
 // ==========================================
 let guideScriptPromise = null;
 function ensureGuideLoaded() {
@@ -168,7 +168,6 @@ function openGlobalGuide(tabId) {
 }
 window.FocusFlowOpenGuide = openGlobalGuide;
 
-// Auto-mount Biku across all 6 pages as soon as DOM is ready
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => ensureGuideLoaded());
 } else {
@@ -176,7 +175,7 @@ if (document.readyState === "loading") {
 }
 
 // ==========================================
-// AUTOMATIC 6-TAB NAVBAR + REMOVE OLD ? / ?? BUTTONS
+// AUTOMATIC 6-TAB NAVBAR + REMOVE LEGACY ? BUTTONS
 // ==========================================
 (function initNav6TabSync() {
     const navLinks = document.querySelector(".nav-links");
@@ -199,7 +198,6 @@ if (document.readyState === "loading") {
 
     const navActions = document.querySelector(".nav-actions");
     if (navActions) {
-        // Remove any legacy ? or ?? buttons from navbar — Biku floats everywhere instead
         navActions.querySelectorAll("#btn-global-guide, #btn-open-guide, .nav-help-btn").forEach((el) => el.remove());
 
         if (!document.getElementById("btn-install-app")) {
@@ -234,6 +232,11 @@ let currentUser = null;
 let userProfileName = (localStorage.getItem("ff_user_name") || "").trim();
 let onPreferencesSynced = null;
 const cloudSyncListeners = [];
+let userHasInteracted = false;
+
+["pointerdown", "keydown"].forEach((evt) => {
+    window.addEventListener(evt, () => { userHasInteracted = true; }, { once: true, passive: true });
+});
 
 function getLabelColor(label) {
     if (labelColors[label]) return labelColors[label];
@@ -251,9 +254,8 @@ window.FocusFlowSetDailyGoal = function (mins) {
     dailyGoalMins = val;
     try {
         localStorage.setItem("ff_daily_goal", String(val));
-        localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
     } catch (e) {}
-    savePreferencesToCloud();
+    scheduleCloudSync();
 };
 
 // ==========================================
@@ -542,9 +544,35 @@ window.playGoalFanfare = playGoalFanfare;
 })();
 
 // ==========================================
-// FULL CROSS-DEVICE SUPABASE SYNC ENGINE (TIMESTAMP-SAFE + DEBOUNCED)
+// FULL CROSS-DEVICE SUPABASE SYNC ENGINE (ALL MODES)
+// Auto-Bridges To-Do, Habits, Zen Garden, Sleep Mixes & Day Off Dates
 // ==========================================
 let pendingCloudTimer = null;
+let isApplyingCloudPull = false;
+let lastCloudPullMs = 0;
+
+const CLOUD_WATCH_KEYS = {
+    "ff_todo_tasks_v1": true,
+    "ff_habits_v1": true,
+    "ff_zen_v1": true,
+    "ff_day_off_v1": true
+};
+
+// Automatically push any localStorage writes from todo.js, habits.js, zen.js, or analytics
+(function initAutoLocalToCloudBridge() {
+    try {
+        const origSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+            origSetItem.apply(this, arguments);
+            if (this === window.localStorage && !isApplyingCloudPull && CLOUD_WATCH_KEYS[key]) {
+                if (key === "ff_day_off_v1") {
+                    try { dayOffMap = JSON.parse(value) || {}; } catch (e) {}
+                }
+                scheduleCloudSync();
+            }
+        };
+    } catch (e) {}
+})();
 
 function buildCloudPrefsPayload() {
     const todoTasks = loadJSON("ff_todo_tasks_v1", []);
@@ -582,15 +610,20 @@ function scheduleCloudSync() {
 window.FocusFlowCloud = {
     isSignedIn() { return Boolean(db && currentUser); },
     saveField(colName, value) {
-        if (colName === "day_off_dates" && value && typeof value === "object") {
-            dayOffMap = value;
-            saveJSON("ff_day_off_v1", dayOffMap);
-        } else if (colName === "todo_tasks" && Array.isArray(value)) {
-            saveJSON("ff_todo_tasks_v1", value);
-        } else if (colName === "habits_state" && value && typeof value === "object") {
-            saveJSON("ff_habits_v1", value);
-        } else if (colName === "zen_state" && value && typeof value === "object") {
-            saveJSON("ff_zen_v1", value);
+        isApplyingCloudPull = true;
+        try {
+            if (colName === "day_off_dates" && value && typeof value === "object") {
+                dayOffMap = value;
+                saveJSON("ff_day_off_v1", dayOffMap);
+            } else if (colName === "todo_tasks" && Array.isArray(value)) {
+                saveJSON("ff_todo_tasks_v1", value);
+            } else if (colName === "habits_state" && value && typeof value === "object") {
+                saveJSON("ff_habits_v1", value);
+            } else if (colName === "zen_state" && value && typeof value === "object") {
+                saveJSON("ff_zen_v1", value);
+            }
+        } finally {
+            isApplyingCloudPull = false;
         }
         scheduleCloudSync();
     },
@@ -601,13 +634,20 @@ window.FocusFlowCloud = {
 
 async function syncPreferencesFromCloud() {
     if (!db || !currentUser) return;
+    lastCloudPullMs = Date.now();
     try {
         const { data, error } = await db
             .from("user_preferences")
             .select("*")
             .eq("user_id", currentUser.id)
             .maybeSingle();
-        if (error || !data) return;
+        if (error) return;
+
+        // First sign-in with no cloud row yet: push all existing local data up immediately
+        if (!data) {
+            await savePreferencesToCloud();
+            return;
+        }
 
         const cloudTs = data.updated_at ? new Date(data.updated_at).getTime() : 0;
         const localThemeTs = parseInt(localStorage.getItem("ff_theme_updated_at") || "0", 10) || 0;
@@ -620,39 +660,65 @@ async function syncPreferencesFromCloud() {
         }
 
         if (cloudTs >= localPrefsTs) {
-            if (data.settings) {
-                settings = normalizeSettings(data.settings);
-                saveJSON("ff_settings", settings);
-            }
-            if (Array.isArray(data.labels) && data.labels.length) {
-                sessionLabels = data.labels;
-                saveJSON("ff_custom_labels", sessionLabels);
-            }
-            if (data.label_colors && typeof data.label_colors === "object") {
-                labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, data.label_colors);
-                saveJSON("ff_label_colors", labelColors);
-            }
-            if (data.daily_goal) {
-                dailyGoalMins = Math.min(960, Math.max(10, parseInt(data.daily_goal, 10) || 360));
-                localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
-            }
-            if (data.day_off_dates && typeof data.day_off_dates === "object" && !Array.isArray(data.day_off_dates)) {
-                dayOffMap = data.day_off_dates;
-                saveJSON("ff_day_off_v1", dayOffMap);
-            }
-            if (Array.isArray(data.todo_tasks) && (data.todo_tasks.length > 0 || cloudTs > localPrefsTs)) {
-                saveJSON("ff_todo_tasks_v1", data.todo_tasks);
-            }
-            if (data.habits_state && typeof data.habits_state === "object" && Object.keys(data.habits_state).length > 0) {
-                saveJSON("ff_habits_v1", data.habits_state);
-            }
-            if (data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
-                saveJSON("ff_zen_v1", data.zen_state);
+            const prevTodoRaw = localStorage.getItem("ff_todo_tasks_v1") || "[]";
+            const prevHabitsRaw = localStorage.getItem("ff_habits_v1") || "{}";
+            let todoOrHabitsChanged = false;
+
+            isApplyingCloudPull = true;
+            try {
+                if (data.settings) {
+                    settings = normalizeSettings(data.settings);
+                    saveJSON("ff_settings", settings);
+                }
+                if (Array.isArray(data.labels) && data.labels.length) {
+                    sessionLabels = data.labels;
+                    saveJSON("ff_custom_labels", sessionLabels);
+                }
+                if (data.label_colors && typeof data.label_colors === "object") {
+                    labelColors = Object.assign({}, DEFAULT_LABEL_COLORS, data.label_colors);
+                    saveJSON("ff_label_colors", labelColors);
+                }
+                if (data.daily_goal) {
+                    dailyGoalMins = Math.min(960, Math.max(10, parseInt(data.daily_goal, 10) || 360));
+                    localStorage.setItem("ff_daily_goal", String(dailyGoalMins));
+                }
+                if (data.day_off_dates && typeof data.day_off_dates === "object" && !Array.isArray(data.day_off_dates)) {
+                    dayOffMap = data.day_off_dates;
+                    saveJSON("ff_day_off_v1", dayOffMap);
+                }
+                if (Array.isArray(data.todo_tasks) && (data.todo_tasks.length > 0 || cloudTs > localPrefsTs)) {
+                    const nextRaw = JSON.stringify(data.todo_tasks);
+                    if (nextRaw !== prevTodoRaw) todoOrHabitsChanged = true;
+                    localStorage.setItem("ff_todo_tasks_v1", nextRaw);
+                }
+                if (data.habits_state && typeof data.habits_state === "object" && (Object.keys(data.habits_state).length > 0 || cloudTs > localPrefsTs)) {
+                    const nextRaw = JSON.stringify(data.habits_state);
+                    if (nextRaw !== prevHabitsRaw) todoOrHabitsChanged = true;
+                    localStorage.setItem("ff_habits_v1", nextRaw);
+                }
+                if (data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
+                    saveJSON("ff_zen_v1", data.zen_state);
+                }
+                if (cloudTs > 0) {
+                    localStorage.setItem("ff_prefs_updated_at", String(cloudTs));
+                }
+            } finally {
+                isApplyingCloudPull = false;
             }
 
             if (typeof onPreferencesSynced === "function") onPreferencesSynced();
             cloudSyncListeners.forEach((fn) => { try { fn(data); } catch (e) {} });
             if (window.FocusFlowEngine) window.FocusFlowEngine.onSettingsChanged();
+
+            // Refresh To-Do & Habit page cleanly once if newer cloud data arrived before interaction
+            const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "";
+            if (file === "todo.html" && todoOrHabitsChanged && !userHasInteracted) {
+                const reloadStamp = sessionStorage.getItem("ff_todo_sync_reload") || "";
+                if (reloadStamp !== String(cloudTs)) {
+                    sessionStorage.setItem("ff_todo_sync_reload", String(cloudTs));
+                    window.location.reload();
+                }
+            }
         } else if (localPrefsTs > cloudTs) {
             savePreferencesToCloud();
         }
@@ -737,6 +803,14 @@ const authReady = (async function initAuth() {
     return currentUser;
 })();
 
+// Re-sync silently when returning to the app on another device (throttled to every 25s)
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && currentUser && Date.now() - lastCloudPullMs > 25000) {
+        syncPreferencesFromCloud();
+        syncLogsFromCloud();
+    }
+});
+
 // ==========================================
 // COMPACT 2x2 DUAL-TONE THEME POPOVER & UNIFIED PALETTE ICON
 // ==========================================
@@ -753,7 +827,7 @@ function applyTheme(themeId, shouldSync) {
     document.querySelectorAll(".theme-circle-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-theme-pick") === valid);
     });
-    if (shouldSync !== false) savePreferencesToCloud();
+    if (shouldSync !== false) scheduleCloudSync();
 }
 
 (function initThemePopover() {
@@ -1830,6 +1904,7 @@ if (focusChartCanvas) {
     });
 
     window.addEventListener("resize", renderAnalyticsKPIs);
+    window.FocusFlowCloud.onSynced(renderAllAnalytics);
     renderAllAnalytics();
     authReady.then(renderAllAnalytics);
 }
@@ -1910,7 +1985,7 @@ if (settingsForm) {
             authForm?.classList.add("hidden");
             logoutBtn?.classList.remove("hidden");
         } else {
-            if (authStatus) authStatus.textContent = "Sign in or create an account to sync your sessions, To-Do, Habits, Zen Garden, and settings across devices.";
+            if (authStatus) authStatus.textContent = "Sign in or create an account to sync your sessions, To-Do, Habits, Zen Garden, Day Offs, and settings across devices.";
             authForm?.classList.remove("hidden");
             logoutBtn?.classList.add("hidden");
         }
@@ -1935,7 +2010,7 @@ if (settingsForm) {
         if (userProfileName) localStorage.setItem("ff_user_name", userProfileName);
         await syncPreferencesFromCloud();
         await syncLogsFromCloud();
-        authFeedback.textContent = "Signed in and synced across devices.";
+        authFeedback.textContent = "Signed in and synced across all modes.";
         renderAuthUI();
     });
 
