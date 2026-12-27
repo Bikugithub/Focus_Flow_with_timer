@@ -2342,3 +2342,62 @@ if (settingsForm) {
     const obs = new MutationObserver(syncMetaThemeColor);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 })();
+
+// ==========================================
+// ZEN MODE REFRESH GUARD & PENDING SYNC FLUSH
+// ==========================================
+(function initZenStabilityAndSyncFlush() {
+    // 1. Flush pending cloud changes immediately when leaving/refreshing a page
+    function flushPendingSync() {
+        if (pendingCloudTimer && currentUser) {
+            clearTimeout(pendingCloudTimer);
+            pendingCloudTimer = null;
+            savePreferencesToCloud();
+        }
+    }
+    window.addEventListener("pagehide", flushPendingSync);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") flushPendingSync();
+    });
+
+    // 2. Zen Mode specific stability (prevent accidental pull-to-refresh + keep active sub-tab)
+    const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "";
+    if (file !== "zen.html") return;
+
+    document.documentElement.style.overscrollBehaviorY = "contain";
+    document.body.style.overscrollBehaviorY = "contain";
+
+    const ZEN_TAB_KEY = "ff_zen_active_subtab";
+
+    function findZenTabButtons() {
+        return Array.from(document.querySelectorAll("button")).filter((btn) => {
+            const txt = (btn.textContent || "").trim().toLowerCase();
+            return txt === "meditation" || txt === "box breathing" || txt === "sleep sounds";
+        });
+    }
+
+    document.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const txt = (btn.textContent || "").trim().toLowerCase();
+        if (txt === "meditation" || txt === "box breathing" || txt === "sleep sounds") {
+            try { sessionStorage.setItem(ZEN_TAB_KEY, txt); } catch (err) {}
+        }
+    }, true);
+
+    window.addEventListener("DOMContentLoaded", () => {
+        let savedTab = "";
+        try { savedTab = sessionStorage.getItem(ZEN_TAB_KEY) || ""; } catch (err) {}
+        if (!savedTab) return;
+
+        // Restore the exact Zen sub-tab cleanly after zen.js initializes
+        setTimeout(() => {
+            const target = findZenTabButtons().find(
+                (b) => (b.textContent || "").trim().toLowerCase() === savedTab
+            );
+            if (target && !target.classList.contains("active")) {
+                target.click();
+            }
+        }, 40);
+    });
+})();
