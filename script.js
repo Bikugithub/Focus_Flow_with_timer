@@ -1,6 +1,6 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
-// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Live Home Shortcuts • Cloud Sync • Audio
+// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Upgraded Monthly/Yearly Analytics + Day Off
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -63,26 +63,26 @@ const GUIDE_STEPS = [
     {
         icon: "01",
         title: "Animated Timer & Living Worlds",
-        body: "Start Pomodoro or Focus Flow from the Launchpad to enter 3 living +2h parallax worlds (Lone Boy, Pixel Express, Skyline Observatory) with auto-synced crossfading soundscapes.",
+        body: "Start Pomodoro or Focus Flow from the Launchpad to enter 3 living +2h parallax worlds (Lone Boy, Pixel Express, Skyline Observatory) with milestone-synced crossfading soundscapes.",
         tip: "Tip: On mobile, tap Fold ⌄ inside the stage to shrink the timer bar and enjoy the full scenery."
     },
     {
         icon: "02",
         title: "To-Do & Habit Hub",
-        body: "Manage your daily study tasks on the left and track repeatable Daily Habits on the right with custom color flames, 14/21-day dot sheets, and 10 year-long achievement stages (7d to 365d).",
+        body: "Manage your daily study tasks on the left with smooth check-off animations and auto-sink, and track repeatable Daily Habits on the right with custom color flames, inline editing, dot sheets, and 10 achievement stages.",
         tip: "Tip: Swipe right to complete, swipe left to delete, or tap Focus ▶ to arm any task on the Animated Timer."
     },
     {
         icon: "03",
         title: "Zen Mode & Blooming Garden",
-        body: "Open Zen Mode for Meditation or animated 4-4-4-4 Box Breathing paired with the circular blooming tree timer (Clover, Bonsai, Sakura, Pine, Lotus), a tagged Zen Grass Garden, and a fresh Daily Inspiring Read.",
+        body: "Open Zen Mode for Meditation or glittering 5–20 cycle Box Breathing paired with 10 realistic tones, the circular blooming tree timer, a tagged Zen Grass Garden, and Today's Inspiring Read.",
         tip: "Tip: Zen sessions stay neatly separated from your study hours so your Analytics stay 100% focused."
     },
     {
         icon: "04",
-        title: "Analytics & Daily Timeline",
-        body: "Track your 7-day study bars, subject breakdown, streak, and date-wise session calendar in Analytics—with one-tap session deletion right inside the timeline.",
-        tip: "Tip: Adjust your daily focus goal anytime using the 4h / 6h / 8h / Edit presets on Home."
+        title: "Monthly Heatmap & Yearly Stats",
+        body: "Explore 7-day KPIs, a Monday-first 5-tier intensity monthly calendar with Day Off (✈️) streak protection, full-width subject bars, and a 12-month yearly grid you can tap to jump straight to any month.",
+        tip: "Tip: Tap ✕ on any timeline item to delete an accidental session."
     },
     {
         icon: "05",
@@ -159,7 +159,6 @@ function migrateThemeId(id) {
 
 // ==========================================
 // AUTOMATIC 6-TAB NAVBAR + TOP INSTALL BUTTON SYNC
-// (Ensures analytics.html, report.html & settings.html match automatically)
 // ==========================================
 (function initNav6TabSync() {
     const navLinks = document.querySelector(".nav-links");
@@ -193,11 +192,14 @@ function migrateThemeId(id) {
 })();
 
 // ==========================================
-// GLOBAL APP STATE (SHARED WITH stopwatch.js, habits.js, todo.js, zen.js & report.js)
+// GLOBAL APP STATE
 // ==========================================
 let settings = normalizeSettings(loadJSON("ff_settings", {}));
 let historyLog = loadJSON("ff_history", []);
 if (!Array.isArray(historyLog)) historyLog = [];
+
+let dayOffMap = loadJSON("ff_day_off_v1", {});
+if (!dayOffMap || typeof dayOffMap !== "object" || Array.isArray(dayOffMap)) dayOffMap = {};
 
 let sessionLabels = loadJSON("ff_custom_labels", DEFAULT_LABELS.slice());
 if (!Array.isArray(sessionLabels) || sessionLabels.length === 0) sessionLabels = DEFAULT_LABELS.slice();
@@ -320,7 +322,6 @@ function playGoalFanfare() {
 }
 window.playGoalFanfare = playGoalFanfare;
 
-// Auto-Synced Crossfading Soundscape Engine (dawn | lakeside | rain | midnight)
 (function initFocusFlowAudio() {
     let activeChannel = null;
 
@@ -742,7 +743,7 @@ function applyTheme(themeId, shouldSync) {
 })();
 
 // ==========================================
-// STATS & STREAK CALCULATOR
+// STATS & STREAK CALCULATOR (DAY OFF ✈️ PRESERVES STREAK)
 // ==========================================
 function computeOverviewStats(logs) {
     const today = getLocalDateKey();
@@ -755,21 +756,34 @@ function computeOverviewStats(logs) {
         if (!item) return;
         const m = Number(item.minutes) || 0;
         totalMins += m;
-        if (item.date) dateSet.add(item.date);
+        if (item.date && m > 0) dateSet.add(item.date);
         if (item.date === today) {
             todayMins += m;
             todayCount += 1;
         }
     });
 
+    // Count consecutive study days, bridging planned Day Off (✈️) dates without breaking streak
     let streak = 0;
     const cursor = new Date();
-    if (!dateSet.has(getLocalDateKey(cursor))) {
+    const todayHasLog = dateSet.has(getLocalDateKey(cursor));
+    const todayIsOff = Boolean(dayOffMap[getLocalDateKey(cursor)]);
+    if (!todayHasLog && !todayIsOff) {
         cursor.setDate(cursor.getDate() - 1);
     }
-    while (dateSet.has(getLocalDateKey(cursor))) {
-        streak++;
-        cursor.setDate(cursor.getDate() - 1);
+
+    let safety = 0;
+    while (safety < 730) {
+        const k = getLocalDateKey(cursor);
+        if (dateSet.has(k)) {
+            streak++;
+            cursor.setDate(cursor.getDate() - 1);
+        } else if (dayOffMap[k]) {
+            cursor.setDate(cursor.getDate() - 1);
+        } else {
+            break;
+        }
+        safety++;
     }
 
     return { todayMins, todayCount, totalMins, totalSessions: (logs || []).length, streak };
@@ -1082,7 +1096,7 @@ if (launchpadCard) {
         const name = (inp && inp.value || "").trim();
         if (!name) return;
         if (!sessionLabels.includes(name)) sessionLabels.push(name);
-        labelColors[name] = (colInp && colInp.value) || "#5f7a6a";
+        labelColors[name] = (colInp && colInp.value) || "#c85a3a";
         saveJSON("ff_custom_labels", sessionLabels);
         saveJSON("ff_label_colors", labelColors);
         localStorage.setItem("ff_prefs_updated_at", String(Date.now()));
@@ -1092,7 +1106,6 @@ if (launchpadCard) {
         renderLabelManager();
     });
 
-    // Interactive Walkthrough Guide Modal
     const guideModal = document.getElementById("guide-modal");
     let guideIdx = 0;
 
@@ -1131,7 +1144,6 @@ if (launchpadCard) {
         else guideModal?.classList.add("hidden");
     });
 
-    // Feedback Modal
     const fbModal = document.getElementById("feedback-modal");
     document.getElementById("btn-open-feedback")?.addEventListener("click", () => fbModal?.classList.remove("hidden"));
     document.getElementById("btn-close-fb-x")?.addEventListener("click", () => fbModal?.classList.add("hidden"));
@@ -1152,7 +1164,7 @@ if (launchpadCard) {
 }
 
 // ==========================================
-// PAGE 2: LEGACY HISTORY FALLBACK (IF OPENED DIRECTLY)
+// PAGE 2: LEGACY HISTORY FALLBACK
 // ==========================================
 const fullHistoryList = document.getElementById("full-history-list");
 if (fullHistoryList) {
@@ -1242,21 +1254,52 @@ if (fullHistoryList) {
 }
 
 // ==========================================
-// PAGE 3: ANALYTICS (analytics.html) + TIMELINE LOG DELETE
+// PAGE 3: UPGRADED ANALYTICS (analytics.html)
+// 7-Day KPIs • Monday-First 5-Tier Monthly Heatmap • Day Off (✈️)
+// Full-Width Subject Stack • Interactive 12-Month Yearly Grid
 // ==========================================
 const focusChartCanvas = document.getElementById("focus-chart");
 if (focusChartCanvas) {
+    const MONTH_NAMES = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    ];
+    const MONTH_SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
     let selectedDateKey = getLocalDateKey();
     let calCursor = new Date();
     calCursor.setDate(1);
+    let yrCursor = new Date().getFullYear();
+
+    function buildDailyMinutesMap() {
+        const map = {};
+        historyLog.forEach((h) => {
+            if (!h || !h.date) return;
+            map[h.date] = (map[h.date] || 0) + (Number(h.minutes) || 0);
+        });
+        return map;
+    }
+
+    function getHeatTier(mins) {
+        if (!mins || mins <= 0) return 0;
+        if (mins < 120) return 1; // 0 - 2 hr
+        if (mins < 240) return 2; // 2 - 4 hr
+        if (mins < 360) return 3; // 4 - 6 hr
+        if (mins < 480) return 4; // 6 - 8 hr
+        return 5;                 // 8 hr+
+    }
+
+    function formatHM(mins) {
+        const m = Math.max(0, Math.round(mins));
+        return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+    }
 
     function renderAnalyticsKPIs() {
         const stats = computeOverviewStats(historyLog);
         document.getElementById("metric-streak").textContent = `${stats.streak} Day${stats.streak === 1 ? "" : "s"}`;
-        document.getElementById("metric-total-mins").textContent = `${stats.totalMins} min`;
-        document.getElementById("metric-sessions").textContent = String(stats.totalSessions);
 
         let sum7 = 0;
+        let sessions7 = 0;
         const keys7 = [];
         for (let i = 6; i >= 0; i--) {
             const d = new Date();
@@ -1265,14 +1308,20 @@ if (focusChartCanvas) {
         }
         const keySet = new Set(keys7);
         const labelTotals = {};
+
         historyLog.forEach((h) => {
             if (h && keySet.has(h.date)) {
                 const m = Number(h.minutes) || 0;
                 sum7 += m;
+                sessions7 += 1;
                 const l = h.label || "General";
                 labelTotals[l] = (labelTotals[l] || 0) + m;
             }
         });
+
+        // Total Focus Time & Sessions Done strictly scoped to Last 7 Days
+        document.getElementById("metric-total-mins").textContent = `${sum7} min`;
+        document.getElementById("metric-sessions").textContent = String(sessions7);
         document.getElementById("metric-avg").textContent = `${Math.round(sum7 / 7)} min`;
 
         const breakdownEl = document.getElementById("label-breakdown");
@@ -1356,37 +1405,72 @@ if (focusChartCanvas) {
     function renderDWACalendar() {
         const grid = document.getElementById("cal-days-grid");
         const monthLbl = document.getElementById("cal-month-label");
+        const monthTotalEl = document.getElementById("cal-month-total");
+        const nextBtn = document.getElementById("cal-next-month");
         if (!grid || !monthLbl) return;
+
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curMonth = now.getMonth();
+
+        // Clamp calendar cursor so it never moves into a future month
+        if (calCursor.getFullYear() > curYear || (calCursor.getFullYear() === curYear && calCursor.getMonth() > curMonth)) {
+            calCursor = new Date(curYear, curMonth, 1);
+        }
 
         const year = calCursor.getFullYear();
         const month = calCursor.getMonth();
-        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        monthLbl.textContent = `${monthNames[month]} ${year}`;
+        monthLbl.textContent = `${MONTH_NAMES[month]} ${year}`;
 
-        const loggedDates = new Set(historyLog.map((h) => h && h.date).filter(Boolean));
+        const isAtCurrentMonth = (year === curYear && month === curMonth);
+        if (nextBtn) {
+            nextBtn.disabled = isAtCurrentMonth;
+            nextBtn.classList.toggle("is-future-locked", isAtCurrentMonth);
+        }
+
+        const dailyMins = buildDailyMinutesMap();
         const todayStr = getLocalDateKey();
-        const firstDay = new Date(year, month, 1).getDay();
+        // Monday-first leading blanks (Mon=0 ... Sun=6)
+        const firstDayMon = (new Date(year, month, 1).getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
 
+        let monthMinsSum = 0;
         grid.innerHTML = "";
-        for (let i = 0; i < firstDay; i++) {
+
+        for (let i = 0; i < firstDayMon; i++) {
             const empty = document.createElement("span");
-            empty.className = "cal-day-cell empty";
+            empty.className = "cal-heat-cell is-empty";
             grid.appendChild(empty);
         }
 
         for (let d = 1; d <= daysInMonth; d++) {
             const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
             const isFuture = key > todayStr;
+            const mins = isFuture ? 0 : (dailyMins[key] || 0);
+            monthMinsSum += mins;
+            const isDayOff = !isFuture && Boolean(dayOffMap[key]);
+            const tier = getHeatTier(mins);
+
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.textContent = String(d);
-            btn.className = "cal-day-cell"
-                + (loggedDates.has(key) ? " has-log" : "")
-                + (key === selectedDateKey ? " selected" : "")
-                + (isFuture ? " future" : "");
             btn.disabled = isFuture;
+            btn.className = "cal-heat-cell"
+                + (tier > 0 ? ` heat-${tier}` : "")
+                + (isDayOff ? " is-dayoff" : "")
+                + (key === selectedDateKey ? " is-selected" : "")
+                + (key === todayStr ? " is-today" : "")
+                + (isFuture ? " is-future" : "");
+
+            let subHTML = "";
+            if (isDayOff && mins > 0) subHTML = `✈️ ${formatHM(mins)}`;
+            else if (isDayOff) subHTML = "✈️";
+            else if (mins > 0) subHTML = formatHM(mins);
+
+            btn.innerHTML = `<span class="cal-heat-num">${d}</span><span class="cal-heat-val">${subHTML}</span>`;
             if (!isFuture) {
+                btn.title = isDayOff
+                    ? `${key} • Day Off ✈️${mins > 0 ? ` (${formatHM(mins)})` : ""}`
+                    : `${key} • ${mins > 0 ? formatHM(mins) : "No sessions"}`;
                 btn.addEventListener("click", () => {
                     selectedDateKey = key;
                     renderDWACalendar();
@@ -1395,9 +1479,16 @@ if (focusChartCanvas) {
             }
             grid.appendChild(btn);
         }
+
+        if (monthTotalEl) {
+            monthTotalEl.textContent = `${(monthMinsSum / 60).toFixed(1)}h`;
+        }
     }
 
     function renderDWADetails() {
+        const todayStr = getLocalDateKey();
+        if (selectedDateKey > todayStr) selectedDateKey = todayStr;
+
         const badge = document.getElementById("dwa-selected-badge");
         const dayMinsEl = document.getElementById("dwa-day-mins");
         const dayCountEl = document.getElementById("dwa-day-count");
@@ -1408,8 +1499,16 @@ if (focusChartCanvas) {
         const goalFillEl = document.getElementById("dwa-goal-fill");
         const timelineEl = document.getElementById("dwa-timeline-list");
         const stackEl = document.getElementById("dwa-stacked-bar");
+        const dayOffBtn = document.getElementById("btn-toggle-dayoff");
+        const dayOffNotice = document.getElementById("dwa-dayoff-notice");
 
-        if (badge) badge.textContent = selectedDateKey === getLocalDateKey() ? "Today" : selectedDateKey;
+        const isDayOff = Boolean(dayOffMap[selectedDateKey]);
+        if (badge) badge.textContent = selectedDateKey === todayStr ? "Today" : selectedDateKey;
+        if (dayOffNotice) dayOffNotice.classList.toggle("hidden", !isDayOff);
+        if (dayOffBtn) {
+            dayOffBtn.classList.toggle("is-active", isDayOff);
+            dayOffBtn.textContent = isDayOff ? "✈️ Day Off (On)" : "✈️ Mark Day Off";
+        }
 
         const dayLogs = historyLog.filter((h) => h && h.date === selectedDateKey);
         const total = dayLogs.reduce((s, h) => s + (Number(h.minutes) || 0), 0);
@@ -1427,7 +1526,7 @@ if (focusChartCanvas) {
         if (trendEl) {
             trendEl.className = "dwa-trend-pill";
             if (prevTotal === 0 && total === 0) {
-                trendEl.textContent = "No prior day";
+                trendEl.textContent = isDayOff ? "Rest Day ✈️" : "No prior day";
             } else if (total >= prevTotal) {
                 trendEl.classList.add("up");
                 trendEl.textContent = `+${total - prevTotal}m vs prev`;
@@ -1460,7 +1559,7 @@ if (focusChartCanvas) {
 
         if (timelineEl) {
             if (!dayLogs.length) {
-                timelineEl.innerHTML = `<p class="dwa-timeline-empty">No sessions logged on this day.</p>`;
+                timelineEl.innerHTML = `<p class="dwa-timeline-empty">${isDayOff ? "Planned Day Off ✈️ — Enjoy your rest!" : "No sessions logged on this day."}</p>`;
             } else {
                 timelineEl.innerHTML = "";
                 dayLogs.slice().reverse().forEach((h) => {
@@ -1486,9 +1585,7 @@ if (focusChartCanvas) {
                         historyLog = historyLog.filter((x) => x.id !== h.id);
                         saveJSON("ff_history", historyLog);
                         await deleteLogFromCloud(h.id);
-                        renderAnalyticsKPIs();
-                        renderDWACalendar();
-                        renderDWADetails();
+                        renderAllAnalytics();
                     });
                     timelineEl.appendChild(row);
                 });
@@ -1498,14 +1595,14 @@ if (focusChartCanvas) {
         if (stackEl) {
             stackEl.classList.toggle("is-empty", !sortedLbls.length);
             if (!sortedLbls.length) {
-                stackEl.innerHTML = `<div class="ghibli-empty">No sessions logged on this day.</div>`;
+                stackEl.innerHTML = `<div class="ghibli-empty">${isDayOff ? "Day Off ✈️ — No focus blocks logged." : "No sessions logged on this day."}</div>`;
             } else {
                 stackEl.innerHTML = sortedLbls.map(([lbl, mins]) => {
                     const col = getLabelColor(lbl);
                     const fg = getContrastTextColor(col);
-                    const pct = Math.max(12, Math.round((mins / Math.max(1, total)) * 100));
+                    const pct = Math.max(14, Math.round((mins / Math.max(1, total)) * 100));
                     return `
-                        <div class="ghibli-segment" style="height:${pct}%; background:${col}; color:${fg};">
+                        <div class="ghibli-segment" style="flex-grow:${pct}; background:${col}; color:${fg};">
                             <span class="ghibli-seg-text">${escapeHTML(lbl)} • ${mins}m</span>
                         </div>
                     `;
@@ -1514,14 +1611,168 @@ if (focusChartCanvas) {
         }
     }
 
+    function jumpToMonthFromYearly(targetYear, targetMonth) {
+        const now = new Date();
+        if (targetYear > now.getFullYear() || (targetYear === now.getFullYear() && targetMonth > now.getMonth())) return;
+
+        calCursor = new Date(targetYear, targetMonth, 1);
+
+        // Pick latest logged date in that month, or Day 1 (clamped to today)
+        const prefix = `${targetYear}-${String(targetMonth + 1).padStart(2, "0")}-`;
+        const todayStr = getLocalDateKey();
+        const monthDates = historyLog
+            .filter((h) => h && h.date && h.date.startsWith(prefix) && h.date <= todayStr)
+            .map((h) => h.date)
+            .sort();
+
+        if (monthDates.length) {
+            selectedDateKey = monthDates[monthDates.length - 1];
+        } else if (targetYear === now.getFullYear() && targetMonth === now.getMonth()) {
+            selectedDateKey = todayStr;
+        } else {
+            selectedDateKey = `${prefix}01`;
+        }
+
+        renderDWACalendar();
+        renderDWADetails();
+
+        const dwaCard = document.getElementById("dwa-card");
+        const calWrap = document.getElementById("dwa-cal-wrap");
+        if (dwaCard) {
+            dwaCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        if (calWrap) {
+            calWrap.classList.remove("is-jump-flash");
+            void calWrap.offsetWidth;
+            calWrap.classList.add("is-jump-flash");
+            setTimeout(() => calWrap.classList.remove("is-jump-flash"), 900);
+        }
+    }
+
+    function renderYearlyOverview() {
+        const grid = document.getElementById("yr-months-grid");
+        const yrLbl = document.getElementById("yr-label");
+        const nextBtn = document.getElementById("yr-next");
+        const daysEl = document.getElementById("yr-days-studied");
+        const sesEl = document.getElementById("yr-sessions-total");
+        const hrsEl = document.getElementById("yr-hours-total");
+        if (!grid) return;
+
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curMonth = now.getMonth();
+        if (yrCursor > curYear) yrCursor = curYear;
+
+        if (yrLbl) yrLbl.textContent = String(yrCursor);
+        if (nextBtn) {
+            nextBtn.disabled = yrCursor >= curYear;
+            nextBtn.classList.toggle("is-future-locked", yrCursor >= curYear);
+        }
+
+        const dailyMins = buildDailyMinutesMap();
+        const todayStr = getLocalDateKey();
+        const yearPrefix = `${yrCursor}-`;
+
+        let studiedDays = 0;
+        let totalYearMins = 0;
+        let totalYearSessions = 0;
+
+        Object.entries(dailyMins).forEach(([k, m]) => {
+            if (k.startsWith(yearPrefix) && k <= todayStr && m > 0) {
+                studiedDays++;
+                totalYearMins += m;
+            }
+        });
+        historyLog.forEach((h) => {
+            if (h && h.date && h.date.startsWith(yearPrefix) && h.date <= todayStr) {
+                totalYearSessions++;
+            }
+        });
+
+        if (daysEl) daysEl.textContent = `${studiedDays} day${studiedDays === 1 ? "" : "s"}`;
+        if (sesEl) sesEl.textContent = `TOTAL SESSIONS LOGGED: ${totalYearSessions}`;
+        if (hrsEl) hrsEl.textContent = `TOTAL FOCUS: ${(totalYearMins / 60).toFixed(1)}h`;
+
+        grid.innerHTML = "";
+        for (let m = 0; m < 12; m++) {
+            const isFutureMonth = (yrCursor > curYear) || (yrCursor === curYear && m > curMonth);
+            const firstDayMon = (new Date(yrCursor, m, 1).getDay() + 6) % 7;
+            const daysInMonth = new Date(yrCursor, m + 1, 0).getDate();
+
+            let monthDaysStudied = 0;
+            let cellsHTML = "";
+
+            for (let b = 0; b < firstDayMon; b++) {
+                cellsHTML += `<span class="yr-dot is-blank"></span>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${yrCursor}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+                const isFutureDay = key > todayStr;
+                const mins = isFutureDay ? 0 : (dailyMins[key] || 0);
+                const isOff = !isFutureDay && Boolean(dayOffMap[key]);
+                const tier = getHeatTier(mins);
+                if (mins > 0) monthDaysStudied++;
+
+                let cls = "yr-dot";
+                if (isFutureDay) cls += " is-future";
+                else if (isOff && tier === 0) cls += " is-dayoff";
+                else if (tier > 0) cls += ` heat-${tier}`;
+                cellsHTML += `<span class="${cls}"></span>`;
+            }
+
+            const card = document.createElement("button");
+            card.type = "button";
+            card.disabled = isFutureMonth;
+            card.className = "yr-month-card"
+                + (isFutureMonth ? " is-future-month" : "")
+                + (calCursor.getFullYear() === yrCursor && calCursor.getMonth() === m ? " is-current-view" : "");
+            card.innerHTML = `
+                <div class="yr-month-top">
+                    <span class="yr-month-name">${MONTH_SHORT[m]}</span>
+                    <span class="yr-month-count">${isFutureMonth ? "—" : `${monthDaysStudied}d`}</span>
+                </div>
+                <div class="yr-mini-grid">${cellsHTML}</div>
+            `;
+
+            if (!isFutureMonth) {
+                card.title = `Jump to ${MONTH_NAMES[m]} ${yrCursor}`;
+                card.addEventListener("click", () => jumpToMonthFromYearly(yrCursor, m));
+            }
+            grid.appendChild(card);
+        }
+    }
+
+    function renderAllAnalytics() {
+        renderAnalyticsKPIs();
+        renderDWACalendar();
+        renderDWADetails();
+        renderYearlyOverview();
+    }
+
     document.getElementById("cal-prev-month")?.addEventListener("click", () => {
         calCursor.setMonth(calCursor.getMonth() - 1);
         renderDWACalendar();
+        renderYearlyOverview();
     });
+
     document.getElementById("cal-next-month")?.addEventListener("click", () => {
+        const now = new Date();
+        if (calCursor.getFullYear() === now.getFullYear() && calCursor.getMonth() >= now.getMonth()) return;
         calCursor.setMonth(calCursor.getMonth() + 1);
         renderDWACalendar();
+        renderYearlyOverview();
     });
+
+    document.getElementById("btn-toggle-dayoff")?.addEventListener("click", () => {
+        const todayStr = getLocalDateKey();
+        if (selectedDateKey > todayStr) return;
+        if (dayOffMap[selectedDateKey]) delete dayOffMap[selectedDateKey];
+        else dayOffMap[selectedDateKey] = true;
+        saveJSON("ff_day_off_v1", dayOffMap);
+        renderAllAnalytics();
+    });
+
     document.getElementById("btn-edit-goal")?.addEventListener("click", () => {
         const val = prompt("Set your daily focus goal (minutes, e.g. 360 for 6h):", String(dailyGoalMins));
         const parsed = parseInt(val || "", 10);
@@ -1531,15 +1782,21 @@ if (focusChartCanvas) {
         }
     });
 
-    window.addEventListener("resize", renderAnalyticsKPIs);
-    renderAnalyticsKPIs();
-    renderDWACalendar();
-    renderDWADetails();
-    authReady.then(() => {
-        renderAnalyticsKPIs();
-        renderDWACalendar();
-        renderDWADetails();
+    document.getElementById("yr-prev")?.addEventListener("click", () => {
+        yrCursor -= 1;
+        renderYearlyOverview();
     });
+
+    document.getElementById("yr-next")?.addEventListener("click", () => {
+        const curYear = new Date().getFullYear();
+        if (yrCursor >= curYear) return;
+        yrCursor += 1;
+        renderYearlyOverview();
+    });
+
+    window.addEventListener("resize", renderAnalyticsKPIs);
+    renderAllAnalytics();
+    authReady.then(renderAllAnalytics);
 }
 
 // ==========================================
