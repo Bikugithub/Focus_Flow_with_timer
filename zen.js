@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW ZEN MODE ENGINE (zen.js)
-// 60-90fps 3D Flippable Box Breathing Card (Auto-Peek on Plant Evolution + 3.5s Return)
-// dt-Synced 4-Point Star Glints & Safe-Zone • Warm Non-Robotic 10 Tones • 20-Tile Sleep Mixer
+// 60-90fps 3D Flippable Box Breathing Card (3.5s Visual Return Bar + Auto-Peek)
+// Smooth Normalized Playback Audio Bus • 20-Tile Sleep Mixer • Zen Garden
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
@@ -132,8 +132,7 @@
     }
 
     // ==========================================
-    // WARM, NON-ROBOTIC 10-TONE MEDITATION / BOX BREATHING BUS
-    // (Pure Stereo Noise Buffers + Pure Warm Sine Harmonics + 4.2kHz LP + Limiter)
+    // WARM, CRACKLE-FREE 10-TONE MEDITATION / BOX BREATHING BUS
     // ==========================================
     let zCtx = null;
     let zWarmLP = null;
@@ -144,18 +143,18 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         if (!zCtx) {
-            zCtx = new AC();
+            try { zCtx = new AC({ latencyHint: "playback" }); } catch (e) { zCtx = new AC(); }
             zWarmLP = zCtx.createBiquadFilter();
             zWarmLP.type = "lowpass";
-            zWarmLP.frequency.value = 4200;
-            zWarmLP.Q.value = 0.65;
+            zWarmLP.frequency.value = 3800;
+            zWarmLP.Q.value = 0.6;
 
             zComp = zCtx.createDynamicsCompressor();
-            zComp.threshold.value = -15;
-            zComp.knee.value = 20;
-            zComp.ratio.value = 3.5;
-            zComp.attack.value = 0.01;
-            zComp.release.value = 0.22;
+            zComp.threshold.value = -16;
+            zComp.knee.value = 22;
+            zComp.ratio.value = 3.0;
+            zComp.attack.value = 0.015;
+            zComp.release.value = 0.25;
 
             zWarmLP.connect(zComp);
             zComp.connect(zCtx.destination);
@@ -167,7 +166,7 @@
     const zenNoiseCache = new Map();
     function getWarmNoiseBuffer(ctx, kind) {
         if (zenNoiseCache.has(kind)) return zenNoiseCache.get(kind);
-        const len = ctx.sampleRate * 12;
+        const len = ctx.sampleRate * 10;
         const buf = ctx.createBuffer(2, len, ctx.sampleRate);
         for (let ch = 0; ch < 2; ch++) {
             const out = buf.getChannelData(ch);
@@ -175,8 +174,8 @@
                 let last = 0;
                 for (let i = 0; i < len; i++) {
                     const w = Math.random() * 2 - 1;
-                    last = (last + 0.022 * w) / 1.022;
-                    out[i] = last * 3.5;
+                    last = (last + 0.02 * w) * 0.996;
+                    out[i] = last;
                 }
             } else {
                 let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
@@ -188,13 +187,25 @@
                     b3 = 0.86650 * b3 + w * 0.3104856;
                     b4 = 0.55000 * b4 + w * 0.5329522;
                     b5 = -0.7616 * b5 - w * 0.0168980;
-                    out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+                    out[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
                     b6 = w * 0.115926;
                 }
             }
-            const seam = Math.floor(ctx.sampleRate * 0.12);
+            let sum = 0;
+            for (let i = 0; i < len; i++) sum += out[i];
+            const mean = sum / len;
+            let peak = 0.0001;
+            for (let i = 0; i < len; i++) {
+                out[i] -= mean;
+                const a = Math.abs(out[i]);
+                if (a > peak) peak = a;
+            }
+            const norm = 0.78 / peak;
+            for (let i = 0; i < len; i++) out[i] *= norm;
+
+            const seam = Math.min(Math.floor(ctx.sampleRate * 0.16), Math.floor(len * 0.05));
             for (let i = 0; i < seam; i++) {
-                const f = i / seam;
+                const f = 0.5 - 0.5 * Math.cos((Math.PI * i) / seam);
                 out[len - seam + i] = out[len - seam + i] * (1 - f) + out[i] * f;
             }
         }
@@ -232,10 +243,10 @@
         const { ctx, out } = audio;
 
         const master = ctx.createGain();
-        const targetGain = Math.max(0.0001, Math.min(1.05, zen.volume * 0.90));
+        const targetGain = Math.max(0.0001, Math.min(0.82, zen.volume * 0.78));
         const now = ctx.currentTime;
         master.gain.setValueAtTime(0.0001, now);
-        master.gain.exponentialRampToValueAtTime(targetGain, now + 0.9);
+        master.gain.exponentialRampToValueAtTime(targetGain, now + 0.85);
         master.connect(out);
 
         const nodes = [];
@@ -333,51 +344,48 @@
         }
 
         if (toneId === "tibetan") {
-            addSine(174.0, 0.22, 0.14, 0.04, -0.2);
-            addSine(175.1, 0.16, 0.11, 0.03, 0.2);
-            addSine(522.0, 0.06, 0.19, 0.02, 0);
-            const hit = () => strikeWarmSine([[174, 0.28, 1.0], [348.5, 0.11, 0.85], [522, 0.05, 0.65]], 7.0);
+            addSine(174.0, 0.20, 0.14, 0.035, -0.2);
+            addSine(175.1, 0.14, 0.11, 0.025, 0.2);
+            addSine(522.0, 0.05, 0.19, 0.018, 0);
+            const hit = () => strikeWarmSine([[174, 0.26, 1.0], [348.5, 0.10, 0.85], [522, 0.045, 0.65]], 7.0);
             hit();
             schedRand(7500, 12500, hit);
         } else if (toneId === "om") {
-            // Pure sine vocal-warmth Om cloud (zero sawtooth buzz)
-            addSine(68.05, 0.18, 0.06, 0.03, 0);
-            addSine(136.1, 0.26, 0.08, 0.04, -0.25);
-            addSine(136.6, 0.22, 0.07, 0.03, 0.25);
-            addSine(272.2, 0.08, 0.11, 0.02, 0);
-            addNoise("brown", "lowpass", 180, 0.8, 0.16);
+            addSine(68.05, 0.16, 0.06, 0.025, 0);
+            addSine(136.1, 0.22, 0.08, 0.035, -0.25);
+            addSine(136.6, 0.18, 0.07, 0.025, 0.25);
+            addSine(272.2, 0.07, 0.11, 0.018, 0);
+            addNoise("brown", "lowpass", 170, 0.8, 0.14);
         } else if (toneId === "temple") {
-            addSine(146.83, 0.12, 0.08, 0.02, 0);
-            const ring = () => strikeWarmSine([[146.83, 0.34, 1.1], [293.66, 0.14, 0.85], [440, 0.07, 0.65]], 7.2);
+            addSine(146.83, 0.11, 0.08, 0.02, 0);
+            const ring = () => strikeWarmSine([[146.83, 0.30, 1.1], [293.66, 0.13, 0.85], [440, 0.06, 0.65]], 7.2);
             ring();
             schedRand(8500, 14000, ring);
         } else if (toneId === "crystal") {
-            addSine(108.0, 0.16, 0.05, 0.03, 0);
-            addSine(216.0, 0.16, 0.07, 0.03, -0.3);
-            addSine(324.0, 0.09, 0.06, 0.02, 0.3);
-            addSine(432.0, 0.10, 0.09, 0.025, 0);
+            addSine(108.0, 0.14, 0.05, 0.025, 0);
+            addSine(216.0, 0.14, 0.07, 0.025, -0.3);
+            addSine(324.0, 0.08, 0.06, 0.018, 0.3);
+            addSine(432.0, 0.08, 0.09, 0.02, 0);
         } else if (toneId === "tanpura") {
-            // Soft warm harmonic sine plucks (zero sawtooth buzz)
-            addSine(130.81, 0.16, 0.06, 0.02, 0);
+            addSine(130.81, 0.14, 0.06, 0.02, 0);
             const seq = [196.0, 261.63, 261.63, 130.81];
             let idx = 0;
             const pluck = () => {
                 const f = seq[idx % 4];
                 idx++;
-                strikeWarmSine([[f, 0.22, 1.0], [f * 2, 0.08, 0.72]], 3.6);
+                strikeWarmSine([[f, 0.20, 1.0], [f * 2, 0.07, 0.72]], 3.6);
             };
             pluck();
             schedRand(1550, 1850, pluck);
         } else if (toneId === "ocean") {
-            addNoise("pink", "lowpass", 620, 0.65, 0.44, 0.089, 250);
-            addNoise("brown", "lowpass", 240, 0.7, 0.46, 0.061, 65);
+            addNoise("pink", "lowpass", 580, 0.65, 0.42, 0.083, 230);
+            addNoise("brown", "lowpass", 220, 0.7, 0.42, 0.059, 60);
         } else if (toneId === "rain") {
-            addNoise("pink", "bandpass", 1100, 0.55, 0.54, 0.073, 130);
-            addNoise("brown", "lowpass", 310, 0.7, 0.42, 0.043, 45);
+            addNoise("pink", "bandpass", 1120, 0.55, 0.50, 0.067, 125);
+            addNoise("brown", "lowpass", 300, 0.7, 0.36, 0.041, 40);
         } else if (toneId === "flute") {
-            // Soft airy breath pad + gentle warm sine swells
-            addNoise("pink", "bandpass", 680, 1.8, 0.16, 0.09, 110);
-            addSine(196.0, 0.12, 0.07, 0.02, 0);
+            addNoise("pink", "bandpass", 650, 1.8, 0.15, 0.08, 100);
+            addSine(196.0, 0.10, 0.07, 0.02, 0);
             const scale = [293.66, 329.63, 392.0, 440.0, 329.63];
             let step = 0;
             const swell = () => {
@@ -389,7 +397,7 @@
                 osc.type = "sine";
                 osc.frequency.setValueAtTime(f, t0);
                 g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(0.16, t0 + 1.1);
+                g.gain.exponentialRampToValueAtTime(0.14, t0 + 1.1);
                 g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
                 osc.connect(g); g.connect(master);
                 osc.start(t0); osc.stop(t0 + 4.6);
@@ -397,8 +405,8 @@
             swell();
             schedRand(4600, 6200, swell);
         } else if (toneId === "forest") {
-            addNoise("pink", "bandpass", 410, 1.3, 0.46, 0.071, 150);
-            addNoise("brown", "lowpass", 220, 0.8, 0.28, 0.043, 50);
+            addNoise("pink", "bandpass", 380, 1.4, 0.44, 0.067, 135);
+            addNoise("brown", "lowpass", 210, 0.8, 0.25, 0.043, 45);
         }
 
         activeBed = { ctx, master, nodes, timers, toneId };
@@ -406,7 +414,7 @@
 
     function updateActiveBedVolume() {
         if (!activeBed) return;
-        const target = Math.max(0.0001, Math.min(1.05, zen.volume * 0.90));
+        const target = Math.max(0.0001, Math.min(0.82, zen.volume * 0.78));
         try {
             activeBed.master.gain.setTargetAtTime(target, activeBed.ctx.currentTime, 0.12);
         } catch (e) {}
@@ -426,7 +434,7 @@
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now + off);
             g.gain.setValueAtTime(0.0001, now + off);
-            g.gain.exponentialRampToValueAtTime((peak || 0.20) * scaleVol, now + off + 0.025);
+            g.gain.exponentialRampToValueAtTime((peak || 0.18) * scaleVol, now + off + 0.025);
             g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
             osc.connect(g);
             g.connect(out);
@@ -434,13 +442,13 @@
             osc.stop(now + off + dur + 0.06);
         }
 
-        if (kind === "click") chime(480, 0, 0.05, 0.08);
-        else if (kind === "inhale") chime(396, 0, 0.55, 0.20);
-        else if (kind === "hold") chime(432, 0, 0.36, 0.14);
-        else if (kind === "exhale") chime(324, 0, 0.60, 0.20);
-        else if (kind === "start") { chime(396, 0, 0.65, 0.24); chime(528, 0.14, 0.95, 0.20); }
-        else if (kind === "wither") { chime(260, 0, 0.20, 0.18); chime(196, 0.12, 0.28, 0.16); }
-        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.15, 1.0, 0.22)); }
+        if (kind === "click") chime(480, 0, 0.05, 0.07);
+        else if (kind === "inhale") chime(396, 0, 0.55, 0.18);
+        else if (kind === "hold") chime(432, 0, 0.36, 0.12);
+        else if (kind === "exhale") chime(324, 0, 0.60, 0.18);
+        else if (kind === "start") { chime(396, 0, 0.65, 0.22); chime(528, 0.14, 0.95, 0.18); }
+        else if (kind === "wither") { chime(260, 0, 0.20, 0.16); chime(196, 0.12, 0.28, 0.14); }
+        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.15, 1.0, 0.20)); }
     }
 
     function showBanner(tag, text) {
@@ -456,15 +464,33 @@
     }
 
     // ==========================================
-    // 60-90FPS 3D FLIP CARD CONTROLLER
+    // 60-90FPS 3D FLIP CARD CONTROLLER + 3.5S VISUAL RETURN BAR
     // ==========================================
     const flipCardEl = document.getElementById("zen-flip-card");
     const flipBtnEl = document.getElementById("btn-zen-flip");
     const flipHintEl = document.getElementById("zen-flip-hint");
+    const flipTrackEl = document.getElementById("zen-flip-timer-track");
+    const flipFillEl = document.getElementById("zen-flip-timer-fill");
+
+    function stopReturnBar() {
+        if (flipTrackEl) flipTrackEl.classList.add("hidden");
+        if (flipFillEl) {
+            flipFillEl.classList.remove("is-draining");
+            flipFillEl.style.width = "100%";
+        }
+    }
+
+    function startReturnBar() {
+        if (!flipTrackEl || !flipFillEl) return;
+        flipTrackEl.classList.remove("hidden");
+        flipFillEl.classList.remove("is-draining");
+        flipFillEl.style.width = "100%";
+        void flipFillEl.offsetWidth;
+        flipFillEl.classList.add("is-draining");
+    }
 
     function applyFlipCardFace() {
         if (!flipCardEl) return;
-        // In Meditation mode, always stay on the Garden face
         const showGarden = timer.practice === "meditation" || isShowingGardenPeek;
         flipCardEl.classList.toggle("is-garden-face", showGarden);
 
@@ -479,10 +505,12 @@
         isShowingGardenPeek = true;
         if (flipHintEl && reasonText) flipHintEl.textContent = reasonText;
         applyFlipCardFace();
+        startReturnBar();
 
         flipReturnTimer = setTimeout(() => {
             isShowingGardenPeek = false;
             if (flipHintEl) flipHintEl.textContent = "Auto-peeks on plant growth";
+            stopReturnBar();
             applyFlipCardFace();
         }, AUTO_RETURN_MS);
     }
@@ -494,6 +522,7 @@
             clearTimeout(flipReturnTimer);
             isShowingGardenPeek = false;
             if (flipHintEl) flipHintEl.textContent = "Auto-peeks on plant growth";
+            stopReturnBar();
             applyFlipCardFace();
         } else {
             triggerGardenPeek("Returning to box in 3.5s...");
@@ -701,7 +730,6 @@
 
     // ==========================================
     // dt-SYNCED 60-90FPS GLITTERING BOX BREATHING CANVAS
-    // 4-Point Star Glints • Centered Text Safe-Zone • Corner Flare Bursts
     // ==========================================
     const boxCanvas = document.getElementById("zen-box-canvas");
     const boxCtx = boxCanvas ? boxCanvas.getContext("2d") : null;
@@ -712,10 +740,9 @@
     const burstSparks = [];
     let emitAccum = 0;
 
-    // 22 Orbiting 4-point star glints strictly outside the center safe-zone
     const starGlints = Array.from({ length: 22 }, (_, i) => ({
         angle: (Math.PI * 2 * i) / 22,
-        orbit: 0.62 + (i % 4) * 0.11, // stays outside text safe-zone
+        orbit: 0.62 + (i % 4) * 0.11,
         phase: i * 1.13,
         size: 3.2 + (i % 3) * 1.4,
         speed: (i % 2 === 0 ? 1 : -1) * (0.18 + (i % 3) * 0.06)
@@ -743,7 +770,7 @@
     function spawnCornerBurst(x, y, accent) {
         for (let i = 0; i < 12; i++) {
             const a = (Math.PI * 2 * i) / 12 + (Math.random() * 0.25);
-            const sp = 42 + Math.random() * 68; // pixels per second (dt-synced)
+            const sp = 42 + Math.random() * 68;
             burstSparks.push({
                 x, y,
                 vx: Math.cos(a) * sp,
@@ -772,12 +799,10 @@
         const x0 = pad, y0 = pad, x1 = pad + side, y1 = pad + side;
         const cx = w / 2, cy = h / 2;
 
-        // Outer track frame
         boxCtx.strokeStyle = surf2;
         boxCtx.lineWidth = 7;
         boxCtx.strokeRect(x0, y0, side, side);
 
-        // Corner diamond nodes
         const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
         corners.forEach(([kx, ky]) => {
             boxCtx.fillStyle = borderCol;
@@ -823,7 +848,6 @@
                 lungFill = 0.56 + Math.sin(t * 4.0) * 0.01;
             }
 
-            // dt-synced comet trail emission (~48 particles/sec regardless of 60Hz/90Hz/120Hz)
             emitAccum += dt * 48;
             while (emitAccum >= 1) {
                 emitAccum -= 1;
@@ -838,7 +862,6 @@
                 });
             }
 
-            // Active glowing perimeter ribbon
             boxCtx.save();
             boxCtx.strokeStyle = accent;
             boxCtx.lineWidth = 7;
@@ -859,7 +882,6 @@
             if (boxCountEl) boxCountEl.textContent = "4";
         }
 
-        // Layered radial breathing halo
         const haloR = (side * 0.44) * lungFill;
         const grd = boxCtx.createRadialGradient(cx, cy, 42, cx, cy, Math.max(46, haloR * 1.15));
         grd.addColorStop(0, "rgba(255, 233, 158, 0.26)");
@@ -870,7 +892,6 @@
         boxCtx.arc(cx, cy, Math.max(46, haloR * 1.15), 0, Math.PI * 2);
         boxCtx.fill();
 
-        // Expanding / contracting inner frame
         const innerSide = (side - 18) * lungFill;
         const ix = (w - innerSide) / 2;
         const iy = (h - innerSide) / 2;
@@ -884,7 +905,6 @@
         boxCtx.strokeRect(ix, iy, innerSide, innerSide);
         boxCtx.restore();
 
-        // Orbiting 4-Point Star Glints (strictly outside centered safe-zone radius 48px)
         starGlints.forEach((g) => {
             const twinkle = 0.22 + 0.78 * Math.abs(Math.sin(t * 2.8 + g.phase));
             let rNorm = g.orbit;
@@ -899,7 +919,6 @@
             drawFourPointStar(boxCtx, gx, gy, g.size * (0.7 + twinkle * 0.45), g.phase % 2 > 1 ? "#ffe99e" : accent, twinkle * (timer.running ? 0.92 : 0.42));
         });
 
-        // Centered Safe-Zone Anchor Ring (guarantees razor-sharp text readability)
         boxCtx.save();
         boxCtx.fillStyle = surf;
         boxCtx.globalAlpha = 0.88;
@@ -914,7 +933,6 @@
         boxCtx.stroke();
         boxCtx.restore();
 
-        // Update & draw dt-synced comet trail stars
         for (let i = trailParticles.length - 1; i >= 0; i--) {
             const p = trailParticles[i];
             p.x += p.vx * dt;
@@ -924,7 +942,6 @@
             drawFourPointStar(boxCtx, p.x, p.y, p.size * p.life, p.col, p.life);
         }
 
-        // Update & draw dt-synced corner flare bursts
         for (let i = burstSparks.length - 1; i >= 0; i--) {
             const s = burstSparks[i];
             s.x += s.vx * dt;
@@ -936,7 +953,6 @@
             drawFourPointStar(boxCtx, s.x, s.y, s.size * (0.5 + s.life * 0.6), s.col, s.life);
         }
 
-        // Glowing tracer orb
         if (timer.running) {
             boxCtx.save();
             boxCtx.shadowColor = "#ffe99e";
@@ -953,7 +969,6 @@
         }
     }
 
-    // Native 60-90fps Delta-Time Animation Loop
     const treeCanvas = document.getElementById("zen-tree-canvas");
     const treeCtx = treeCanvas.getContext("2d");
     let lastRafTs = 0;
@@ -987,7 +1002,6 @@
             return;
         }
 
-        // Stop Sleep Mixer if starting a Meditation/Box session
         if (window.FocusFlowSleepAudio) window.FocusFlowSleepAudio.clearAll(0.25);
 
         if (!timer.started) {
@@ -1000,6 +1014,7 @@
             lastSeenStageIdx = 0;
             isShowingGardenPeek = false;
             clearTimeout(flipReturnTimer);
+            stopReturnBar();
             playZenCue("start");
             startZenSoundBed(zen.tone);
         } else if (timer.running) {
@@ -1146,7 +1161,8 @@
         sleepAudio.GROUPS.forEach((grp) => {
             const sec = document.createElement("div");
             sec.className = "sleep-group-block";
-            sec.innerHTML = `<span class="sleep-group-title">${grp.title}</span><div class="sleep-tile-grid"></div>`;
+            const noteHTML = grp.note ? `<span class="sleep-group-note">${grp.note}</span>` : "";
+            sec.innerHTML = `<div class="sleep-group-head"><span class="sleep-group-title">${grp.title}</span>${noteHTML}</div><div class="sleep-tile-grid"></div>`;
             const grid = sec.querySelector(".sleep-tile-grid");
 
             grp.tiles.forEach((tile) => {
@@ -1270,7 +1286,6 @@
         const frac = getProgressFraction();
         const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
 
-        // Auto-peek to Garden for 3.5s whenever plant evolves during Box Breathing
         if (isBreathing && timer.running && stageIdx > lastSeenStageIdx) {
             lastSeenStageIdx = stageIdx;
             triggerGardenPeek(`Evolved to ${STAGE_NAMES[stageIdx]}!`);
@@ -1491,6 +1506,7 @@
             timer.practice = nextMode;
             isShowingGardenPeek = false;
             clearTimeout(flipReturnTimer);
+            stopReturnBar();
             if (nextMode !== "sleep") {
                 timer.remainingSec = getTotalTargetSec();
             } else {
@@ -1668,7 +1684,6 @@
 
     window.addEventListener("beforeunload", () => stopZenSoundBed(0.15));
 
-    // Live 500ms Tick Loop (Zen Timer + Sleep Timer 30s Smooth Fade-Out)
     setInterval(() => {
         if (timer.running && timer.endTime && Date.now() >= timer.endTime) {
             completeZenSession();
