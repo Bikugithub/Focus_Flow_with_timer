@@ -1,7 +1,7 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
 // 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide
-// Multi-User Isolated Cross-Device Supabase Sync (Timer, To-Do, Habits, Zen, Day Off)
+// Multi-User Isolated Cross-Device Supabase Sync + Google & Email Auth
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -250,6 +250,7 @@ let dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff
 let currentUser = null;
 let userProfileName = (localStorage.getItem("ff_user_name") || "").trim();
 let onPreferencesSynced = null;
+let onAuthStateUpdated = null;
 const cloudSyncListeners = [];
 let userHasInteracted = false;
 
@@ -568,6 +569,7 @@ window.playGoalFanfare = playGoalFanfare;
 let pendingCloudTimer = null;
 let isApplyingCloudPull = false;
 let lastCloudPullMs = 0;
+let lastSyncedUserId = null;
 
 const CLOUD_WATCH_KEYS = {
     "ff_todo_tasks_v1": true,
@@ -622,11 +624,20 @@ function wipeLocalUserData() {
 }
 
 function setUserProfileFromAuth(user) {
-    const metaName = (user && user.user_metadata && user.user_metadata.full_name || "").trim();
+    const meta = (user && user.user_metadata) || {};
+    const metaName = (meta.full_name || meta.name || "").trim();
     userProfileName = metaName;
     try {
         if (metaName) localStorage.setItem("ff_user_name", metaName);
         else localStorage.removeItem("ff_user_name");
+    } catch (e) {}
+}
+
+function cleanOAuthUrlParams() {
+    try {
+        if (window.location.search.includes("code=") || window.location.hash.includes("access_token=")) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
     } catch (e) {}
 }
 
@@ -842,30 +853,58 @@ async function clearLogsFromCloud() {
     } catch (e) {}
 }
 
+async function hydrateSignedInSession(user, forceCloudWins) {
+    if (!user) return;
+    const prevUid = localStorage.getItem("ff_last_user_id") || "";
+    const switchedAccount = Boolean(prevUid && prevUid !== user.id);
+
+    if (switchedAccount || forceCloudWins) {
+        wipeLocalUserData();
+    }
+
+    currentUser = user;
+    lastSyncedUserId = user.id;
+    localStorage.setItem("ff_last_user_id", user.id);
+    setUserProfileFromAuth(user);
+
+    await syncPreferencesFromCloud(switchedAccount || forceCloudWins);
+    await syncLogsFromCloud();
+    cleanOAuthUrlParams();
+
+    if (typeof onAuthStateUpdated === "function") {
+        onAuthStateUpdated(forceCloudWins ? "Signed in and synced across all modes." : "");
+    }
+}
+
 const authReady = (async function initAuth() {
     if (!db) return null;
     try {
+        const isOAuthReturn = window.location.search.includes("code=") || window.location.hash.includes("access_token=");
         const { data } = await db.auth.getSession();
-        currentUser = data && data.session ? data.session.user : null;
+        const sessionUser = data && data.session ? data.session.user : null;
         const prevUid = localStorage.getItem("ff_last_user_id") || "";
 
-        if (currentUser) {
-            let switchedAccount = false;
-            if (prevUid && prevUid !== currentUser.id) {
-                wipeLocalUserData();
-                switchedAccount = true;
-            }
-            localStorage.setItem("ff_last_user_id", currentUser.id);
-            setUserProfileFromAuth(currentUser);
-            await syncPreferencesFromCloud(switchedAccount);
-            await syncLogsFromCloud();
-        } else if (prevUid) {
-            // Session ended or expired: wipe previous user's cached local data
+        if (sessionUser) {
+            await hydrateSignedInSession(sessionUser, isOAuthReturn);
+        } else if (prevUid && !isOAuthReturn) {
             wipeLocalUserData();
         }
     } catch (e) {}
     return currentUser;
 })();
+
+if (db && db.auth && typeof db.auth.onAuthStateChange === "function") {
+    db.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_IN" && session && session.user) {
+            if (lastSyncedUserId !== session.user.id) {
+                const isOAuthReturn = window.location.search.includes("code=") || window.location.hash.includes("access_token=");
+                hydrateSignedInSession(session.user, isOAuthReturn || true);
+            }
+        } else if (event === "SIGNED_OUT") {
+            lastSyncedUserId = null;
+        }
+    });
+}
 
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && currentUser && Date.now() - lastCloudPullMs > 25000) {
@@ -2034,6 +2073,8 @@ if (settingsForm) {
     });
 
     const authForm = document.getElementById("auth-form");
+    const googleWrap = document.getElementById("google-auth-wrap");
+    const googleBtn = document.getElementById("btn-google-login");
     const authStatus = document.getElementById("auth-status");
     const authFeedback = document.getElementById("auth-feedback");
     const logoutBtn = document.getElementById("btn-auth-logout");
@@ -2052,14 +2093,43 @@ if (settingsForm) {
         if (currentUser) {
             const display = userProfileName || currentUser.email;
             if (authStatus) authStatus.textContent = `Signed in as ${display} (${currentUser.email})`;
+            googleWrap?.classList.add("hidden");
             authForm?.classList.add("hidden");
             logoutBtn?.classList.remove("hidden");
         } else {
-            if (authStatus) authStatus.textContent = "Sign in or create an account to sync your sessions, To-Do, Habits, Zen Garden, Day Offs, and settings across devices.";
+            if (authStatus) authStatus.textContent = "Sign in with Google or email to sync your sessions, To-Do, Habits, Zen Garden, Day Offs, and settings across devices.";
+            googleWrap?.classList.remove("hidden");
             authForm?.classList.remove("hidden");
             logoutBtn?.classList.add("hidden");
         }
     }
+
+    onAuthStateUpdated = (msg) => {
+        syncSettingsFormInputs();
+        renderAuthUI();
+        if (msg && authFeedback) authFeedback.textContent = msg;
+    };
+
+    googleBtn?.addEventListener("click", async () => {
+        if (!db) {
+            if (authFeedback) authFeedback.textContent = "Cloud sync is currently unavailable. Your data is saved locally.";
+            return;
+        }
+        if (authFeedback) authFeedback.textContent = "Redirecting to Google...";
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await db.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+                redirectTo,
+                queryParams: {
+                    prompt: "select_account"
+                }
+            }
+        });
+        if (error && authFeedback) {
+            authFeedback.textContent = error.message;
+        }
+    });
 
     authForm?.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -2077,18 +2147,8 @@ if (settingsForm) {
             return;
         }
 
-        // Wipe any prior account's local cache before loading this user's cloud data
-        wipeLocalUserData();
-        currentUser = data.user;
-        localStorage.setItem("ff_last_user_id", currentUser.id);
-        setUserProfileFromAuth(currentUser);
         clearAuthInputs();
-
-        await syncPreferencesFromCloud(true);
-        await syncLogsFromCloud();
-        syncSettingsFormInputs();
-        authFeedback.textContent = "Signed in and synced across all modes.";
-        renderAuthUI();
+        await hydrateSignedInSession(data.user, true);
     });
 
     signupBtn?.addEventListener("click", async () => {
@@ -2121,6 +2181,7 @@ if (settingsForm) {
 
         if (data.session && data.user) {
             currentUser = data.user;
+            lastSyncedUserId = currentUser.id;
             localStorage.setItem("ff_last_user_id", currentUser.id);
             setUserProfileFromAuth(currentUser);
             await savePreferencesToCloud();
@@ -2142,6 +2203,7 @@ if (settingsForm) {
             try { await db.auth.signOut({ scope: "local" }); } catch (e) {}
         }
         currentUser = null;
+        lastSyncedUserId = null;
         wipeLocalUserData();
         clearAuthInputs();
         syncSettingsFormInputs();
