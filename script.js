@@ -1,6 +1,6 @@
 // ==========================================
 // FOCUSFLOW CORE ENGINE (COMPLETE script.js)
-// 6-Tab Auto-Sync • Live Home Shortcuts • Cloud Sync • Audio • Analytics • Reports Lock
+// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Live Home Shortcuts • Cloud Sync • Audio
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -10,32 +10,32 @@ const db = (typeof supabase !== "undefined" && SUPABASE_URL && SUPABASE_ANON_KEY
     : null;
 
 // ==========================================
-// 4 SOOTHING RETRO THEMES (2 LIGHT + 2 DARK)
+// 4 DUAL-TONE RETRO THEMES (50/50 SPLIT SWATCHES)
 // ==========================================
 const THEMES = [
     {
         id: "retro-sage",
-        name: "Retro Sage",
-        tag: "CALM LIGHT",
-        swatch: "linear-gradient(135deg, #e7ece4 0%, #839a7d 52%, #394b41 100%)"
+        name: "Sage & Clay",
+        tag: "LIGHT DUAL",
+        swatch: "linear-gradient(115deg, #e6ece3 0% 50%, #c85a3a 50% 100%)"
     },
     {
         id: "mocha-journal",
-        name: "Mocha Journal",
-        tag: "WARM LIGHT",
-        swatch: "linear-gradient(135deg, #f2ebe1 0%, #b37959 52%, #4a372f 100%)"
+        name: "Paper & Cobalt",
+        tag: "LIGHT DUAL",
+        swatch: "linear-gradient(115deg, #f2eadc 0% 50%, #2f5d9f 50% 100%)"
     },
     {
         id: "charcoal-desk",
-        name: "Charcoal Desk",
-        tag: "MATTE DARK",
-        swatch: "linear-gradient(135deg, #181a1d 0%, #2a2e33 52%, #7ea395 100%)"
+        name: "Charcoal & Amber",
+        tag: "DARK DUAL",
+        swatch: "linear-gradient(115deg, #16181c 0% 50%, #e09f3e 50% 100%)"
     },
     {
         id: "slate-harbor",
-        name: "Slate Harbor",
-        tag: "BLUE DARK",
-        swatch: "linear-gradient(135deg, #141c26 0%, #233244 52%, #6d92b3 100%)"
+        name: "Harbor & Mint",
+        tag: "DARK DUAL",
+        swatch: "linear-gradient(115deg, #121b26 0% 50%, #4ec4a0 50% 100%)"
     }
 ];
 
@@ -86,8 +86,8 @@ const GUIDE_STEPS = [
     },
     {
         icon: "05",
-        title: "4 Soothing Themes & Reports",
-        body: "Switch between Retro Sage, Mocha Journal, Charcoal Desk, and Slate Harbor via the palette icon. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
+        title: "4 Dual-Tone Themes & Reports",
+        body: "Switch between Sage & Clay, Paper & Cobalt, Charcoal & Amber, and Harbor & Mint via the palette icon. Open Reports for animated Weekly, Monthly, and Yearly recaps with audio+video export.",
         tip: "Tip: Tap Install App in the top navbar to add FocusFlow to your home screen for offline use."
     }
 ];
@@ -650,7 +650,7 @@ const authReady = (async function initAuth() {
 })();
 
 // ==========================================
-// COMPACT 2x2 SOOTHING THEME POPOVER & UNIFIED PALETTE ICON
+// COMPACT 2x2 DUAL-TONE THEME POPOVER & UNIFIED PALETTE ICON
 // ==========================================
 function applyTheme(themeId, shouldSync) {
     const valid = migrateThemeId(themeId);
@@ -680,7 +680,7 @@ function applyTheme(themeId, shouldSync) {
     const popover = document.createElement("div");
     popover.className = "theme-popover hidden";
     popover.innerHTML = `
-        <div class="theme-popover-title">STUDY THEMES</div>
+        <div class="theme-popover-title">DUAL-TONE THEMES</div>
         <div class="theme-popover-grid">
             ${THEMES.map((t) => `
                 <button type="button" class="theme-circle-btn" data-theme-pick="${t.id}">
@@ -1315,9 +1315,9 @@ if (focusChartCanvas) {
         const w = rect.width;
         const h = rect.height;
         const cs = getComputedStyle(document.documentElement);
-        const accent = cs.getPropertyValue("--accent").trim() || "#5f7a6a";
-        const ink = cs.getPropertyValue("--ink").trim() || "#2f3a34";
-        const muted = cs.getPropertyValue("--muted").trim() || "#5c6860";
+        const accent = cs.getPropertyValue("--accent").trim() || "#c85a3a";
+        const ink = cs.getPropertyValue("--ink").trim() || "#2c3d33";
+        const muted = cs.getPropertyValue("--muted").trim() || "#526458";
 
         const totals = keys7.map((k) =>
             historyLog.reduce((s, item) => (item && item.date === k ? s + (Number(item.minutes) || 0) : s), 0)
