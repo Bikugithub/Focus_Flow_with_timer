@@ -3990,3 +3990,18 @@ body.timer-running .an-tl-node::before {
     0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 6px var(--accent); }
     50%      { box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent); }
 }
+
+
+/* =========================================
+   WORKFLOW 5: REPORTS STUDIO STICKY PLAYER
+   ========================================= */
+.report-studio-grid {
+    align-items: start;
+}
+
+@media (min-width: 860px) {
+    .report-stage-sticky {
+        position: sticky;
+        top: 18px;
+    }
+}
