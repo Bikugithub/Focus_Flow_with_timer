@@ -2,7 +2,6 @@
 // FOCUSFLOW DAILY HABITS ENGINE (habits.js)
 // Individual Dot Sheets • Color-Matched Animated Flames
 // Inline Habit Name & Color Editing (Preserves Full History)
-// Highlighted 10-Stage Year-Long Achievement Ladder
 // ==========================================
 (function () {
     const habitsCard = document.getElementById("habits-card");
@@ -15,19 +14,6 @@
         { id: "ocean",  name: "Ocean",  hex: "#5b90b8", core: "#d8efff" },
         { id: "violet", name: "Violet", hex: "#8d73b8", core: "#ebe0ff" },
         { id: "coral",  name: "Coral",  hex: "#d46a5a", core: "#ffe2dc" }
-    ];
-
-    const ACHIEVEMENT_STAGES = [
-        { id: "s01", num: "01", days: 7,   title: "Beginner",         desc: "First full week intact" },
-        { id: "s02", num: "02", days: 14,  title: "Intermediate",     desc: "Two-week rhythm locked" },
-        { id: "s03", num: "03", days: 21,  title: "Habit Former",     desc: "21-day neural milestone" },
-        { id: "s04", num: "04", days: 30,  title: "Monthly Keeper",   desc: "One complete month" },
-        { id: "s05", num: "05", days: 60,  title: "Steady Scholar",   desc: "Two months consistent" },
-        { id: "s06", num: "06", days: 90,  title: "Quarter Master",   desc: "Full 3-month season" },
-        { id: "s07", num: "07", days: 150, title: "Iron Discipline",  desc: "Five months unbroken" },
-        { id: "s08", num: "08", days: 210, title: "Unshakable",       desc: "Seven months strong" },
-        { id: "s09", num: "09", days: 300, title: "Grand Architect",  desc: "Ten months of mastery" },
-        { id: "s10", num: "10", days: 365, title: "Year-Long Legend", desc: "Full 365-day year" }
     ];
 
     const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -116,10 +102,6 @@
             tone(523.25, 0.00, 0.22, "triangle", 0.12);
             tone(659.25, 0.10, 0.24, "triangle", 0.12);
             tone(783.99, 0.20, 0.38, "sine", 0.14);
-        } else if (kind === "unlock") {
-            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-                tone(f, i * 0.09, i === 3 ? 0.5 : 0.2, "triangle", 0.13);
-            });
         }
     }
 
@@ -130,7 +112,6 @@
             habits: [],
             perfectDates: {},
             bestStreak: 0,
-            unlockedStages: {},
             selectedColor: HABIT_COLORS[0].hex
         };
         const legacy = readJSON("ff_garden_v1", null);
@@ -147,9 +128,6 @@
                 };
             });
             store.bestStreak = Number(legacy.bestStreak) || 0;
-            if (legacy.unlockedStages && typeof legacy.unlockedStages === "object") {
-                store.unlockedStages = Object.assign({}, legacy.unlockedStages);
-            }
             if (legacy.lastPerfectDate) {
                 store.perfectDates[legacy.lastPerfectDate] = true;
             }
@@ -159,10 +137,8 @@
 
     if (!Array.isArray(store.habits)) store.habits = [];
     if (!store.perfectDates || typeof store.perfectDates !== "object") store.perfectDates = {};
-    if (!store.unlockedStages || typeof store.unlockedStages !== "object") store.unlockedStages = {};
     if (!store.selectedColor) store.selectedColor = HABIT_COLORS[0].hex;
 
-    let stagesOpen = false;
     let editingHabitId = null;
     let editingDraftColor = null;
     let undoPayload = null;
@@ -220,14 +196,6 @@
             store.bestStreak = curStreak;
         }
 
-        let newlyUnlocked = null;
-        ACHIEVEMENT_STAGES.forEach((st) => {
-            if (curStreak >= st.days && !store.unlockedStages[st.id]) {
-                store.unlockedStages[st.id] = today;
-                newlyUnlocked = st;
-            }
-        });
-
         saveStore();
 
         if (triggerEffects && allDone && !hadToday) {
@@ -237,13 +205,8 @@
                 void numEl.offsetWidth;
                 numEl.classList.add("is-flipping");
             }
-            if (newlyUnlocked) {
-                playSFX("unlock");
-                flashBanner(`STAGE ${newlyUnlocked.num} UNLOCKED — ${newlyUnlocked.title} (${newlyUnlocked.days}-Day Streak)!`);
-            } else {
-                playSFX("perfect");
-                flashBanner(`Perfect Day! All ${store.habits.length} habits complete — Streak is now ${curStreak}d.`);
-            }
+            playSFX("perfect");
+            flashBanner(`Perfect Day! All ${store.habits.length} habits complete — Streak is now ${curStreak}d.`);
         }
     }
 
@@ -270,7 +233,7 @@
         });
     }
 
-    function renderAchievementHeader() {
+    function renderStreakHeader() {
         const today = dateKey();
         const total = store.habits.length;
         const done = store.habits.filter((h) => h.history && h.history[today]).length;
@@ -283,8 +246,10 @@
 
         const curStreak = computeStreak(store.perfectDates);
         const bestStreak = Math.max(curStreak, Number(store.bestStreak) || 0);
-        document.getElementById("hb-perfect-streak").textContent = `${curStreak}d`;
-        document.getElementById("hb-best-streak").textContent = `${bestStreak}d`;
+        const streakEl = document.getElementById("hb-perfect-streak");
+        const bestEl = document.getElementById("hb-best-streak");
+        if (streakEl) streakEl.textContent = `${curStreak}d`;
+        if (bestEl) bestEl.textContent = `${bestStreak}d`;
 
         const masterFlame = document.getElementById("hb-master-flame");
         if (masterFlame) {
@@ -292,41 +257,6 @@
                 ? { hex: "#d9924c", core: "#fff3c4" }
                 : { hex: "#7ea395", core: "#d8f5e0" };
             masterFlame.innerHTML = buildFlameSVG(masterCol, isPerfectToday || curStreak > 0);
-        }
-
-        const unlockedList = ACHIEVEMENT_STAGES.filter((s) => Boolean(store.unlockedStages[s.id]));
-        const latestStage = unlockedList.length ? unlockedList[unlockedList.length - 1] : null;
-        document.getElementById("hb-current-stage-title").textContent = latestStage ? `${latestStage.num} • ${latestStage.title}` : "Starter";
-        document.getElementById("hb-unlocked-ratio").textContent = `${unlockedList.length} / 10 unlocked`;
-
-        const nextStage = ACHIEVEMENT_STAGES.find((s) => curStreak < s.days) || ACHIEVEMENT_STAGES[ACHIEVEMENT_STAGES.length - 1];
-        const prevDays = ACHIEVEMENT_STAGES.reduce((acc, s) => (s.days < nextStage.days ? s.days : acc), 0);
-        const pct = curStreak >= 365
-            ? 100
-            : Math.min(100, Math.max(0, Math.round(((curStreak - prevDays) / Math.max(1, nextStage.days - prevDays)) * 100)));
-
-        document.getElementById("hb-next-stage-label").textContent = curStreak >= 365
-            ? "ALL 10 STAGES COMPLETE!"
-            : `NEXT: ${nextStage.title.toUpperCase()} (${nextStage.days}d)`;
-        document.getElementById("hb-next-stage-rem").textContent = curStreak >= 365 ? "365d+" : `${Math.max(0, nextStage.days - curStreak)}d left`;
-        document.getElementById("hb-next-stage-fill").style.width = `${pct}%`;
-
-        const grid = document.getElementById("hb-stages-grid");
-        if (grid) {
-            grid.innerHTML = ACHIEVEMENT_STAGES.map((st) => {
-                const earned = store.unlockedStages[st.id];
-                const unlocked = Boolean(earned);
-                return `
-                    <div class="ach-tile ${unlocked ? "is-unlocked" : "is-locked"}" title="${st.desc}">
-                        <div class="ach-top">
-                            <span class="ach-num">${st.num}</span>
-                            <span class="ach-days">${st.days}d</span>
-                        </div>
-                        <strong class="ach-title">${st.title}</strong>
-                        <span class="ach-sub">${unlocked ? `Earned ${earned}` : st.desc}</span>
-                    </div>
-                `;
-            }).join("");
         }
     }
 
@@ -406,7 +336,7 @@
         if (!listEl) return;
 
         if (!store.habits.length) {
-            listEl.innerHTML = `<p class="muted-text todo-empty-msg">No daily habits yet. Pick a flame color above and add your first habit to start building dot sheets and your 10-stage streak.</p>`;
+            listEl.innerHTML = `<p class="muted-text todo-empty-msg">No daily habits yet. Pick a flame color above and add your first habit to start building dot sheets and streaks.</p>`;
             return;
         }
 
@@ -516,23 +446,11 @@
 
     function renderAll() {
         renderColorSwatches();
-        renderAchievementHeader();
+        renderStreakHeader();
         renderHabitCards();
     }
 
     // Event Wiring
-    document.getElementById("btn-toggle-hb-stages")?.addEventListener("click", () => {
-        playSFX("click");
-        stagesOpen = !stagesOpen;
-        const drawer = document.getElementById("hb-stages-drawer");
-        const btn = document.getElementById("btn-toggle-hb-stages");
-        drawer?.classList.toggle("hidden", !stagesOpen);
-        if (btn) {
-            btn.setAttribute("aria-expanded", String(stagesOpen));
-            btn.textContent = stagesOpen ? "10 Stages ▴" : "10 Stages ▾";
-        }
-    });
-
     document.getElementById("hb-add-form")?.addEventListener("submit", (e) => {
         e.preventDefault();
         const inp = document.getElementById("hb-input-name");
