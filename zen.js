@@ -1,19 +1,29 @@
 // ==========================================
-// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v28)
-// Responsive 2-Mode Studio (Meditation • Box Breathe)
-// Live 4-Time Terrarium • 10-Tree Paginated Living Grove • Cloud Sync
+// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v29)
+// 12 Pixel-Art Tree Species • High-End Continuous Growth Terrarium
+// 10-Tree Paginated Living Grove • Automatic 4-Phase Native Sky • Cloud Sync
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
 
     const PLANTS = [
-        { id: "clover", name: "Clover", fullName: "Sage Clover",   swatch: "#5fa366" },
-        { id: "bonsai", name: "Bonsai", fullName: "Mocha Bonsai",  swatch: "#2f7d44" },
-        { id: "sakura", name: "Sakura", fullName: "Sakura Tree",   swatch: "#e88da6" },
-        { id: "pine",   name: "Pine",   fullName: "Alpine Pine",   swatch: "#2b6e5c" },
-        { id: "lotus",  name: "Lotus",  fullName: "Moonlit Lotus", swatch: "#6ca6d9" }
+        // 5 Existing Species
+        { id: "clover",    name: "Clover",    fullName: "Sage Clover",    swatch: "#5fa366" },
+        { id: "bonsai",    name: "Bonsai",    fullName: "Mocha Bonsai",   swatch: "#2f7d44" },
+        { id: "sakura",    name: "Sakura",    fullName: "Sakura Tree",    swatch: "#e88da6" },
+        { id: "pine",      name: "Pine",      fullName: "Alpine Pine",    swatch: "#2b6e5c" },
+        { id: "lotus",     name: "Lotus",     fullName: "Moonlit Lotus",  swatch: "#6ca6d9" },
+        // 7 New High-Visual Species
+        { id: "maple",     name: "Maple",     fullName: "Crimson Maple",  swatch: "#d94b38" },
+        { id: "willow",    name: "Willow",    fullName: "Weeping Willow", swatch: "#6eb87a" },
+        { id: "bamboo",    name: "Bamboo",    fullName: "Jade Bamboo",    swatch: "#4da65a" },
+        { id: "ginkgo",    name: "Ginkgo",    fullName: "Golden Ginkgo",  swatch: "#e8b93c" },
+        { id: "wisteria",  name: "Wisteria",  fullName: "Violet Wisteria",swatch: "#9b72cf" },
+        { id: "banyan",    name: "Banyan",    fullName: "Sacred Banyan",  swatch: "#3b7a48" },
+        { id: "starlight", name: "Astral",    fullName: "Astral Crystal", swatch: "#4ce8ff" }
     ];
 
+    const DEFAULT_COUNTS = PLANTS.reduce((acc, p) => { acc[p.id] = 0; return acc; }, {});
     const VALID_TONES = ["tibetan", "om", "temple", "crystal", "tanpura", "ocean", "rain", "flute", "forest", "silent"];
     const STAGE_NAMES = ["Seed", "Sprout", "Sapling", "Full Bloom"];
     const RING_CIRC = 2 * Math.PI * 108;
@@ -58,7 +68,7 @@
             selectedPlant: "pine",
             tone: "tibetan",
             volume: 0.80,
-            counts: { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 },
+            counts: Object.assign({}, DEFAULT_COUNTS),
             trees: [],
             plotRange: "all",
             plotTag: "all",
@@ -69,7 +79,7 @@
         if (!PLANTS.some((p) => p.id === z.selectedPlant)) z.selectedPlant = "pine";
         if (!VALID_TONES.includes(z.tone)) z.tone = "tibetan";
         if (typeof z.volume !== "number" || isNaN(z.volume)) z.volume = 0.80;
-        if (!z.counts || typeof z.counts !== "object") z.counts = { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 };
+        z.counts = Object.assign({}, DEFAULT_COUNTS, (z.counts && typeof z.counts === "object") ? z.counts : {});
         if (!Array.isArray(z.trees)) z.trees = [];
         if (!Array.isArray(z.savedMixes)) z.savedMixes = [];
         z.hideWithered = Boolean(z.hideWithered);
@@ -127,6 +137,10 @@
     function getProgressFraction() {
         if (!timer.started) return 0;
         const full = Math.max(16, getTotalTargetSec());
+        if (timer.running && timer.endTime) {
+            const remMs = Math.max(0, timer.endTime - Date.now());
+            return Math.min(1, Math.max(0, (full * 1000 - remMs) / (full * 1000)));
+        }
         return Math.min(1, Math.max(0, (full - getRemainingSec()) / full));
     }
 
@@ -789,7 +803,16 @@
             const isWitherPreview = Date.now() < lastPreviewWitherUntil && !timer.started;
             const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
             treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
-            window.FocusFlowZenGarden.drawTerrariumTree(treeCtx, zen.selectedPlant, stageIdx, t, isWitherPreview, treeCanvas.width);
+            window.FocusFlowZenGarden.drawTerrariumTree(
+                treeCtx,
+                zen.selectedPlant,
+                stageIdx,
+                t,
+                isWitherPreview,
+                treeCanvas.width,
+                frac,
+                timer.running
+            );
         }
 
         renderBoxBreathing(Date.now(), t, dt);
@@ -912,7 +935,7 @@
     }
 
     // ==========================================
-    // 5. MAIN DIAL, TREES MODAL & 10-TREE LIVING GROVE
+    // 5. MAIN DIAL, 12-TREE PICKER & 10-TREE LIVING GROVE
     // ==========================================
     const groveCanvas = document.getElementById("zen-grove-canvas");
     const groveCtrl = (groveCanvas && window.FocusFlowZenGarden)
@@ -1020,7 +1043,6 @@
         }
         document.getElementById("btn-zen-giveup")?.classList.toggle("hidden", !timer.started);
 
-        // Update Garden Dock Badge
         const totalBloomed = zen.trees.filter((tr) => tr && tr.status !== "withered").length;
         const badgeEl = document.getElementById("zen-garden-count-badge");
         if (badgeEl) badgeEl.textContent = String(totalBloomed);
@@ -1029,6 +1051,9 @@
     function renderTreesModalGrid() {
         const grid = document.getElementById("zen-trees-grid");
         if (!grid) return;
+        grid.style.maxHeight = "62vh";
+        grid.style.overflowY = "auto";
+        grid.style.paddingRight = "2px";
         grid.innerHTML = "";
 
         PLANTS.forEach((p) => {
@@ -1323,7 +1348,6 @@
     document.getElementById("btn-zen-primary")?.addEventListener("click", startOrToggleZen);
     document.getElementById("btn-zen-giveup")?.addEventListener("click", giveUpZen);
 
-    // Living Grove Filters & 10-Tree Pagination
     document.querySelectorAll("#zen-plot-ranges .todo-mini-filter").forEach((btn) => {
         btn.addEventListener("click", () => {
             playZenCue("click");
