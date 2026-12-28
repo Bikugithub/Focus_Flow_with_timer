@@ -3054,3 +3054,291 @@ body.timer-running .badge-star-b {
         padding: 5px 9px;
     }
 }
+
+
+/* =========================================
+   WORKFLOW 3: FULL-WIDTH RESPONSIVE MINDFULNESS STUDIO
+   & 10-TREE LIVING PIXEL GROVE
+   ========================================= */
+.zen-wide-shell {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.zen-wide-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.zen-wide-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.zen-top-right-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.zen-plant-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-ctrl);
+}
+
+.zen-plant-pill:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Responsive 2-Column Desktop Stretch -> 1-Column Mobile Stack */
+.zen-wide-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: center;
+}
+
+@media (min-width: 860px) {
+    .zen-wide-grid {
+        grid-template-columns: minmax(280px, 0.92fr) minmax(340px, 1.08fr);
+        gap: 28px;
+        padding: 8px 6px;
+    }
+}
+
+.zen-wide-visual {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.zen-wide-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.zen-mode-2tab {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+}
+
+/* 4-Tile Mindfulness Dock */
+.zen-dock-4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    width: 100%;
+}
+
+@media (min-width: 480px) {
+    .zen-dock-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.zen-dock-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 12px 6px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    box-shadow: var(--shadow-ctrl);
+    transition: transform 0.1s ease, border-color 0.14s ease;
+}
+
+.zen-dock-tile:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.zen-dock-ico {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.zen-dock-lbl {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.zen-dock-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 22px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-text);
+    border: 1.5px solid var(--ink);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    text-align: center;
+}
+
+.zen-tip-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    border: 1.5px dashed var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.zen-tip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--accent);
+    flex-shrink: 0;
+}
+
+/* Tree Species Picker Modal */
+.zen-trees-modal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (min-width: 520px) {
+    .zen-trees-modal-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.zen-tree-card-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    box-shadow: var(--shadow-ctrl);
+}
+
+.zen-tree-card-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.zen-tree-card-cv {
+    width: 56px;
+    height: 56px;
+    image-rendering: pixelated;
+}
+
+.zen-tree-card-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.72rem;
+}
+
+.zen-tree-card-meta span {
+    font-size: 0.64rem;
+    color: var(--muted);
+}
+
+/* 10-Tree Living Grove Modal */
+.zen-grove-modal-card {
+    max-width: 760px !important;
+    width: 94vw !important;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.zen-article-modal-card {
+    max-width: 640px !important;
+    width: 94vw !important;
+    max-height: 86vh;
+    overflow-y: auto;
+}
+
+.zen-grove-filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.zen-grove-canvas-wrap {
+    width: 100%;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    background: #142042;
+}
+
+.zen-grove-canvas {
+    display: block;
+    width: 100%;
+    height: 290px;
+    cursor: pointer;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+@media (max-width: 520px) {
+    .zen-grove-canvas {
+        height: 235px;
+    }
+}
+
+.zen-grove-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.zen-grove-page-label {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.56rem;
+    color: var(--muted);
+    text-align: center;
+}
