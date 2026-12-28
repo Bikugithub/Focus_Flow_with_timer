@@ -1,7 +1,7 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v22 STABLE)
-// 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide
-// Multi-User Isolated Cross-Device Supabase Sync + Google & Email Auth
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v23 WORKFLOW 1)
+// Global Left Sidebar + Mobile Hamburger Drawer • 4 Dual-Tone Retro Themes
+// Staggered 4-Card Home Dock • Multi-User Isolated Cross-Device Supabase Sync
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -38,6 +38,7 @@ const THEMES = [
 ];
 
 const PALETTE_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`;
+const HAMBURGER_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`;
 
 const DEFAULT_LABELS = ["Study", "Coding", "Reading", "Work", "General"];
 const DEFAULT_LABEL_COLORS = {
@@ -194,27 +195,106 @@ if (document.readyState === "loading") {
 }
 
 // ==========================================
-// AUTOMATIC 6-TAB NAVBAR + REMOVE LEGACY ? BUTTONS
+// GLOBAL LEFT SIDEBAR + MOBILE HAMBURGER DRAWER (ALL 6 PAGES)
 // ==========================================
-(function initNav6TabSync() {
-    const navLinks = document.querySelector(".nav-links");
-    if (navLinks) {
-        const path = (window.location.pathname || "").toLowerCase();
-        const file = path.split("/").pop() || "index.html";
-        const tabs = [
-            { href: "index.html",     label: "Animated Timer", match: ["", "index.html"] },
-            { href: "todo.html",      label: "To-Do & Habit",  match: ["todo.html", "history.html"] },
-            { href: "zen.html",       label: "Zen Mode",       match: ["zen.html"] },
-            { href: "analytics.html", label: "Analytics",      match: ["analytics.html"] },
-            { href: "report.html",    label: "Reports",        match: ["report.html"] },
-            { href: "settings.html",  label: "Settings",       match: ["settings.html"] }
-        ];
-        navLinks.innerHTML = tabs.map((t) => {
-            const isAct = t.match.includes(file);
-            return `<a href="${t.href}" class="nav-link${isAct ? " active" : ""}">${t.label}</a>`;
-        }).join("");
+(function initGlobalSidebarShell() {
+    const path = (window.location.pathname || "").toLowerCase();
+    const file = path.split("/").pop() || "index.html";
+    const tabs = [
+        { href: "index.html",     label: "Study Timer",    match: ["", "index.html"] },
+        { href: "todo.html",      label: "To-Do & Habits", match: ["todo.html", "history.html"] },
+        { href: "zen.html",       label: "Mindfulness",    match: ["zen.html"] },
+        { href: "analytics.html", label: "Analytics",      match: ["analytics.html"] },
+        { href: "report.html",    label: "Reports",        match: ["report.html"] },
+        { href: "settings.html",  label: "Settings",       match: ["settings.html"] }
+    ];
+
+    const navHTML = tabs.map((t) => {
+        const isAct = t.match.includes(file);
+        return `<a href="${t.href}" class="nav-link${isAct ? " active" : ""}">${t.label}</a>`;
+    }).join("");
+
+    // Upgrade legacy .app-shell pages (todo, zen, analytics, report, settings) into the unified sidebar layout
+    if (!document.getElementById("app-sidebar")) {
+        const legacyShell = document.querySelector(".app-shell");
+        const legacyNavbar = legacyShell ? legacyShell.querySelector(".navbar") : null;
+        if (legacyShell && legacyNavbar) {
+            document.body.classList.add("has-sidebar-layout");
+
+            const backdrop = document.createElement("div");
+            backdrop.className = "sidebar-backdrop hidden";
+            backdrop.id = "sidebar-backdrop";
+            backdrop.setAttribute("aria-hidden", "true");
+
+            const frame = document.createElement("div");
+            frame.className = "app-frame";
+
+            const sidebar = document.createElement("aside");
+            sidebar.className = "app-sidebar";
+            sidebar.id = "app-sidebar";
+            sidebar.setAttribute("aria-label", "Main Navigation");
+            sidebar.innerHTML = `
+                <div class="sidebar-top">
+                    <a href="index.html" class="brand sidebar-brand">FOCUSFLOW</a>
+                    <button type="button" id="btn-close-sidebar" class="icon-btn-sm sidebar-close-btn" aria-label="Close Menu">✕</button>
+                </div>
+                <nav class="nav-links sidebar-nav" aria-label="Primary Navigation">${navHTML}</nav>
+                <div class="sidebar-footer">
+                    <div class="sidebar-motto-box" aria-label="App Motto">
+                        <span class="sidebar-motto-kicker">FOCUSFLOW</span>
+                        <p id="sidebar-motto-text" class="sidebar-motto-text">Deep focus. Zero noise.</p>
+                    </div>
+                </div>
+            `;
+
+            const mainWrap = document.createElement("div");
+            mainWrap.className = "app-main-wrap";
+
+            // Convert legacy navbar into compact workspace topbar while preserving #theme-toggle & #btn-install-app
+            legacyNavbar.classList.add("workspace-topbar");
+            const oldNavLinks = legacyNavbar.querySelector(".nav-links");
+            if (oldNavLinks) oldNavLinks.remove();
+            const oldBrand = legacyNavbar.querySelector(".brand");
+
+            const topbarLeft = document.createElement("div");
+            topbarLeft.className = "topbar-left";
+
+            const hamBtn = document.createElement("button");
+            hamBtn.type = "button";
+            hamBtn.id = "btn-mobile-menu";
+            hamBtn.className = "icon-btn hamburger-btn";
+            hamBtn.setAttribute("aria-label", "Open Navigation Menu");
+            hamBtn.setAttribute("aria-expanded", "false");
+            hamBtn.setAttribute("aria-controls", "app-sidebar");
+            hamBtn.innerHTML = HAMBURGER_ICON_SVG;
+            topbarLeft.appendChild(hamBtn);
+
+            if (oldBrand) {
+                oldBrand.classList.add("topbar-brand");
+                topbarLeft.appendChild(oldBrand);
+            } else {
+                const b = document.createElement("a");
+                b.href = "index.html";
+                b.className = "brand topbar-brand";
+                b.textContent = "FOCUSFLOW";
+                topbarLeft.appendChild(b);
+            }
+            legacyNavbar.prepend(topbarLeft);
+
+            legacyShell.parentNode.insertBefore(backdrop, legacyShell);
+            legacyShell.parentNode.insertBefore(frame, legacyShell);
+            frame.appendChild(sidebar);
+            frame.appendChild(mainWrap);
+            mainWrap.appendChild(legacyShell);
+        }
     }
 
+    // Sync nav links text & active states
+    document.querySelectorAll(".nav-links").forEach((el) => {
+        el.innerHTML = navHTML;
+    });
+
+    // Clean nav actions & ensure Install App button exists
     const navActions = document.querySelector(".nav-actions");
     if (navActions) {
         navActions.querySelectorAll("#btn-global-guide, #btn-open-guide, .nav-help-btn").forEach((el) => el.remove());
@@ -227,6 +307,56 @@ if (document.readyState === "loading") {
             btn.title = "Install FocusFlow App";
             btn.textContent = "Install App";
             navActions.prepend(btn);
+        }
+    }
+
+    // Wire Mobile Hamburger Slide-Out Drawer
+    const sidebarEl = document.getElementById("app-sidebar");
+    const backdropEl = document.getElementById("sidebar-backdrop");
+    const openBtn = document.getElementById("btn-mobile-menu");
+    const closeBtn = document.getElementById("btn-close-sidebar");
+
+    function setSidebarOpen(isOpen) {
+        if (!sidebarEl) return;
+        sidebarEl.classList.toggle("is-open", isOpen);
+        backdropEl?.classList.toggle("hidden", !isOpen);
+        document.body.classList.toggle("sidebar-open", isOpen);
+        openBtn?.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    openBtn?.addEventListener("click", () => {
+        setSidebarOpen(!sidebarEl?.classList.contains("is-open"));
+    });
+    closeBtn?.addEventListener("click", () => setSidebarOpen(false));
+    backdropEl?.addEventListener("click", () => setSidebarOpen(false));
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && sidebarEl?.classList.contains("is-open")) {
+            setSidebarOpen(false);
+        }
+    });
+
+    // Retro Motto Once-on-Load Typewriter Animation
+    const mottoEl = document.getElementById("sidebar-motto-text");
+    if (mottoEl) {
+        const fullMotto = "Deep focus. Zero noise.";
+        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) {
+            mottoEl.textContent = fullMotto;
+        } else {
+            mottoEl.textContent = "";
+            let idx = 0;
+            const typeStep = () => {
+                if (document.body.classList.contains("timer-running")) {
+                    mottoEl.textContent = fullMotto;
+                    return;
+                }
+                idx++;
+                mottoEl.textContent = fullMotto.slice(0, idx);
+                if (idx < fullMotto.length) {
+                    setTimeout(typeStep, 42);
+                }
+            };
+            setTimeout(typeStep, 180);
         }
     }
 })();
@@ -574,7 +704,6 @@ const CLOUD_WATCH_KEYS = {
     "ff_day_off_v1": true
 };
 
-// Automatically push any localStorage writes from todo.js, habits.js, zen.js, or analytics
 (function initAutoLocalToCloudBridge() {
     try {
         const origSetItem = Storage.prototype.setItem;
@@ -590,7 +719,6 @@ const CLOUD_WATCH_KEYS = {
     } catch (e) {}
 })();
 
-// Clears per-user local data ONLY on explicit Sign Out or true account switch
 function wipeLocalUserData() {
     clearTimeout(pendingCloudTimer);
     pendingCloudTimer = null;
@@ -833,7 +961,6 @@ async function clearLogsFromCloud() {
 function hydrateSignedInSession(user, isExplicitFreshSignIn) {
     if (!user) return Promise.resolve(null);
 
-    // Prevent concurrent duplicate hydration for the same user
     if (activeHydrationPromise && lastSyncedUserId === user.id && !isExplicitFreshSignIn) {
         return activeHydrationPromise;
     }
@@ -841,7 +968,6 @@ function hydrateSignedInSession(user, isExplicitFreshSignIn) {
     const prevUid = localStorage.getItem("ff_last_user_id") || "";
     const switchedAccount = Boolean(prevUid && prevUid !== user.id);
 
-    // Only wipe local cache when switching to a DIFFERENT account (never on normal tab navigation)
     if (switchedAccount) {
         wipeLocalUserData();
     }
@@ -851,7 +977,6 @@ function hydrateSignedInSession(user, isExplicitFreshSignIn) {
     try { localStorage.setItem("ff_last_user_id", user.id); } catch (e) {}
     setUserProfileFromAuth(user);
 
-    // Immediately show signed-in state in UI before background network pull finishes
     if (typeof onAuthStateUpdated === "function") {
         onAuthStateUpdated(isExplicitFreshSignIn ? "Syncing your account..." : "");
     }
@@ -892,7 +1017,6 @@ const authReady = (async function initAuth() {
     return currentUser;
 })();
 
-// IMPORTANT: Defer async Supabase calls with setTimeout(0) to avoid Supabase v2 auth lock deadlocks
 if (db && db.auth && typeof db.auth.onAuthStateChange === "function") {
     db.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_IN" && session && session.user) {
@@ -1102,42 +1226,138 @@ function wireFeedbackForm(formId, textId, statusId, groupName, onDone) {
     });
 }
 
-function refreshHomeShortcuts() {
-    const elTodo = document.getElementById("home-sc-todo");
-    const elHabit = document.getElementById("home-sc-habit");
-    const elZen = document.getElementById("home-sc-zen");
-    if (!elTodo && !elHabit && !elZen) return;
+// ==========================================
+// HOME 4-CARD STAGGERED ANIMATED DOCK ENGINE
+// (Freezes Automatically When Study Timer Is Running)
+// ==========================================
+const homeDockState = {
+    reports: [
+        { tag: "WEEKLY",  line: "Animated weekly recap",   href: "report.html?period=weekly" },
+        { tag: "MONTHLY", line: "Monthly focus breakdown", href: "report.html?period=monthly" },
+        { tag: "YEARLY",  line: "Yearly study milestones", href: "report.html?period=yearly" }
+    ],
+    todo: [],
+    habits: [],
+    timeline: [],
+    idx: { reports: 0, todo: 0, habits: 0, timeline: 0 },
+    heartbeatStarted: false
+};
 
+function renderTickerSlot(elId, item, animate) {
+    const el = document.getElementById(elId);
+    if (!el || !item) return;
+    const apply = () => {
+        el.innerHTML = `<span class="ticker-tag">${escapeHTML(item.tag)}</span><span class="ticker-line">${escapeHTML(item.line)}</span>`;
+        if (elId === "ticker-reports" && item.href) {
+            const card = document.getElementById("dock-card-reports");
+            if (card) card.setAttribute("href", item.href);
+        }
+    };
+    if (!animate) {
+        apply();
+        return;
+    }
+    el.classList.add("is-fading");
+    setTimeout(() => {
+        apply();
+        el.classList.remove("is-fading");
+    }, 280);
+}
+
+function refreshHomeShortcuts() {
     const today = getLocalDateKey();
 
-    if (elTodo) {
-        let tasks = loadJSON("ff_todo_tasks_v1", null);
-        if (!Array.isArray(tasks)) {
-            const f = loadJSON("ff_forest_v1", null);
-            tasks = (f && Array.isArray(f.tasks)) ? f.tasks : [];
-        }
-        const pending = tasks.filter((t) => t && !t.done).length;
-        elTodo.textContent = `${pending} pending`;
+    // 1. To-Do top 3 pending tasks
+    let tasks = loadJSON("ff_todo_tasks_v1", null);
+    if (!Array.isArray(tasks)) {
+        const f = loadJSON("ff_forest_v1", null);
+        tasks = (f && Array.isArray(f.tasks)) ? f.tasks : [];
+    }
+    const pendingList = tasks.filter((t) => t && !t.done);
+    const elTodo = document.getElementById("home-sc-todo");
+    if (elTodo) elTodo.textContent = String(pendingList.length);
+
+    if (pendingList.length === 0) {
+        homeDockState.todo = [{ tag: "TOP TASKS", line: "All caught up!" }];
+    } else {
+        const top3 = pendingList.slice(0, 3);
+        homeDockState.todo = top3.map((t, i) => ({
+            tag: `TASK ${i + 1}/${top3.length}`,
+            line: String(t.title || t.text || "Untitled task").slice(0, 44)
+        }));
     }
 
-    if (elHabit) {
-        const hb = loadJSON("ff_habits_v1", null);
-        const list = (hb && Array.isArray(hb.habits)) ? hb.habits : [];
-        const done = list.filter((h) => h && h.history && h.history[today]).length;
-        elHabit.textContent = `${done}/${list.length} today`;
+    // 2. Habits top 3
+    const hb = loadJSON("ff_habits_v1", null);
+    const hList = (hb && Array.isArray(hb.habits)) ? hb.habits : [];
+    const hDone = hList.filter((h) => h && h.history && h.history[today]).length;
+    const elHabit = document.getElementById("home-sc-habit");
+    if (elHabit) elHabit.textContent = `${hDone}/${hList.length}`;
+
+    if (hList.length === 0) {
+        homeDockState.habits = [{ tag: "STREAKS", line: "No habits added yet" }];
+    } else {
+        const ordered = hList.slice().sort((a, b) => {
+            const aDone = Boolean(a && a.history && a.history[today]);
+            const bDone = Boolean(b && b.history && b.history[today]);
+            return Number(aDone) - Number(bDone);
+        }).slice(0, 3);
+        homeDockState.habits = ordered.map((h, i) => {
+            const doneToday = Boolean(h && h.history && h.history[today]);
+            return {
+                tag: doneToday ? `DONE ${i + 1}/${ordered.length}` : `TODO ${i + 1}/${ordered.length}`,
+                line: String(h.name || h.title || "Daily Habit").slice(0, 44)
+            };
+        });
     }
 
-    if (elZen) {
-        const z = loadJSON("ff_zen_v1", null);
-        const counts = (z && z.counts) ? z.counts : {};
-        const total = Object.values(counts).reduce((s, n) => s + (Number(n) || 0), 0);
-        elZen.textContent = `${total} tree${total === 1 ? "" : "s"} grown`;
+    // 3. Session Timeline (3 most recent study blocks)
+    const recent3 = (historyLog || []).slice(0, 3);
+    const recentBadge = document.getElementById("recent-count-badge");
+    if (recentBadge) recentBadge.textContent = String((historyLog || []).length);
+
+    if (recent3.length === 0) {
+        homeDockState.timeline = [{ tag: "RECENT", line: "No study blocks yet" }];
+    } else {
+        homeDockState.timeline = recent3.map((item) => ({
+            tag: `${String(item.label || "General").toUpperCase()} • ${item.minutes}M`,
+            line: `${item.task || "Focused Session"}${item.time ? ` (${item.time})` : ""}`
+        }));
+    }
+
+    // Render current items immediately
+    renderTickerSlot("ticker-reports", homeDockState.reports[homeDockState.idx.reports % homeDockState.reports.length], false);
+    renderTickerSlot("ticker-todo", homeDockState.todo[homeDockState.idx.todo % homeDockState.todo.length], false);
+    renderTickerSlot("ticker-habits", homeDockState.habits[homeDockState.idx.habits % homeDockState.habits.length], false);
+    renderTickerSlot("ticker-timeline", homeDockState.timeline[homeDockState.idx.timeline % homeDockState.timeline.length], false);
+
+    // Start single staggered heartbeat (advances ONE card every 1.6s -> each card holds ~6.4s, never simultaneous)
+    if (!homeDockState.heartbeatStarted && document.getElementById("ticker-reports")) {
+        homeDockState.heartbeatStarted = true;
+        const order = ["reports", "todo", "habits", "timeline"];
+        const elMap = {
+            reports: "ticker-reports",
+            todo: "ticker-todo",
+            habits: "ticker-habits",
+            timeline: "ticker-timeline"
+        };
+        let step = 0;
+        setInterval(() => {
+            // Zero-distraction lock: stop all animations while study timer is running or tab hidden
+            if (document.body.classList.contains("timer-running") || document.hidden) return;
+            const key = order[step % order.length];
+            step++;
+            const arr = homeDockState[key];
+            if (!Array.isArray(arr) || arr.length <= 1) return;
+            homeDockState.idx[key] = (homeDockState.idx[key] + 1) % arr.length;
+            renderTickerSlot(elMap[key], arr[homeDockState.idx[key]], true);
+        }, 1600);
     }
 }
 window.FocusFlowRefreshShortcuts = refreshHomeShortcuts;
 
 // ==========================================
-// PAGE 1: COLLAPSIBLE FOCUS LAUNCHPAD (index.html)
+// PAGE 1: STUDY TIMER HOME (index.html)
 // ==========================================
 const launchpadCard = document.getElementById("launchpad-card");
 if (launchpadCard) {
@@ -1249,33 +1469,6 @@ if (launchpadCard) {
         if (elSes) elSes.textContent = String(stats.todayCount);
         if (elStr) elStr.textContent = stats.streak + "d";
 
-        const recentBadge = document.getElementById("recent-count-badge");
-        if (recentBadge) recentBadge.textContent = String(historyLog.length);
-
-        const miniList = document.getElementById("recent-mini-log");
-        if (miniList) {
-            const recent = historyLog.slice(0, 4);
-            if (recent.length === 0) {
-                miniList.innerHTML = `<p class="muted-text">No sessions saved yet.</p>`;
-            } else {
-                miniList.innerHTML = recent.map((item) => {
-                    const col = getLabelColor(item.label);
-                    const fg = getContrastTextColor(col);
-                    return `
-                        <div class="log-item">
-                            <div class="log-main">
-                                <div class="log-top-line">
-                                    <span class="label-chip" style="background:${col}; color:${fg};">${escapeHTML(item.label || "General")}</span>
-                                    <span class="log-task">${escapeHTML(item.task || "Focused Session")}</span>
-                                </div>
-                                <span class="log-meta">${escapeHTML(item.date)} • ${escapeHTML(item.time || "")}</span>
-                            </div>
-                            <span class="log-badge">${item.minutes}m</span>
-                        </div>
-                    `;
-                }).join("");
-            }
-        }
         refreshHomeShortcuts();
         if (window.FocusFlowEngine) window.FocusFlowEngine.syncAllUI();
     }
@@ -1328,7 +1521,7 @@ if (launchpadCard) {
                 renderLabelPills();
                 renderLabelManager();
                 if (labelModalMsg) {
-                    labelModalMsg.textContent = "Label updated.";
+                    labelModalMsg.textContent = "Subject updated.";
                     setTimeout(() => { labelModalMsg.textContent = ""; }, 2000);
                 }
             });
@@ -1348,6 +1541,9 @@ if (launchpadCard) {
     }
 
     document.getElementById("btn-close-label-x")?.addEventListener("click", () => labelModal?.classList.add("hidden"));
+    labelModal?.addEventListener("click", (e) => {
+        if (e.target === labelModal) labelModal.classList.add("hidden");
+    });
 
     document.getElementById("add-label-form")?.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1365,11 +1561,6 @@ if (launchpadCard) {
         renderLabelManager();
     });
 
-    const fbModal = document.getElementById("feedback-modal");
-    document.getElementById("btn-open-feedback")?.addEventListener("click", () => fbModal?.classList.remove("hidden"));
-    document.getElementById("btn-close-fb-x")?.addEventListener("click", () => fbModal?.classList.add("hidden"));
-    wireFeedbackForm("modal-feedback-form", "modal-fb-text", "modal-fb-status", "modal", () => fbModal?.classList.add("hidden"));
-
     renderLabelPills();
     updateTodayWidgets();
 
@@ -1377,6 +1568,11 @@ if (launchpadCard) {
         renderLabelPills();
         updateTodayWidgets();
     };
+
+    window.FocusFlowCloud.onSynced(() => {
+        renderLabelPills();
+        updateTodayWidgets();
+    });
 
     authReady.then(() => {
         renderLabelPills();
@@ -1401,7 +1597,7 @@ if (fullHistoryList) {
         const all = new Set(["ALL", ...sessionLabels]);
         historyLog.forEach((h) => { if (h && h.label) all.add(h.label); });
         labelFilter.innerHTML = Array.from(all).map((lbl) =>
-            `<option value="${escapeHTML(lbl)}">${lbl === "ALL" ? "All Labels" : escapeHTML(lbl)}</option>`
+            `<option value="${escapeHTML(lbl)}">${lbl === "ALL" ? "All Subjects" : escapeHTML(lbl)}</option>`
         ).join("");
         labelFilter.value = all.has(current) ? current : "ALL";
     }
@@ -1546,7 +1742,7 @@ if (focusChartCanvas) {
         if (breakdownEl) {
             const entries = Object.entries(labelTotals).sort((a, b) => b[1] - a[1]);
             if (!entries.length) {
-                breakdownEl.innerHTML = `<p class="muted-text">Complete a session in the last 7 days to see your label breakdown.</p>`;
+                breakdownEl.innerHTML = `<p class="muted-text">Complete a session in the last 7 days to see your subject breakdown.</p>`;
             } else {
                 const maxVal = Math.max(1, entries[0][1]);
                 breakdownEl.innerHTML = entries.map(([lbl, mins]) => {
@@ -2103,7 +2299,7 @@ if (settingsForm) {
             authForm?.classList.add("hidden");
             logoutBtn?.classList.remove("hidden");
         } else {
-            if (authStatus) authStatus.textContent = "Sign in with Google or email to sync your sessions, To-Do, Habits, Zen Garden, Day Offs, and settings across devices.";
+            if (authStatus) authStatus.textContent = "Sign in with Google or email to sync your sessions, To-Do, Habits, Mindfulness Garden, Day Offs, and settings across devices.";
             googleWrap?.classList.remove("hidden");
             authForm?.classList.remove("hidden");
             logoutBtn?.classList.add("hidden");
