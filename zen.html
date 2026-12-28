@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Zen Mode</title>
+    <title>FocusFlow | Mindfulness</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#c85a3a">
@@ -23,204 +23,8 @@
         })();
     </script>
     <link rel="stylesheet" href="style.css">
-    <style>
-        /* Scoped Minimal Zen Wireframe Layout (100% Native Theme Variables) */
-        .zen-minimal-shell {
-            max-width: 560px;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-        .zen-minimal-card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-            text-align: center;
-            padding: 18px 16px 20px;
-        }
-        .zen-top-meta {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            min-height: 24px;
-        }
-        .zen-active-plant-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-family: "Silkscreen", monospace;
-            font-size: 0.56rem;
-            color: var(--text);
-            background: var(--surface-2);
-            border: 1.5px solid var(--border);
-            padding: 3px 8px;
-            border-radius: 6px;
-        }
-        .zen-active-plant-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 2px;
-            border: 1px solid var(--ink);
-            flex-shrink: 0;
-        }
-
-        /* 2-Mode Toggle (Below Primary Button) */
-        .zen-mode-2tab {
-            width: 100%;
-            max-width: 420px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            background: var(--surface-2);
-            border: 1.5px solid var(--border);
-            border-radius: 9px;
-            padding: 4px;
-        }
-        .zen-mode-2tab .gd-mode-btn {
-            padding: 8px 10px;
-            font-size: 0.74rem;
-        }
-
-        /* 4 Compact Action Buttons Row */
-        .zen-dock-4 {
-            width: 100%;
-            max-width: 440px;
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 7px;
-        }
-        .zen-dock-btn {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 9px 4px;
-            border-radius: 8px;
-            border: 1.5px solid var(--border);
-            background: var(--surface-2);
-            color: var(--text);
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: var(--shadow-ctrl);
-            transition: transform 0.08s ease, border-color 0.14s ease, background-color 0.14s ease;
-        }
-        .zen-dock-btn:active {
-            transform: translate(1px, 1px);
-        }
-        .zen-dock-btn.has-active {
-            border-color: var(--accent);
-            background: var(--accent-soft);
-        }
-        .zen-dock-icon {
-            font-size: 1.05rem;
-            line-height: 1.1;
-        }
-        .zen-dock-label {
-            font-size: 0.62rem;
-            line-height: 1.2;
-            text-align: center;
-            word-break: break-word;
-        }
-        .zen-dock-badge {
-            position: absolute;
-            top: -5px;
-            right: -4px;
-            font-family: "Silkscreen", monospace;
-            font-size: 0.48rem;
-            padding: 1px 5px;
-            border-radius: 5px;
-            background: var(--accent);
-            color: var(--accent-text);
-            border: 1.5px solid var(--border);
-        }
-
-        /* 5-Second Rotating Benefit One-Liner */
-        .zen-benefit-strip {
-            width: 100%;
-            max-width: 440px;
-            padding: 10px 12px;
-            border-radius: 8px;
-            background: var(--surface-2);
-            border: 1.5px dashed var(--border);
-            border-left: 4px solid var(--accent);
-            text-align: left;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 46px;
-        }
-        .zen-benefit-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 2px;
-            background: var(--accent);
-            flex-shrink: 0;
-        }
-        .zen-benefit-text {
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: var(--muted);
-            line-height: 1.4;
-            transition: opacity 0.35s ease;
-        }
-        .zen-benefit-text.is-fading {
-            opacity: 0;
-        }
-
-        /* Drawer / Modal Sizing & 10-Tree Grid */
-        .zen-modal-wide {
-            max-width: 660px;
-        }
-        .zen-trees-grid-10 {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-        }
-        @media (min-width: 460px) {
-            .zen-trees-grid-10 {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
-            }
-        }
-        .zen-tree-card-btn {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            padding: 8px 4px;
-            border-radius: 8px;
-            background: var(--surface-2);
-            border: 2px solid var(--border);
-            color: var(--text);
-            cursor: pointer;
-            box-shadow: var(--shadow-ctrl);
-            transition: transform 0.08s ease, border-color 0.14s ease;
-        }
-        .zen-tree-card-btn.active {
-            background: var(--surface);
-            border-color: var(--accent);
-            box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-ctrl);
-        }
-        .zen-tree-card-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-        .zen-tree-thumb {
-            width: 52px;
-            height: 52px;
-            border-radius: 6px;
-            border: 1.5px solid var(--border);
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
-        }
-    </style>
 </head>
-<body>
+<body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
         <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
@@ -230,308 +34,312 @@
         <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </div>
 
-    <div class="app-shell">
-        <header class="navbar">
-            <a href="index.html" class="brand">FOCUSFLOW</a>
-            <nav class="nav-links" aria-label="Primary Navigation">
-                <a href="index.html" class="nav-link">Animated Timer</a>
-                <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
-                <a href="zen.html" class="nav-link active">Zen Mode</a>
+    <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="app-frame">
+        <!-- LEFT SIDEBAR -->
+        <aside class="app-sidebar" id="app-sidebar" aria-label="Main Navigation">
+            <div class="sidebar-top">
+                <a href="index.html" class="brand sidebar-brand">FOCUSFLOW</a>
+                <button type="button" id="btn-close-sidebar" class="icon-btn-sm sidebar-close-btn" aria-label="Close Menu">✕</button>
+            </div>
+            <nav class="nav-links sidebar-nav" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Study Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
+                <a href="zen.html" class="nav-link active">Mindfulness</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
-                <a href="settings.html" class="nav-link">Settings</a>
+                <a href="achievements.html" class="nav-link">Achievements</a>
             </nav>
-            <div class="nav-actions">
-                <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                </button>
-            </div>
-        </header>
-
-        <!-- Status / Bloom / Wither Banner -->
-        <div id="zen-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
-            <span id="zen-banner-tag" class="dwa-sub-pill">BLOOMED</span>
-            <p id="zen-banner-text" class="todo-celeb-text"></p>
-            <button type="button" id="btn-zen-banner-close" class="icon-btn-sm" aria-label="Dismiss">✕</button>
-        </div>
-
-        <main class="zen-minimal-shell">
-            <section class="card zen-minimal-card" id="zen-dial-card">
-                <!-- Minimal Top Status Row -->
-                <div class="zen-top-meta">
-                    <span id="zen-active-plant-pill" class="zen-active-plant-pill">
-                        <span id="zen-active-plant-dot" class="zen-active-plant-dot"></span>
-                        <span id="zen-active-plant-name">Moonlit Lotus</span>
-                    </span>
-                    <span id="zen-cycle-pill" class="dwa-sub-pill hidden">CYCLE 0 / 10</span>
+            <div class="sidebar-footer">
+                <div class="sidebar-motto-box" aria-label="App Motto">
+                    <span class="sidebar-motto-kicker">FOCUSFLOW</span>
+                    <p id="sidebar-motto-text" class="sidebar-motto-text">Deep focus. Zero noise.</p>
                 </div>
+            </div>
+        </aside>
 
-                <!-- 1. TOP HERO: 3D Flippable Plant / Box Breathing Canvas -->
-                <div class="zen-flip-stage">
-                    <div class="zen-flip-scene" id="zen-flip-scene">
-                        <div class="zen-flip-card is-garden-face" id="zen-flip-card">
-                            <!-- FRONT FACE: Box Breathing -->
-                            <div class="zen-flip-face zen-flip-front" id="zen-face-box" aria-live="polite">
-                                <div class="zen-box-canvas-wrap zen-box-card-wrap">
-                                    <canvas id="zen-box-canvas" width="268" height="268"></canvas>
-                                    <div class="zen-box-overlay">
-                                        <span id="zen-box-phase" class="zen-box-phase">READY</span>
-                                        <strong id="zen-box-count" class="zen-box-count">4</strong>
+        <!-- MAIN WORKSPACE -->
+        <div class="app-main-wrap">
+            <header class="navbar workspace-topbar">
+                <div class="topbar-left">
+                    <button type="button" id="btn-mobile-menu" class="icon-btn hamburger-btn" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="app-sidebar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <a href="index.html" class="brand topbar-brand">FOCUSFLOW</a>
+                </div>
+                <div class="nav-actions">
+                    <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                    <a href="settings.html" id="btn-nav-settings" class="icon-btn" title="Settings &amp; Sync" aria-label="Settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </a>
+                    <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Status / Bloom / Wither Banner -->
+            <div id="zen-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
+                <span id="zen-banner-tag" class="dwa-sub-pill">BLOOMED</span>
+                <p id="zen-banner-text" class="todo-celeb-text"></p>
+                <button type="button" id="btn-zen-banner-close" class="icon-btn-sm" aria-label="Dismiss">✕</button>
+            </div>
+
+            <!-- FULL-WIDTH RESPONSIVE MINDFULNESS STUDIO -->
+            <main class="zen-wide-shell">
+                <section class="card zen-wide-card" id="zen-dial-card">
+                    <div class="zen-wide-top-bar">
+                        <button type="button" id="zen-active-plant-pill" class="zen-plant-pill" title="Change Tree Species">
+                            <span id="zen-active-plant-dot" class="gd-species-dot" style="background:#2b6e5c"></span>
+                            <span id="zen-active-plant-name">Alpine Pine</span>
+                        </button>
+                        <div class="zen-top-right-pills">
+                            <span id="zen-sky-phase-pill" class="garden-stage-tag">☀️ AFTERNOON</span>
+                            <span id="zen-cycle-pill" class="dwa-sub-pill hidden">CYCLE 0 / 10</span>
+                        </div>
+                    </div>
+
+                    <!-- 2-COLUMN DESKTOP SPLIT (Stacks cleanly on mobile) -->
+                    <div class="zen-wide-grid">
+                        <!-- LEFT: 3D FLIPPABLE TERRARIUM & BOX BREATHING -->
+                        <div class="zen-wide-visual">
+                            <div class="zen-flip-stage">
+                                <div class="zen-flip-scene" id="zen-flip-scene">
+                                    <div class="zen-flip-card is-garden-face" id="zen-flip-card">
+                                        <!-- FRONT FACE: Box Breathing -->
+                                        <div class="zen-flip-face zen-flip-front" id="zen-face-box" aria-live="polite">
+                                            <div class="zen-box-canvas-wrap zen-box-card-wrap">
+                                                <canvas id="zen-box-canvas" width="268" height="268"></canvas>
+                                                <div class="zen-box-overlay">
+                                                    <span id="zen-box-phase" class="zen-box-phase">READY</span>
+                                                    <strong id="zen-box-count" class="zen-box-count">4</strong>
+                                                </div>
+                                            </div>
+                                            <span class="zen-box-caption">4s Inhale • 4s Hold • 4s Exhale • 4s Hold</span>
+                                        </div>
+
+                                        <!-- BACK FACE: Living 4-Time Circular Terrarium -->
+                                        <div class="zen-flip-face zen-flip-back" id="zen-face-garden">
+                                            <div class="gd-ring-wrap" id="zen-ring-wrap">
+                                                <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+                                                    <circle class="gd-ring-track" cx="120" cy="120" r="108"/>
+                                                    <circle class="gd-ring-fill" id="zen-ring-fill" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"/>
+                                                </svg>
+                                                <div class="gd-circle-viewport">
+                                                    <canvas id="zen-tree-canvas" width="200" height="200"></canvas>
+                                                </div>
+                                                <span id="zen-stage-pill" class="gd-stage-pill">STAGE 1 • SEED</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                                <span class="zen-box-caption">4s Inhale • 4s Hold • 4s Exhale • 4s Hold</span>
+
+                                <div id="zen-flip-bar" class="zen-flip-bar hidden">
+                                    <button type="button" id="btn-zen-flip" class="btn-mini zen-flip-pill">↻ Peek Garden (3.5s)</button>
+                                    <span id="zen-flip-hint" class="zen-flip-hint">Auto-peeks on plant growth</span>
+                                    <div id="zen-flip-timer-track" class="zen-flip-timer-track hidden" aria-hidden="true">
+                                        <div id="zen-flip-timer-fill" class="zen-flip-timer-fill"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT: CLOCK, CONTROLS, MODE TOGGLE & 4-TILE DOCK -->
+                        <div class="zen-wide-controls">
+                            <div class="gd-clock-block">
+                                <div id="zen-clock-display" class="gd-clock-display">10:00</div>
+                                <p id="zen-session-sub" class="muted-text" style="font-size: 0.78rem;">Sit comfortably, soften your focus, and let your seed bloom.</p>
                             </div>
 
-                            <!-- BACK FACE: Blooming Plant Dial -->
-                            <div class="zen-flip-face zen-flip-back" id="zen-face-garden">
-                                <div class="gd-ring-wrap" id="zen-ring-wrap">
-                                    <svg class="gd-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
-                                        <circle class="gd-ring-track" cx="120" cy="120" r="108"/>
-                                        <circle class="gd-ring-fill" id="zen-ring-fill" cx="120" cy="120" r="108" stroke-dasharray="678.58" stroke-dashoffset="678.58"/>
-                                    </svg>
-                                    <div class="gd-circle-viewport">
-                                        <canvas id="zen-tree-canvas" width="200" height="200"></canvas>
-                                    </div>
-                                    <span id="zen-stage-pill" class="gd-stage-pill">Stage 1 • Seed</span>
+                            <!-- Meditation Duration Controls -->
+                            <div id="zen-med-controls" class="gd-duration-controls">
+                                <div class="gd-preset-row" role="group" aria-label="Meditation Duration Presets">
+                                    <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="5">5m</button>
+                                    <button type="button" class="zen-preset-btn zen-dur-btn active" data-mins="10">10m</button>
+                                    <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="15">15m</button>
+                                    <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="20">20m</button>
+                                    <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="30">30m</button>
                                 </div>
+                                <div class="gd-slider-row">
+                                    <span class="gd-slider-edge">3m</span>
+                                    <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Meditation Duration in Minutes">
+                                    <span class="gd-slider-edge">60m</span>
+                                </div>
+                            </div>
+
+                            <!-- Box Breathing Cycle Controls -->
+                            <div id="zen-box-controls" class="gd-duration-controls hidden">
+                                <div class="gd-preset-row" role="group" aria-label="Box Breathing Cycle Presets">
+                                    <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
+                                    <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
+                                    <button type="button" class="zen-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
+                                    <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
+                                    <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
+                                </div>
+                                <div class="gd-slider-row">
+                                    <span class="gd-slider-edge">5×</span>
+                                    <input type="range" id="zen-cycle-slider" min="5" max="20" step="1" value="10" aria-label="Box Breathing Cycles">
+                                    <span class="gd-slider-edge">20×</span>
+                                </div>
+                                <span id="zen-cycle-duration-label" class="zen-box-caption">10 cycles = 2m 40s (1 cycle = 16s box)</span>
+                            </div>
+
+                            <!-- Primary Action -->
+                            <div class="gd-action-row">
+                                <button type="button" id="btn-zen-primary" class="btn-primary gd-main-btn">Plant &amp; Meditate</button>
+                                <button type="button" id="btn-zen-giveup" class="btn-danger-sm gd-giveup-btn hidden">Give Up</button>
+                            </div>
+
+                            <!-- 2-Mode Switch: Meditation | Box Breathe -->
+                            <div class="gd-mode-switch zen-mode-2tab" role="tablist" aria-label="Mindfulness Mode">
+                                <button type="button" class="gd-mode-btn zen-practice-btn active" data-practice="meditation" role="tab" aria-selected="true">Meditation</button>
+                                <button type="button" class="gd-mode-btn zen-practice-btn" data-practice="breathing" role="tab" aria-selected="false">Box Breathe</button>
+                            </div>
+
+                            <!-- 4-Tile Utility Dock -->
+                            <div class="zen-dock-4" aria-label="Mindfulness Tools">
+                                <button type="button" id="btn-open-trees" class="zen-dock-tile">
+                                    <span class="zen-dock-ico" aria-hidden="true">🌳</span>
+                                    <span class="zen-dock-lbl">Trees</span>
+                                </button>
+                                <button type="button" id="btn-open-music" class="zen-dock-tile">
+                                    <span class="zen-dock-ico" aria-hidden="true">🎵</span>
+                                    <span class="zen-dock-lbl">Music</span>
+                                </button>
+                                <button type="button" id="btn-open-articles" class="zen-dock-tile">
+                                    <span class="zen-dock-ico" aria-hidden="true">📖</span>
+                                    <span class="zen-dock-lbl">Inspiring Articles</span>
+                                </button>
+                                <button type="button" id="btn-open-garden" class="zen-dock-tile">
+                                    <span id="zen-garden-count-badge" class="zen-dock-badge">0</span>
+                                    <span class="zen-dock-ico" aria-hidden="true">🪴</span>
+                                    <span class="zen-dock-lbl">Garden</span>
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Flip Control Pill (Visible in Box Breathing Mode) -->
-                    <div id="zen-flip-bar" class="zen-flip-bar hidden">
-                        <button type="button" id="btn-zen-flip" class="btn-mini zen-flip-pill">↻ Peek Garden (3.5s)</button>
-                        <span id="zen-flip-hint" class="zen-flip-hint">Auto-peeks on plant growth</span>
-                        <div id="zen-flip-timer-track" class="zen-flip-timer-track hidden" aria-hidden="true">
-                            <div id="zen-flip-timer-fill" class="zen-flip-timer-fill"></div>
-                        </div>
+                    <!-- Mindful Tip Strip -->
+                    <div class="zen-tip-strip" id="zen-daily-tip">
+                        <span class="zen-tip-dot" aria-hidden="true"></span>
+                        <span>A calm 3-minute reset before studying doubles retention in the next hour.</span>
                     </div>
-                </div>
-
-                <!-- Live Clock & Duration/Cycle Picker -->
-                <div class="gd-clock-block">
-                    <div id="zen-clock-display" class="gd-clock-display">10:00</div>
-                    <p id="zen-session-sub" class="muted-text" style="font-size: 0.74rem;">Sit comfortably, soften your focus, and let your seed bloom.</p>
-                </div>
-
-                <!-- Meditation Duration Controls -->
-                <div id="zen-med-controls" class="gd-duration-controls">
-                    <div class="gd-preset-row" role="group" aria-label="Meditation Duration Presets">
-                        <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="5">5m</button>
-                        <button type="button" class="zen-preset-btn zen-dur-btn active" data-mins="10">10m</button>
-                        <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="15">15m</button>
-                        <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="20">20m</button>
-                        <button type="button" class="zen-preset-btn zen-dur-btn" data-mins="30">30m</button>
-                    </div>
-                    <div class="gd-slider-row">
-                        <span class="gd-slider-edge">3m</span>
-                        <input type="range" id="zen-dur-slider" min="3" max="60" step="1" value="10" aria-label="Meditation Duration in Minutes">
-                        <span class="gd-slider-edge">60m</span>
-                    </div>
-                </div>
-
-                <!-- Box Breathing Cycle Controls -->
-                <div id="zen-box-controls" class="gd-duration-controls hidden">
-                    <div class="gd-preset-row" role="group" aria-label="Box Breathing Cycle Presets">
-                        <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="5">5×</button>
-                        <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="8">8×</button>
-                        <button type="button" class="zen-preset-btn zen-cycle-btn active" data-cycles="10">10×</button>
-                        <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="15">15×</button>
-                        <button type="button" class="zen-preset-btn zen-cycle-btn" data-cycles="20">20×</button>
-                    </div>
-                    <div class="gd-slider-row">
-                        <span class="gd-slider-edge">5×</span>
-                        <input type="range" id="zen-cycle-slider" min="5" max="20" step="1" value="10" aria-label="Box Breathing Cycles">
-                        <span class="gd-slider-edge">20×</span>
-                    </div>
-                    <span id="zen-cycle-duration-label" class="zen-box-caption">10 cycles = 2m 40s (1 cycle = 16s box)</span>
-                </div>
-
-                <!-- 2. PRIMARY ACTION BUTTON (Plant & Meditate / Plant & Breathe) -->
-                <div class="gd-action-row">
-                    <button type="button" id="btn-zen-primary" class="btn-primary gd-main-btn">Plant &amp; Meditate</button>
-                    <button type="button" id="btn-zen-giveup" class="btn-danger-sm gd-giveup-btn hidden">Give Up</button>
-                </div>
-
-                <!-- 3. 2-MODE TOGGLE (Meditation | Box Breathe) -->
-                <div class="zen-mode-2tab" role="tablist" aria-label="Zen Practice Mode">
-                    <button type="button" class="gd-mode-btn zen-practice-btn active" data-practice="meditation" role="tab" aria-selected="true">Meditation</button>
-                    <button type="button" class="gd-mode-btn zen-practice-btn" data-practice="breathing" role="tab" aria-selected="false">Box Breathe</button>
-                </div>
-
-                <!-- 4. 4 COMPACT ACTION BUTTONS (Trees | Music | Inspiring Articles | Garden) -->
-                <div class="zen-dock-4" aria-label="Zen Tools">
-                    <button type="button" id="btn-open-trees" class="zen-dock-btn">
-                        <span class="zen-dock-icon" aria-hidden="true">🌳</span>
-                        <span class="zen-dock-label">Trees</span>
-                    </button>
-
-                    <button type="button" id="btn-open-music" class="zen-dock-btn">
-                        <span id="zen-music-badge" class="zen-dock-badge hidden">0</span>
-                        <span class="zen-dock-icon" aria-hidden="true">🎵</span>
-                        <span class="zen-dock-label">Music</span>
-                    </button>
-
-                    <button type="button" id="btn-open-articles" class="zen-dock-btn">
-                        <span class="zen-dock-icon" aria-hidden="true">📖</span>
-                        <span class="zen-dock-label">Inspiring Articles</span>
-                    </button>
-
-                    <button type="button" id="btn-open-garden" class="zen-dock-btn">
-                        <span id="zen-garden-badge" class="zen-dock-badge hidden">0</span>
-                        <span class="zen-dock-icon" aria-hidden="true">🪴</span>
-                        <span class="zen-dock-label">Garden</span>
-                    </button>
-                </div>
-
-                <!-- 5. 5-SECOND ROTATING MEDITATION BENEFIT ONE-LINER -->
-                <div class="zen-benefit-strip" aria-live="polite">
-                    <span class="zen-benefit-dot" aria-hidden="true"></span>
-                    <p id="zen-benefit-text" class="zen-benefit-text">
-                        Just 5 minutes of quiet breathing lowers cortisol and sharpens focus.
-                    </p>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <!-- =========================================
-         MODAL 1: 10 TREES SELECTOR
-         ========================================= -->
-    <div id="zen-modal-trees" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-trees-title">
-        <div class="modal-card zen-modal-wide">
-            <div class="modal-header">
-                <h2 id="modal-trees-title">CHOOSE YOUR TREE (10)</h2>
-                <button type="button" class="icon-btn-sm zen-modal-close" data-close="zen-modal-trees" aria-label="Close">✕</button>
-            </div>
-            <p class="muted-text" style="margin-bottom: 12px; font-size: 0.74rem;">
-                Pick a seed before starting. Complete your session to bloom and add it to your Zen Garden.
-            </p>
-            <div id="zen-species-strip" class="zen-trees-grid-10" role="radiogroup" aria-label="10 Zen Tree Species"></div>
+                </section>
+            </main>
         </div>
     </div>
 
-    <!-- =========================================
-         MODAL 2: MUSIC (FULL sleep-audio.js 20-TILE MIXER)
-         ========================================= -->
-    <div id="zen-modal-music" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-music-title">
-        <div class="modal-card zen-modal-wide">
+    <!-- MODAL 1: TREE SPECIES PICKER -->
+    <div id="zen-trees-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zen-trees-title">
+        <div class="modal-card">
             <div class="modal-header">
-                <h2 id="modal-music-title">ZEN SOUNDSCAPES</h2>
-                <button type="button" class="icon-btn-sm zen-modal-close" data-close="zen-modal-music" aria-label="Close">✕</button>
+                <h2 id="zen-trees-title">CHOOSE YOUR TREE</h2>
+                <button type="button" id="btn-close-trees" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
+            <p class="muted-text" style="margin-bottom: 12px;">Pick which species to plant in your next Meditation or Box Breathing session.</p>
+            <div id="zen-trees-grid" class="zen-trees-modal-grid"></div>
+        </div>
+    </div>
 
-            <div class="zen-sleep-panel">
-                <p class="muted-text" style="font-size: 0.74rem;">
-                    Layer any combination of 20 warm stereo soundscapes for both Meditation and Box Breathing.
-                </p>
-
-                <!-- Master Transport & Volume Bar -->
-                <div class="sleep-master-bar">
-                    <div class="sleep-master-top">
-                        <button type="button" id="btn-sleep-playpause" class="btn-primary sleep-play-btn" disabled>Tap Sounds Below</button>
-                        <button type="button" id="btn-sleep-save-mix" class="btn-mini" disabled>+ Save Mix</button>
-                        <button type="button" id="btn-sleep-clear" class="btn-danger-sm" disabled>Clear All</button>
-                    </div>
-                    <div class="zen-vol-wrap">
-                        <span class="zen-vol-label">MASTER</span>
-                        <input type="range" id="sleep-master-vol" min="0" max="100" value="80" aria-label="Soundscape Master Volume">
-                        <span id="sleep-master-pct" class="zen-vol-pct">80%</span>
-                    </div>
+    <!-- MODAL 2: AMBIENT MUSIC & VOLUME -->
+    <div id="zen-music-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zen-music-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="zen-music-title">MINDFULNESS AUDIO</h2>
+                <button type="button" id="btn-close-music" class="icon-btn-sm" aria-label="Close">✕</button>
+            </div>
+            <div class="zen-audio-bar" style="margin-top: 8px;">
+                <div class="zen-tone-row">
+                    <select id="zen-tone-select" class="zen-tone-select" aria-label="Select Meditation Tone">
+                        <option value="tibetan">1. Tibetan Singing Bowl</option>
+                        <option value="om">2. Deep Om Cloud (136Hz)</option>
+                        <option value="temple">3. Distant Temple Bell</option>
+                        <option value="crystal">4. Warm 432Hz Cloud</option>
+                        <option value="tanpura">5. Soft Tanpura Harmonic</option>
+                        <option value="ocean">6. Soft Ocean Waves</option>
+                        <option value="rain">7. Gentle Monsoon Rain</option>
+                        <option value="flute">8. Airy Breath Pad</option>
+                        <option value="forest">9. Night Forest Breeze</option>
+                        <option value="silent">10. Silent (Chimes Only)</option>
+                    </select>
+                    <button type="button" id="zen-tone-preview" class="btn-mini">Test</button>
                 </div>
-
-                <!-- Optional Audio Fade-Out Timer -->
-                <div class="sleep-timer-bar">
-                    <div class="sleep-timer-head">
-                        <span class="hb-swatch-label">AUDIO FADE-OUT TIMER</span>
-                        <span id="sleep-timer-readout" class="garden-stage-tag">No Timer (∞)</span>
-                    </div>
-                    <div class="gd-preset-row" id="sleep-timer-presets" role="group" aria-label="Audio Fade-Out Timer">
-                        <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="15">15m</button>
-                        <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="30">30m</button>
-                        <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="45">45m</button>
-                        <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="60">60m</button>
-                        <button type="button" class="zen-preset-btn sleep-tm-btn" data-sleep-mins="90">90m</button>
-                        <button type="button" class="zen-preset-btn sleep-tm-btn active" data-sleep-mins="0">∞</button>
-                    </div>
+                <div class="zen-vol-wrap">
+                    <span class="zen-vol-label">VOL</span>
+                    <input type="range" id="zen-vol-slider" min="0" max="100" value="80" aria-label="Zen Audio Volume">
+                    <span id="zen-vol-pct" class="zen-vol-pct">80%</span>
                 </div>
-
-                <!-- One-Tap Starter Mixes + Saved User Mixes -->
-                <div class="sleep-mixes-wrap">
-                    <span class="hb-swatch-label">ONE-TAP MIXES</span>
-                    <div id="sleep-mixes-row" class="sleep-mixes-row"></div>
-                </div>
-
-                <!-- Active Mix Strip -->
-                <div id="sleep-active-strip" class="sleep-active-strip hidden"></div>
-
-                <!-- 4 Categorized Soundscape Grids (20 Tiles) -->
-                <div id="sleep-groups-container" class="sleep-groups-container"></div>
             </div>
         </div>
     </div>
 
-    <!-- =========================================
-         MODAL 3: TODAY'S INSPIRING ARTICLE
-         ========================================= -->
-    <div id="zen-modal-articles" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-articles-title">
-        <div class="modal-card zen-modal-wide">
+    <!-- MODAL 3: TODAY'S INSPIRING ARTICLE -->
+    <div id="zen-articles-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zen-article-title">
+        <div class="modal-card zen-article-modal-card">
             <div class="modal-header">
-                <h2 id="modal-articles-title">TODAY'S INSPIRING READ</h2>
-                <button type="button" class="icon-btn-sm zen-modal-close" data-close="zen-modal-articles" aria-label="Close">✕</button>
+                <h2>TODAY'S INSPIRING READ</h2>
+                <button type="button" id="btn-close-articles" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
-            <div class="zen-article-card">
-                <div class="zen-article-meta">
-                    <div class="zen-article-badges">
-                        <span id="zen-article-date" class="garden-stage-tag">TODAY</span>
-                        <span id="zen-article-day" class="dwa-sub-pill">1 / 62</span>
-                        <span id="zen-article-tag" class="garden-stage-tag">FOCUS</span>
-                    </div>
-                    <span id="zen-article-source" class="zen-article-source"></span>
-                </div>
-                <h3 id="zen-article-title" class="zen-article-title"></h3>
-                <div id="zen-article-body" class="zen-article-body"></div>
-                <blockquote id="zen-article-takeaway" class="zen-article-takeaway"></blockquote>
+            <div class="zen-article-badges" style="margin-bottom: 8px;">
+                <span id="zen-article-date" class="garden-stage-tag">TODAY</span>
+                <span id="zen-article-day" class="dwa-sub-pill">1 / 62</span>
+                <span id="zen-article-tag" class="garden-stage-tag">FOCUS</span>
             </div>
+            <span id="zen-article-source" class="zen-article-source"></span>
+            <h3 id="zen-article-title" class="zen-article-title" style="margin-top: 6px;"></h3>
+            <div id="zen-article-body" class="zen-article-body"></div>
+            <blockquote id="zen-article-takeaway" class="zen-article-takeaway"></blockquote>
         </div>
     </div>
 
-    <!-- =========================================
-         MODAL 4: ZEN GARDEN WATCH
-         ========================================= -->
-    <div id="zen-modal-garden" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-garden-title">
-        <div class="modal-card zen-modal-wide">
+    <!-- MODAL 4: 10-TREE LIVING PIXEL GROVE -->
+    <div id="zen-garden-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zen-garden-title">
+        <div class="modal-card zen-grove-modal-card">
             <div class="modal-header">
-                <h2 id="modal-garden-title">ZEN GARDEN</h2>
-                <button type="button" class="icon-btn-sm zen-modal-close" data-close="zen-modal-garden" aria-label="Close">✕</button>
+                <div class="garden-title-wrap">
+                    <h2 id="zen-garden-title">ZEN GARDEN</h2>
+                    <span id="zen-garden-time-pill" class="garden-stage-tag">☀️ AFTERNOON</span>
+                </div>
+                <button type="button" id="btn-close-garden" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
-            <div class="gd-plot-panel">
-                <div class="card-header-row" style="margin-bottom: 4px;">
-                    <div id="zen-plot-ranges" class="gd-plot-tabs" role="tablist" aria-label="Zen Garden Range">
-                        <button type="button" class="todo-mini-filter active" data-plot-range="today">Today</button>
-                        <button type="button" class="todo-mini-filter" data-plot-range="week">Week</button>
-                        <button type="button" class="todo-mini-filter" data-plot-range="all">All</button>
-                    </div>
-                    <div id="zen-plot-tags" class="zen-tag-filter-row" role="group" aria-label="Filter by Practice Tag">
-                        <button type="button" class="todo-mini-filter active" data-plot-tag="all">All</button>
-                        <button type="button" class="todo-mini-filter" data-plot-tag="meditation">Meditation</button>
-                        <button type="button" class="todo-mini-filter" data-plot-tag="breathing">Box Breathe</button>
-                    </div>
-                </div>
 
-                <div class="gd-plot-stats">
-                    <span id="zen-plot-summary" class="muted-text">0 calm trees today</span>
-                    <span id="zen-plot-mins" class="garden-stage-tag">0m calm</span>
+            <!-- Filter Bar -->
+            <div class="zen-grove-filters">
+                <div id="zen-plot-ranges" class="gd-plot-tabs" role="tablist" aria-label="Zen Garden Range">
+                    <button type="button" class="todo-mini-filter active" data-plot-range="today">Today</button>
+                    <button type="button" class="todo-mini-filter" data-plot-range="week">Week</button>
+                    <button type="button" class="todo-mini-filter" data-plot-range="all">All</button>
                 </div>
+                <div id="zen-plot-tags" class="gd-plot-tabs" role="group" aria-label="Filter by Practice Tag">
+                    <button type="button" class="todo-mini-filter active" data-plot-tag="all">All</button>
+                    <button type="button" class="todo-mini-filter" data-plot-tag="meditation">Meditation</button>
+                    <button type="button" class="todo-mini-filter" data-plot-tag="breathing">Box Breathe</button>
+                </div>
+                <button type="button" id="btn-toggle-withered" class="todo-mini-filter" title="Hide withered twigs">Hide Withered</button>
+            </div>
 
-                <div class="gd-meadow-frame">
-                    <div id="zen-meadow-grid" class="gd-meadow-grid"></div>
-                </div>
+            <!-- Summary Row -->
+            <div class="gd-plot-stats">
+                <span id="zen-plot-summary" class="muted-text">0 bloomed (all time)</span>
+                <span id="zen-plot-mins" class="garden-stage-tag">0m calm</span>
+            </div>
 
-                <div id="zen-tree-inspector" class="gd-tree-inspector muted-text">
-                    Tap any tree in your Zen Garden to inspect its Meditation or Box Breathing details.
-                </div>
+            <!-- 60fps 10-Tree Living Pixel Meadow Canvas -->
+            <div class="zen-grove-canvas-wrap">
+                <canvas id="zen-grove-canvas" class="zen-grove-canvas" data-no-tap-sfx="1"></canvas>
+            </div>
+
+            <!-- 10-Tree Grove Pagination -->
+            <div class="zen-grove-pager" id="zen-grove-pager">
+                <button type="button" id="btn-grove-prev" class="btn-mini">◀ Prev</button>
+                <span id="zen-grove-page-label" class="zen-grove-page-label">Grove 1 / 1 (0–0)</span>
+                <button type="button" id="btn-grove-next" class="btn-mini">Next ▶</button>
+            </div>
+
+            <!-- Tree Inspector -->
+            <div id="zen-tree-inspector" class="gd-tree-inspector muted-text">
+                Tap any tree in your Living Grove to rustle its leaves and inspect session details.
             </div>
         </div>
     </div>
@@ -540,7 +348,7 @@
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
     <script src="articles.js"></script>
-    <script src="sleep-audio.js"></script>
+    <script src="zen-garden.js"></script>
     <script src="zen.js"></script>
 </body>
 </html>
