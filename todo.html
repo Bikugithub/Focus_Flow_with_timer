@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | To-Do &amp; Habit</title>
+    <title>FocusFlow | To-Do &amp; Habits</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#c85a3a">
@@ -38,12 +38,12 @@
         <header class="navbar">
             <a href="index.html" class="brand">FOCUSFLOW</a>
             <nav class="nav-links" aria-label="Primary Navigation">
-                <a href="index.html" class="nav-link">Animated Timer</a>
-                <a href="todo.html" class="nav-link active">To-Do &amp; Habit</a>
-                <a href="zen.html" class="nav-link">Zen Mode</a>
+                <a href="index.html" class="nav-link">Study Timer</a>
+                <a href="todo.html" class="nav-link active">To-Do &amp; Habits</a>
+                <a href="zen.html" class="nav-link">Mindfulness</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
-                <a href="settings.html" class="nav-link">Settings</a>
+                <a href="achievements.html" class="nav-link">Achievements</a>
             </nav>
             <div class="nav-actions">
                 <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
@@ -98,7 +98,6 @@
                     </div>
                 </form>
 
-                <!-- Clean Status Filter Row (Subject Filter Pill Block Removed) -->
                 <div class="todo-filter-bar todo-filter-compact">
                     <span class="todo-gesture-hint" style="text-align: left;">Swipe right ✓ • Swipe left ✕ • Tap <strong>Focus ▶</strong></span>
                     <div class="todo-status-pills" id="td-status-pills" role="group" aria-label="Filter status">
@@ -111,19 +110,16 @@
                 <div id="td-task-list" class="td-clean-list"></div>
             </section>
 
-            <!-- RIGHT COLUMN: Daily Habits, Individual Dot Sheets, Color Flames & 10-Stage Achievements -->
+            <!-- RIGHT COLUMN: Daily Habits, Individual Dot Sheets & Color Flames -->
             <section class="card habits-studio-card" id="habits-card">
                 <div id="habits" class="habits-head">
                     <div class="garden-title-wrap">
                         <h2 class="card-title" style="margin-bottom: 0;">DAILY HABITS</h2>
                         <span id="hb-today-pill" class="dwa-sub-pill">0 / 0 DONE</span>
                     </div>
-                    <button type="button" id="btn-toggle-hb-stages" class="btn-mini" aria-expanded="false" aria-controls="hb-stages-drawer">
-                        10 Stages ▾
-                    </button>
                 </div>
 
-                <!-- Highlighted Achievement & Perfect Day Streak Banner -->
+                <!-- Compact Perfect Day Streak Strip -->
                 <div class="hb-ach-highlight" id="hb-ach-highlight">
                     <div class="hb-ach-top">
                         <div class="hb-ach-streak-group">
@@ -136,30 +132,10 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="hb-stage-badge-box">
-                            <span class="hb-kicker">CURRENT STAGE</span>
-                            <strong id="hb-current-stage-title" class="hb-stage-name">Starter</strong>
-                            <span id="hb-unlocked-ratio" class="hb-stage-sub">0 / 10 unlocked</span>
-                        </div>
-                    </div>
-
-                    <div class="hb-next-progress">
-                        <div class="garden-meter-row">
-                            <span id="hb-next-stage-label">NEXT: BEGINNER (7d)</span>
-                            <span id="hb-next-stage-rem">7d left</span>
-                        </div>
-                        <div class="garden-track">
-                            <div id="hb-next-stage-fill" class="garden-fill" style="width: 0%;"></div>
-                        </div>
                     </div>
                 </div>
 
-                <!-- Expandable 10-Stage Trophy Grid -->
-                <div id="hb-stages-drawer" class="hb-stages-drawer hidden">
-                    <div id="hb-stages-grid" class="todo-achievements-grid"></div>
-                </div>
-
-                <!-- Achievement / Perfect Day Unlock Flash -->
+                <!-- Perfect Day Flash Banner -->
                 <div id="hb-celeb-banner" class="garden-bloom-banner hidden" role="status" aria-live="polite"></div>
 
                 <!-- Easy Create Form + Color Swatch Picker -->
