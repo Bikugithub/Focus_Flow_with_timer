@@ -1,0 +1,554 @@
+/* =========================================
+   FOCUSFLOW ANALYTICS STYLESHEET (analytics.css — v34)
+   Perimeter-Tracing Glitter Streak • Collapsible 7-Day Floating Drawer
+   7-Day/Month Day-Off Cap • Full-Height Animated Timeline Rail
+   Vertical Subject Bars with Highlighted Bar-Hugging Time Pills
+   ========================================= */
+
+@property --an-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+.an-dashboard-shell {
+    gap: 16px;
+}
+
+/* -----------------------------------------
+   1. TOP ROW: STUDY STREAK + LAST 7 DAYS
+   ----------------------------------------- */
+.an-top-row {
+    display: grid;
+    grid-template-columns: minmax(195px, 0.72fr) minmax(240px, 1.28fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+@media (max-width: 640px) {
+    .an-top-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Study Streak Card — Off at 0, High-Contrast Orbiting Glitter at >= 1 */
+.an-streak-card {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.an-streak-card > * {
+    position: relative;
+    z-index: 2;
+}
+
+.an-streak-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.an-streak-pill {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    letter-spacing: 0.4px;
+}
+
+.an-streak-card.is-streak-active {
+    border: 2.5px solid transparent !important;
+    background:
+        linear-gradient(var(--surface), var(--surface)) padding-box,
+        conic-gradient(
+            from var(--an-angle),
+            var(--border) 0deg,
+            var(--accent) 42deg,
+            #ffd54f 70deg,
+            #ffffff 82deg,
+            var(--accent) 110deg,
+            var(--border) 155deg,
+            var(--border) 180deg,
+            var(--accent) 222deg,
+            #ffd54f 250deg,
+            #ffffff 262deg,
+            var(--accent) 290deg,
+            var(--border) 335deg,
+            var(--border) 360deg
+        ) border-box !important;
+    animation:
+        anAngleSpin 3s linear infinite,
+        anStreakOuterGlow 2.4s ease-in-out infinite !important;
+}
+
+/* Disable any old pseudo-element layers from style.css */
+.an-streak-card.is-streak-active::before,
+.an-streak-card.is-streak-active::after {
+    content: none !important;
+    display: none !important;
+}
+
+.an-streak-card.is-streak-active .an-streak-pill {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+.an-streak-card.is-streak-active .big-stat {
+    color: var(--accent);
+}
+
+body.timer-running .an-streak-card.is-streak-active {
+    animation: none !important;
+}
+
+@keyframes anAngleSpin {
+    0%   { --an-angle: 0deg; }
+    100% { --an-angle: 360deg; }
+}
+
+@keyframes anStreakOuterGlow {
+    0%, 100% {
+        box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 28%, transparent), var(--shadow-card);
+    }
+    50% {
+        box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 52%, transparent), var(--shadow-card);
+    }
+}
+
+/* Collapsible Last 7 Days Trigger Card */
+.an-7d-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, transform 0.12s ease;
+}
+
+.an-7d-trigger:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.an-7d-trigger.is-open {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.an-7d-trigger-left {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.an-7d-preview {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.3;
+}
+
+.an-7d-chevron {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: transform 0.22s ease, background 0.16s ease;
+}
+
+.an-7d-trigger.is-open .an-7d-chevron {
+    transform: rotate(180deg);
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+/* Staggered Floating Pop-Up Drawer */
+.an-7d-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.an-7d-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (max-width: 600px) {
+    .an-7d-kpis {
+        grid-template-columns: 1fr;
+    }
+}
+
+.an-pop-item {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+}
+
+.an-pop-item.is-popped {
+    animation: anFloatPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--pop-delay, 0ms);
+}
+
+@keyframes anFloatPop {
+    0%   { opacity: 0; transform: translateY(14px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* -----------------------------------------
+   2. DAY OFF 7-DAY MONTHLY QUOTA
+   ----------------------------------------- */
+.an-dayoff-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.an-dayoff-quota {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.52rem;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.an-dayoff-quota.is-full {
+    border-color: #d9534f;
+    color: #d9534f;
+    background: rgba(217, 83, 79, 0.12);
+}
+
+.dwa-dayoff-limit-banner {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #d9534f;
+    background: rgba(217, 83, 79, 0.12);
+    color: var(--text);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.dwa-dayoff-btn.is-shake {
+    animation: anBtnShake 0.3s ease;
+}
+
+@keyframes anBtnShake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    50%      { transform: translateX(4px); }
+    75%      { transform: translateX(-3px); }
+}
+
+/* -----------------------------------------
+   3. FULL-HEIGHT ANIMATED SESSION TIMELINE
+   Fixes half-cut inner list on Desktop & Mobile
+   ----------------------------------------- */
+.an-monthly-grid {
+    align-items: stretch !important;
+}
+
+.an-timeline-col {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0;
+}
+
+.an-timeline-full {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 360px !important;
+    max-height: 460px !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+@media (max-width: 820px) {
+    .an-timeline-full {
+        min-height: 260px !important;
+        max-height: 390px !important;
+    }
+}
+
+.an-tl-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.an-tl-day-pill {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.an-tl-day-pill b {
+    color: var(--accent);
+}
+
+/* Override old .dwa-timeline-list max-height so list fills 100% of card */
+#dwa-timeline-list.an-tl-rail {
+    position: relative;
+    flex: 1 1 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    overflow-y: auto !important;
+    padding: 10px 6px 10px 26px !important;
+}
+
+#dwa-timeline-list.an-tl-rail::before {
+    display: none !important;
+}
+
+.an-tl-node {
+    position: relative;
+    opacity: 0;
+    transform: translateX(10px);
+    animation: anTlSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--tl-delay, 0ms);
+    transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.an-tl-node:hover {
+    transform: translateX(2px);
+}
+
+/* Flowing dashed rail connecting every node from top to bottom */
+.an-tl-node::after {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: -6px;
+    bottom: -16px;
+    width: 2px;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        var(--accent) 0px,
+        var(--accent) 4px,
+        transparent 4px,
+        transparent 9px
+    );
+    background-size: 2px 9px;
+    opacity: 0.8;
+    pointer-events: none;
+    animation: anRailFlow 0.85s linear infinite;
+}
+
+.an-tl-node:first-child::after {
+    top: 50%;
+}
+
+.an-tl-node:last-child::after {
+    bottom: 50%;
+}
+
+.an-tl-node:only-child::after {
+    display: none;
+}
+
+/* Glowing pulsing dot on each timeline node */
+.an-tl-node::before {
+    content: "";
+    position: absolute;
+    left: -20px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 10px var(--accent);
+    transform: translateY(-50%);
+    z-index: 2;
+    animation: anNodePulse 2.2s ease-in-out infinite;
+}
+
+body.timer-running .an-tl-node::after,
+body.timer-running .an-tl-node::before {
+    animation: none !important;
+}
+
+@keyframes anTlSlideIn {
+    0%   { opacity: 0; transform: translateX(10px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes anRailFlow {
+    0%   { background-position: 0 0; }
+    100% { background-position: 0 9px; }
+}
+
+@keyframes anNodePulse {
+    0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 6px var(--accent); }
+    50%      { box-shadow: 0 0 0 3px var(--accent), 0 0 14px var(--accent); }
+}
+
+/* -----------------------------------------
+   4. VERTICAL SUBJECT BAR CHART
+   Highlighted Time Pills Hugging Each Bar
+   ----------------------------------------- */
+.an-vbar-section {
+    margin-top: 16px;
+}
+
+.an-vbar-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 12px;
+    min-height: 192px;
+    padding: 18px 14px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background:
+        repeating-linear-gradient(
+            to top,
+            transparent 0,
+            transparent 34px,
+            rgba(128, 128, 128, 0.12) 34px,
+            rgba(128, 128, 128, 0.12) 35px
+        ),
+        var(--surface-2);
+    overflow-x: auto;
+}
+
+.an-vbar-empty {
+    width: 100%;
+    align-self: center;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.an-vbar-col {
+    flex: 1 1 64px;
+    max-width: 92px;
+    min-width: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+}
+
+/* Bottom-aligned stack so the highlighted time pill hugs directly on top of its bar */
+.an-vbar-track {
+    width: 100%;
+    height: 134px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 3px;
+}
+
+/* Highlighted Time Pill Badge */
+.an-vbar-val {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    line-height: 1.2;
+    padding: 3px 6px;
+    border-radius: 5px;
+    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 0 var(--ink);
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+}
+
+.an-vbar-fill {
+    width: 100%;
+    max-width: 42px;
+    border-radius: 6px 6px 2px 2px;
+    border: 2px solid var(--ink);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    transform-origin: bottom center;
+    transform: scaleY(0);
+    animation: anVbarRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--vbar-delay, 0ms);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.an-vbar-col:hover .an-vbar-fill {
+    filter: brightness(1.1);
+}
+
+.an-vbar-col:hover .an-vbar-val {
+    background: var(--accent);
+    color: var(--accent-text);
+}
+
+.an-vbar-label {
+    width: 100%;
+    text-align: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@keyframes anVbarRise {
+    0%   { transform: scaleY(0); }
+    100% { transform: scaleY(1); }
+}
+
+@media (max-width: 480px) {
+    .an-vbar-chart {
+        min-height: 170px;
+        gap: 8px;
+        padding: 14px 10px 10px;
+    }
+
+    .an-vbar-track {
+        height: 114px;
+    }
+
+    .an-vbar-fill {
+        max-width: 34px;
+    }
+
+    .an-vbar-val {
+        font-size: 0.46rem;
+        padding: 2px 5px;
+    }
+}
