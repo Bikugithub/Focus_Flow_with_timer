@@ -1,5 +1,5 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v20 STABLE)
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v22 STABLE)
 // 4 Dual-Tone Retro Themes • 6-Tab Auto-Sync • Floating Biku Guide
 // Multi-User Isolated Cross-Device Supabase Sync + Google & Email Auth
 // ==========================================
@@ -2344,10 +2344,9 @@ if (settingsForm) {
 })();
 
 // ==========================================
-// ZEN MODE REFRESH GUARD & PENDING SYNC FLUSH
+// ZEN MODE REFRESH GUARD & PENDING SYNC FLUSH (2-MODE)
 // ==========================================
 (function initZenStabilityAndSyncFlush() {
-    // 1. Flush pending cloud changes immediately when leaving/refreshing a page
     function flushPendingSync() {
         if (pendingCloudTimer && currentUser) {
             clearTimeout(pendingCloudTimer);
@@ -2360,42 +2359,31 @@ if (settingsForm) {
         if (document.visibilityState === "hidden") flushPendingSync();
     });
 
-    // 2. Zen Mode specific stability (prevent accidental pull-to-refresh + keep active sub-tab)
     const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "";
     if (file !== "zen.html") return;
 
     document.documentElement.style.overscrollBehaviorY = "contain";
     document.body.style.overscrollBehaviorY = "contain";
 
-    const ZEN_TAB_KEY = "ff_zen_active_subtab";
-
-    function findZenTabButtons() {
-        return Array.from(document.querySelectorAll("button")).filter((btn) => {
-            const txt = (btn.textContent || "").trim().toLowerCase();
-            return txt === "meditation" || txt === "box breathing" || txt === "sleep sounds";
-        });
-    }
+    const ZEN_TAB_KEY = "ff_zen_active_practice";
 
     document.addEventListener("click", (e) => {
-        const btn = e.target.closest("button");
-        if (!btn) return;
-        const txt = (btn.textContent || "").trim().toLowerCase();
-        if (txt === "meditation" || txt === "box breathing" || txt === "sleep sounds") {
-            try { sessionStorage.setItem(ZEN_TAB_KEY, txt); } catch (err) {}
+        const btn = e.target.closest(".zen-practice-btn");
+        if (!btn || btn.disabled) return;
+        const mode = btn.getAttribute("data-practice");
+        if (mode === "meditation" || mode === "breathing") {
+            try { sessionStorage.setItem(ZEN_TAB_KEY, mode); } catch (err) {}
         }
     }, true);
 
     window.addEventListener("DOMContentLoaded", () => {
-        let savedTab = "";
-        try { savedTab = sessionStorage.getItem(ZEN_TAB_KEY) || ""; } catch (err) {}
-        if (!savedTab) return;
+        let savedMode = "";
+        try { savedMode = sessionStorage.getItem(ZEN_TAB_KEY) || ""; } catch (err) {}
+        if (savedMode !== "meditation" && savedMode !== "breathing") return;
 
-        // Restore the exact Zen sub-tab cleanly after zen.js initializes
         setTimeout(() => {
-            const target = findZenTabButtons().find(
-                (b) => (b.textContent || "").trim().toLowerCase() === savedTab
-            );
-            if (target && !target.classList.contains("active")) {
+            const target = document.querySelector(`.zen-practice-btn[data-practice="${savedMode}"]`);
+            if (target && !target.classList.contains("active") && !target.disabled) {
                 target.click();
             }
         }, 40);
