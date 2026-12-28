@@ -1,25 +1,38 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="sage-mist">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FocusFlow | Retro Focus Reports</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#3d8b72">
+    <meta name="theme-color" content="#c85a3a">
     <script>
         (function () {
             try {
-                var savedTheme = localStorage.getItem("ff_theme_v3");
-                if (savedTheme) {
-                    document.documentElement.setAttribute("data-theme", savedTheme);
-                }
-            } catch (e) {}
+                var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
+                var raw =
+                    localStorage.getItem("ff_theme_v3") ||
+                    localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme") ||
+                    (s && s.theme) ||
+                    "retro-sage";
+                var map = {
+                    "sage-mist": "retro-sage",
+                    "gameboy-pocket": "retro-sage",
+                    "famicom-paper": "mocha-journal",
+                    "cyber-crt": "slate-harbor",
+                    "lofi-twilight": "charcoal-desk"
+                };
+                document.documentElement.setAttribute("data-theme", map[raw] || raw);
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "retro-sage");
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
         <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
@@ -29,114 +42,148 @@
         <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </div>
 
-    <div class="app-shell">
-        <header class="navbar">
-            <a href="index.html" class="brand">FOCUSFLOW</a>
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Timer</a>
-                <a href="history.html" class="nav-link">History</a>
+    <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="app-frame">
+        <!-- LEFT SIDEBAR -->
+        <aside class="app-sidebar" id="app-sidebar" aria-label="Main Navigation">
+            <div class="sidebar-top">
+                <a href="index.html" class="brand sidebar-brand">FOCUSFLOW</a>
+                <button type="button" id="btn-close-sidebar" class="icon-btn-sm sidebar-close-btn" aria-label="Close Menu">✕</button>
+            </div>
+            <nav class="nav-links sidebar-nav" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Study Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
+                <a href="zen.html" class="nav-link">Mindfulness</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link active">Reports</a>
-                <a href="settings.html" class="nav-link">Settings</a>
+                <a href="achievements.html" class="nav-link">Achievements</a>
             </nav>
-            <div class="nav-actions">
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">☾</button>
+            <div class="sidebar-footer">
+                <div class="sidebar-motto-box" aria-label="App Motto">
+                    <span class="sidebar-motto-kicker">FOCUSFLOW</span>
+                    <p id="sidebar-motto-text" class="sidebar-motto-text">Deep focus. Zero noise.</p>
+                </div>
             </div>
-        </header>
+        </aside>
 
-        <main class="stack-layout">
-            <!-- Top Control Strip -->
-            <section class="card report-toolbar-card">
-                <div class="report-toolbar-top">
-                    <div>
-                        <h1 class="page-heading">Retro Focus Reports</h1>
-                        <p class="muted-text">Preview your animated Weekly, Monthly, or Yearly recap and export with retro calming audio.</p>
-                    </div>
-                    <button type="button" id="btn-sample-toggle" class="btn-secondary report-sample-btn" aria-pressed="false">
-                        Sample Preview: Off
+        <!-- MAIN WORKSPACE -->
+        <div class="app-main-wrap">
+            <header class="navbar workspace-topbar">
+                <div class="topbar-left">
+                    <button type="button" id="btn-mobile-menu" class="icon-btn hamburger-btn" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="app-sidebar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <a href="index.html" class="brand topbar-brand">FOCUSFLOW</a>
+                </div>
+                <div class="nav-actions">
+                    <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                    <a href="settings.html" id="btn-nav-settings" class="icon-btn" title="Settings &amp; Sync" aria-label="Settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </a>
+                    <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
                     </button>
                 </div>
+            </header>
 
-                <div class="report-controls-row">
-                    <div class="report-period-tabs" role="tablist" aria-label="Report Period">
-                        <button type="button" class="report-tab" data-period="weekly">Weekly</button>
-                        <button type="button" class="report-tab" data-period="monthly">Monthly</button>
-                        <button type="button" class="report-tab active" data-period="yearly">Yearly</button>
-                    </div>
-
-                    <div class="report-range-nav">
-                        <button type="button" id="btn-range-prev" class="icon-btn-sm" aria-label="Previous Period">‹</button>
-                        <span id="report-range-label" class="report-range-label">2026</span>
-                        <button type="button" id="btn-range-next" class="icon-btn-sm" aria-label="Next Period">›</button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Main Studio Split -->
-            <section class="report-studio-grid">
-                <!-- Left: 9:16 Animated Player -->
-                <div class="card report-stage-card">
-                    <div id="report-story-bars" class="report-story-bars" aria-hidden="true"></div>
-
-                    <div class="report-canvas-wrap" id="report-canvas-wrap" title="Tap left or right to switch scenes">
-                        <canvas id="report-canvas" width="540" height="960"></canvas>
-                        <div id="report-rec-badge" class="report-rec-badge hidden">● REC 0%</div>
-                    </div>
-
-                    <div class="report-player-bar">
-                        <button type="button" id="btn-scene-prev" class="btn-secondary report-mini-btn">◀ Prev</button>
-                        <button type="button" id="btn-report-play" class="btn-primary report-mini-btn">⏸ Pause</button>
-                        <button type="button" id="btn-scene-next" class="btn-secondary report-mini-btn">Next ▶</button>
-                    </div>
-                </div>
-
-                <!-- Right: Audio Selector, Export, Scene Jump & Snapshot -->
-                <aside class="side-stack">
-                    <section class="card">
-                        <div class="card-header-row" style="margin-bottom: 10px;">
-                            <h2 class="card-title" style="margin-bottom: 0;">EXPORT &amp; RETRO AUDIO</h2>
-                            <button type="button" id="btn-audio-preview" class="btn-mini" aria-pressed="false">♪ Preview Audio</button>
+            <main class="stack-layout">
+                <!-- Top Control Strip -->
+                <section class="card report-toolbar-card">
+                    <div class="report-toolbar-top">
+                        <div>
+                            <h1 class="page-heading">Retro Focus Reports</h1>
+                            <p class="muted-text">Preview your animated Weekly, Monthly, or Yearly recap and export with retro calming audio.</p>
                         </div>
-                        <p class="muted-text" style="margin-bottom: 12px;">Choose a calming retro soundtrack to bundle into your exported video.</p>
+                        <button type="button" id="btn-sample-toggle" class="btn-secondary report-sample-btn" aria-pressed="false">
+                            Sample Preview: Off
+                        </button>
+                    </div>
 
-                        <div class="report-audio-grid" id="report-audio-group" role="radiogroup" aria-label="Video Soundtrack">
-                            <button type="button" class="report-audio-btn active" data-audio="musicbox" aria-checked="true">
-                                <span class="audio-btn-title">Lo-Fi Music Box</span>
-                                <span class="audio-btn-sub">Gentle 8-bit arpeggio</span>
-                            </button>
-                            <button type="button" class="report-audio-btn" data-audio="rainchimes" aria-checked="false">
-                                <span class="audio-btn-title">Cozy Rain &amp; Chimes</span>
-                                <span class="audio-btn-sub">Soft rain + warm bells</span>
-                            </button>
-                            <button type="button" class="report-audio-btn" data-audio="synthpad" aria-checked="false">
-                                <span class="audio-btn-title">Dreamy Synth Pad</span>
-                                <span class="audio-btn-sub">Warm retro chords</span>
-                            </button>
-                            <button type="button" class="report-audio-btn" data-audio="silent" aria-checked="false">
-                                <span class="audio-btn-title">Silent</span>
-                                <span class="audio-btn-sub">Video only (no audio)</span>
-                            </button>
+                    <div class="report-controls-row">
+                        <div class="report-period-tabs" role="tablist" aria-label="Report Period">
+                            <button type="button" class="report-tab" data-period="weekly">Weekly</button>
+                            <button type="button" class="report-tab" data-period="monthly">Monthly</button>
+                            <button type="button" class="report-tab active" data-period="yearly">Yearly</button>
                         </div>
 
-                        <div class="quick-actions" style="margin-top: 14px;">
-                            <button type="button" id="btn-download-video" class="btn-primary">Download Video + Audio (.webm)</button>
-                            <button type="button" id="btn-download-receipt" class="btn-secondary">Save Final Receipt (.png)</button>
+                        <div class="report-range-nav">
+                            <button type="button" id="btn-range-prev" class="icon-btn-sm" aria-label="Previous Period">‹</button>
+                            <span id="report-range-label" class="report-range-label">2026</span>
+                            <button type="button" id="btn-range-next" class="icon-btn-sm" aria-label="Next Period">›</button>
                         </div>
-                        <p id="report-export-status" class="feedback-msg" style="margin-top: 10px;"></p>
-                    </section>
+                    </div>
+                </section>
 
-                    <section class="card">
-                        <h2 class="card-title">JUMP TO SCENE (1–9)</h2>
-                        <div id="report-scene-list" class="report-scene-list"></div>
-                    </section>
+                <!-- Main Studio Split -->
+                <section class="report-studio-grid">
+                    <!-- Left: 9:16 Animated Player (Unchanged, Sticky on Desktop) -->
+                    <div class="card report-stage-card report-stage-sticky">
+                        <div id="report-story-bars" class="report-story-bars" aria-hidden="true"></div>
 
-                    <section class="card">
-                        <h2 class="card-title">PERIOD SNAPSHOT</h2>
-                        <div id="report-snapshot-grid" class="report-snapshot-grid"></div>
-                    </section>
-                </aside>
-            </section>
-        </main>
+                        <div class="report-canvas-wrap" id="report-canvas-wrap" title="Tap left or right to switch scenes">
+                            <canvas id="report-canvas" width="540" height="960"></canvas>
+                            <div id="report-rec-badge" class="report-rec-badge hidden">● REC 0%</div>
+                        </div>
+
+                        <div class="report-player-bar">
+                            <button type="button" id="btn-scene-prev" class="btn-secondary report-mini-btn">◀ Prev</button>
+                            <button type="button" id="btn-report-play" class="btn-primary report-mini-btn">⏸ Pause</button>
+                            <button type="button" id="btn-scene-next" class="btn-secondary report-mini-btn">Next ▶</button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Overview -> Jump to Scene -> Export & Retro Audio -->
+                    <aside class="side-stack">
+                        <!-- 1. OVERVIEW (Period Snapshot) -->
+                        <section class="card">
+                            <h2 class="card-title">OVERVIEW</h2>
+                            <div id="report-snapshot-grid" class="report-snapshot-grid"></div>
+                        </section>
+
+                        <!-- 2. JUMP TO SCENE (1-9) -->
+                        <section class="card">
+                            <h2 class="card-title">JUMP TO SCENE (1–9)</h2>
+                            <div id="report-scene-list" class="report-scene-list"></div>
+                        </section>
+
+                        <!-- 3. EXPORT & RETRO AUDIO -->
+                        <section class="card">
+                            <div class="card-header-row" style="margin-bottom: 10px;">
+                                <h2 class="card-title" style="margin-bottom: 0;">EXPORT &amp; RETRO AUDIO</h2>
+                                <button type="button" id="btn-audio-preview" class="btn-mini" aria-pressed="false">♪ Preview Audio</button>
+                            </div>
+                            <p class="muted-text" style="margin-bottom: 12px;">Choose a calming retro soundtrack to bundle into your exported video.</p>
+
+                            <div class="report-audio-grid" id="report-audio-group" role="radiogroup" aria-label="Video Soundtrack">
+                                <button type="button" class="report-audio-btn active" data-audio="musicbox" aria-checked="true">
+                                    <span class="audio-btn-title">Lo-Fi Music Box</span>
+                                    <span class="audio-btn-sub">Gentle 8-bit arpeggio</span>
+                                </button>
+                                <button type="button" class="report-audio-btn" data-audio="rainchimes" aria-checked="false">
+                                    <span class="audio-btn-title">Cozy Rain &amp; Chimes</span>
+                                    <span class="audio-btn-sub">Soft rain + warm bells</span>
+                                </button>
+                                <button type="button" class="report-audio-btn" data-audio="synthpad" aria-checked="false">
+                                    <span class="audio-btn-title">Dreamy Synth Pad</span>
+                                    <span class="audio-btn-sub">Warm retro chords</span>
+                                </button>
+                                <button type="button" class="report-audio-btn" data-audio="silent" aria-checked="false">
+                                    <span class="audio-btn-title">Silent</span>
+                                    <span class="audio-btn-sub">Video only (no audio)</span>
+                                </button>
+                            </div>
+
+                            <div class="quick-actions" style="margin-top: 14px;">
+                                <button type="button" id="btn-download-video" class="btn-primary">Download Video + Audio (.webm)</button>
+                                <button type="button" id="btn-download-receipt" class="btn-secondary">Save Final Receipt (.png)</button>
+                            </div>
+                            <p id="report-export-status" class="feedback-msg" style="margin-top: 10px;"></p>
+                        </section>
+                    </aside>
+                </section>
+            </main>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
