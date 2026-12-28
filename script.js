@@ -1,7 +1,7 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v23 WORKFLOW 1)
-// Global Left Sidebar + Mobile Hamburger Drawer • 4 Dual-Tone Retro Themes
-// Staggered 4-Card Home Dock • Multi-User Isolated Cross-Device Supabase Sync
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v24)
+// Global Left Sidebar (Achievements Tab) + Top-Right Settings Gear
+// Global Retro UI Tap SFX • 4 Dual-Tone Themes • Supabase Cross-Device Sync
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -39,6 +39,7 @@ const THEMES = [
 
 const PALETTE_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`;
 const HAMBURGER_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`;
+const GEAR_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 
 const DEFAULT_LABELS = ["Study", "Coding", "Reading", "Work", "General"];
 const DEFAULT_LABEL_COLORS = {
@@ -65,6 +66,7 @@ const USER_STORAGE_KEYS = [
     "ff_prefs_updated_at",
     "ff_theme_updated_at",
     "ff_unified_engine",
+    "ff_unlocked_badges_v1",
     "ff_last_user_id"
 ];
 
@@ -195,18 +197,18 @@ if (document.readyState === "loading") {
 }
 
 // ==========================================
-// GLOBAL LEFT SIDEBAR + MOBILE HAMBURGER DRAWER (ALL 6 PAGES)
+// GLOBAL LEFT SIDEBAR + TOP-RIGHT SETTINGS GEAR (ALL PAGES)
 // ==========================================
 (function initGlobalSidebarShell() {
     const path = (window.location.pathname || "").toLowerCase();
     const file = path.split("/").pop() || "index.html";
     const tabs = [
-        { href: "index.html",     label: "Study Timer",    match: ["", "index.html"] },
-        { href: "todo.html",      label: "To-Do & Habits", match: ["todo.html", "history.html"] },
-        { href: "zen.html",       label: "Mindfulness",    match: ["zen.html"] },
-        { href: "analytics.html", label: "Analytics",      match: ["analytics.html"] },
-        { href: "report.html",    label: "Reports",        match: ["report.html"] },
-        { href: "settings.html",  label: "Settings",       match: ["settings.html"] }
+        { href: "index.html",        label: "Study Timer",    match: ["", "index.html"] },
+        { href: "todo.html",         label: "To-Do & Habits", match: ["todo.html", "history.html"] },
+        { href: "zen.html",          label: "Mindfulness",    match: ["zen.html"] },
+        { href: "analytics.html",    label: "Analytics",      match: ["analytics.html"] },
+        { href: "report.html",       label: "Reports",        match: ["report.html"] },
+        { href: "achievements.html", label: "Achievements",   match: ["achievements.html"] }
     ];
 
     const navHTML = tabs.map((t) => {
@@ -214,7 +216,7 @@ if (document.readyState === "loading") {
         return `<a href="${t.href}" class="nav-link${isAct ? " active" : ""}">${t.label}</a>`;
     }).join("");
 
-    // Upgrade legacy .app-shell pages (todo, zen, analytics, report, settings) into the unified sidebar layout
+    // Upgrade legacy .app-shell pages into the unified sidebar layout
     if (!document.getElementById("app-sidebar")) {
         const legacyShell = document.querySelector(".app-shell");
         const legacyNavbar = legacyShell ? legacyShell.querySelector(".navbar") : null;
@@ -250,7 +252,6 @@ if (document.readyState === "loading") {
             const mainWrap = document.createElement("div");
             mainWrap.className = "app-main-wrap";
 
-            // Convert legacy navbar into compact workspace topbar while preserving #theme-toggle & #btn-install-app
             legacyNavbar.classList.add("workspace-topbar");
             const oldNavLinks = legacyNavbar.querySelector(".nav-links");
             if (oldNavLinks) oldNavLinks.remove();
@@ -289,12 +290,11 @@ if (document.readyState === "loading") {
         }
     }
 
-    // Sync nav links text & active states
     document.querySelectorAll(".nav-links").forEach((el) => {
         el.innerHTML = navHTML;
     });
 
-    // Clean nav actions & ensure Install App button exists
+    // Ensure Install App + Top-Right Settings Gear Icon exist on every page
     const navActions = document.querySelector(".nav-actions");
     if (navActions) {
         navActions.querySelectorAll("#btn-global-guide, #btn-open-guide, .nav-help-btn").forEach((el) => el.remove());
@@ -308,9 +308,27 @@ if (document.readyState === "loading") {
             btn.textContent = "Install App";
             navActions.prepend(btn);
         }
+
+        let gearBtn = document.getElementById("btn-nav-settings");
+        if (!gearBtn) {
+            gearBtn = document.createElement("a");
+            gearBtn.id = "btn-nav-settings";
+            gearBtn.href = "settings.html";
+            gearBtn.className = "icon-btn";
+            gearBtn.title = "Settings & Sync";
+            gearBtn.setAttribute("aria-label", "Settings");
+            gearBtn.innerHTML = GEAR_ICON_SVG;
+            const themeBtn = document.getElementById("theme-toggle");
+            if (themeBtn && themeBtn.parentNode === navActions) {
+                navActions.insertBefore(gearBtn, themeBtn);
+            } else {
+                navActions.appendChild(gearBtn);
+            }
+        }
+        gearBtn.classList.toggle("active", file === "settings.html");
     }
 
-    // Wire Mobile Hamburger Slide-Out Drawer
+    // Mobile Hamburger Slide-Out Drawer
     const sidebarEl = document.getElementById("app-sidebar");
     const backdropEl = document.getElementById("sidebar-backdrop");
     const openBtn = document.getElementById("btn-mobile-menu");
@@ -404,7 +422,7 @@ window.FocusFlowSetDailyGoal = function (mins) {
 };
 
 // ==========================================
-// WEB AUDIO: CHIMES, GOAL FANFARE & STUDY STAGE SOUNDSCAPES
+// WEB AUDIO: GLOBAL UI TAP SFX, CHIMES, FANFARE & STUDY SOUNDSCAPES
 // ==========================================
 let sharedAudioCtx = null;
 function getAudioCtx(allowCreate) {
@@ -419,6 +437,49 @@ function getAudioCtx(allowCreate) {
     }
     return sharedAudioCtx;
 }
+
+// Common Soft Retro Tap Sound across all pages
+let lastTapTs = 0;
+function playUiTap() {
+    if (!settings || !settings.sound) return;
+    const nowMs = Date.now();
+    if (nowMs - lastTapTs < 65) return;
+    lastTapTs = nowMs;
+
+    const ctx = getAudioCtx(true);
+    if (!ctx) return;
+    try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.035);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    } catch (e) {}
+}
+window.FocusFlowPlayTap = playUiTap;
+
+(function initGlobalTapSFX() {
+    const TAP_SELECTOR = 'button, a.nav-link, a.icon-btn, a.study-dock-card, a.trophy-pill-link, a.report-launch-btn, a.home-sc-tile, summary, input[type="checkbox"], [role="tab"], [role="radio"]';
+    const ZEN_NATIVE_SFX = ".zen-practice-btn, .zen-dur-btn, .zen-cycle-btn, #btn-zen-flip, #btn-open-trees, #btn-open-music, #btn-open-articles, #btn-open-garden, .zen-tree-card-btn, .gd-plot-cell, #zen-plot-ranges .todo-mini-filter, #zen-plot-tags .todo-mini-filter";
+
+    document.addEventListener("pointerdown", (e) => {
+        if (e.button && e.button !== 0) return;
+        const target = e.target && e.target.closest ? e.target.closest(TAP_SELECTOR) : null;
+        if (!target) return;
+        if (target.disabled || target.getAttribute("aria-disabled") === "true") return;
+        if (target.closest('[data-no-tap-sfx="1"]')) return;
+        if (target.matches(ZEN_NATIVE_SFX)) return;
+        playUiTap();
+    }, true);
+})();
 
 function playChime(typeOverride) {
     if (!typeOverride && !settings.sound) return;
@@ -1267,7 +1328,6 @@ function renderTickerSlot(elId, item, animate) {
 function refreshHomeShortcuts() {
     const today = getLocalDateKey();
 
-    // 1. To-Do top 3 pending tasks
     let tasks = loadJSON("ff_todo_tasks_v1", null);
     if (!Array.isArray(tasks)) {
         const f = loadJSON("ff_forest_v1", null);
@@ -1287,7 +1347,6 @@ function refreshHomeShortcuts() {
         }));
     }
 
-    // 2. Habits top 3
     const hb = loadJSON("ff_habits_v1", null);
     const hList = (hb && Array.isArray(hb.habits)) ? hb.habits : [];
     const hDone = hList.filter((h) => h && h.history && h.history[today]).length;
@@ -1311,7 +1370,6 @@ function refreshHomeShortcuts() {
         });
     }
 
-    // 3. Session Timeline (3 most recent study blocks)
     const recent3 = (historyLog || []).slice(0, 3);
     const recentBadge = document.getElementById("recent-count-badge");
     if (recentBadge) recentBadge.textContent = String((historyLog || []).length);
@@ -1325,13 +1383,11 @@ function refreshHomeShortcuts() {
         }));
     }
 
-    // Render current items immediately
     renderTickerSlot("ticker-reports", homeDockState.reports[homeDockState.idx.reports % homeDockState.reports.length], false);
     renderTickerSlot("ticker-todo", homeDockState.todo[homeDockState.idx.todo % homeDockState.todo.length], false);
     renderTickerSlot("ticker-habits", homeDockState.habits[homeDockState.idx.habits % homeDockState.habits.length], false);
     renderTickerSlot("ticker-timeline", homeDockState.timeline[homeDockState.idx.timeline % homeDockState.timeline.length], false);
 
-    // Start single staggered heartbeat (advances ONE card every 1.6s -> each card holds ~6.4s, never simultaneous)
     if (!homeDockState.heartbeatStarted && document.getElementById("ticker-reports")) {
         homeDockState.heartbeatStarted = true;
         const order = ["reports", "todo", "habits", "timeline"];
@@ -1343,7 +1399,6 @@ function refreshHomeShortcuts() {
         };
         let step = 0;
         setInterval(() => {
-            // Zero-distraction lock: stop all animations while study timer is running or tab hidden
             if (document.body.classList.contains("timer-running") || document.hidden) return;
             const key = order[step % order.length];
             step++;
@@ -1476,6 +1531,8 @@ if (launchpadCard) {
 
     function showQuote() {
         if (!quoteBanner || !quoteText || !quoteAuthor) return;
+        const tag = quoteBanner.querySelector(".quote-tag");
+        if (tag) tag.textContent = "SESSION COMPLETE";
         const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
         quoteText.textContent = `“${q.text}”`;
         quoteAuthor.textContent = `— ${q.author}`;
