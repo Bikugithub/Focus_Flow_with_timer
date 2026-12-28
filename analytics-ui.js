@@ -280,3 +280,15 @@
         window.FocusFlowCloud.onSynced(() => setTimeout(runAllSyncs, 80));
     }
 })();
+
+
+    // ------------------------------------------
+    // 6. KEEP ACTIVE THEME MIRRORED FOR ZERO-FLASH REFRESH
+    // ------------------------------------------
+    const themeObs = new MutationObserver(() => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        if (cur) {
+            try { localStorage.setItem("ff_theme_v3", cur); } catch (e) {}
+        }
+    });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
