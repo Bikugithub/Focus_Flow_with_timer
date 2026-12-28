@@ -12,8 +12,8 @@
             try {
                 var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
                 var raw =
-                    localStorage.getItem("ff_theme_v3") ||
                     localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme_v3") ||
                     localStorage.getItem("ff_theme") ||
                     (s && s.theme) ||
                     "retro-sage";
@@ -31,6 +31,7 @@
         })();
     </script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="analytics.css?v=34">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -149,7 +150,7 @@
                     </div>
                 </section>
 
-                <!-- 2. MONTHLY FOCUS & DATE ANALYSIS (MOVED TO TOP) -->
+                <!-- 2. MONTHLY FOCUS & DATE ANALYSIS -->
                 <section class="card dwa-card" id="dwa-card">
                     <div class="dwa-header">
                         <div class="garden-title-wrap">
@@ -225,14 +226,14 @@
                         <div id="dwa-goal-fill"></div>
                     </div>
 
-                    <!-- Vertical Subject Bar Chart -->
+                    <!-- Vertical Subject Bar Chart with Highlighted Time Badges -->
                     <div class="dwa-fullwidth-stack-wrap an-vbar-section">
                         <div class="dwa-stack-head">
                             <span class="dwa-timeline-title">DAY SUBJECT MIX</span>
                             <span id="dwa-stack-caption" class="dwa-timeline-sub">Vertical breakdown</span>
                         </div>
 
-                        <!-- Hidden raw container populated by script.js -> mirrored into vertical bars -->
+                        <!-- Hidden raw container populated by script.js -->
                         <div id="dwa-stacked-bar" class="hidden" aria-hidden="true"></div>
 
                         <!-- Visible Animated Vertical Column Chart -->
@@ -242,7 +243,7 @@
                     </div>
                 </section>
 
-                <!-- 3. YEARLY OVERVIEW (DIRECTLY UNDER MONTHLY) -->
+                <!-- 3. YEARLY OVERVIEW -->
                 <section class="card yearly-stats-card" id="yearly-stats-card">
                     <div class="yearly-header">
                         <div class="garden-title-wrap">
@@ -276,6 +277,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
-    <script src="analytics-ui.js"></script>
+    <script src="analytics-ui.js?v=34"></script>
 </body>
 </html>
