@@ -2989,3 +2989,68 @@ body.timer-running .badge-star-b {
         padding: 5px 8px;
     }
 }
+
+
+/* =========================================
+   WORKFLOW 1C: DARK CINEMATIC PIXEL ARENA
+   & COMIC TYPEWRITER DIALOGUE BANNER
+   ========================================= */
+.hero-arena-dark {
+    height: 176px;
+    background: #0b101d;
+    border-color: var(--ink);
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65), var(--shadow-card);
+}
+
+.hero-arena-dark::before {
+    display: none;
+}
+
+.hero-arena-dark .hero-sprite-actor {
+    bottom: 24px;
+    width: 78px;
+    height: 78px;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+}
+
+.hero-arena-dark.is-locked .hero-sprite-actor .badge-px-svg {
+    filter: grayscale(1) brightness(0.75);
+    opacity: 0.55;
+}
+
+/* Crisp Comic Typewriter Dialogue Box pinned cleanly at top center */
+.hero-arena-dark .hero-speech-bubble {
+    top: 10px;
+    left: 50% !important;
+    transform: translateX(-50%);
+    max-width: 90%;
+    padding: 6px 12px;
+    background: rgba(14, 18, 30, 0.92);
+    color: #f7f9fc;
+    border: 2px solid #f7c948;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+    font-size: 0.54rem;
+    letter-spacing: 0.25px;
+    text-shadow: 0 1px 0 #000;
+}
+
+.hero-arena-dark .hero-speech-bubble::after {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .hero-arena-dark {
+        height: 164px;
+    }
+
+    .hero-arena-dark .hero-sprite-actor {
+        width: 70px;
+        height: 70px;
+        bottom: 24px;
+    }
+
+    .hero-arena-dark .hero-speech-bubble {
+        font-size: 0.48rem;
+        padding: 5px 9px;
+    }
+}
