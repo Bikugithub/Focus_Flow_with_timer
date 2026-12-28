@@ -1,0 +1,365 @@
+/* =========================================
+   FOCUSFLOW 20-TILE SOUNDSCAPE MIXER (zen-music.css — v36)
+   Wide Scrollable Mixer Modal • Live Music Dock Badge • Per-Tile Sliders
+   ========================================= */
+
+.zen-dock-tile.is-music-playing {
+    border-color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.zen-music-badge {
+    background: var(--accent) !important;
+    color: var(--accent-text) !important;
+}
+
+.zen-mixer-modal-card {
+    width: min(760px, 95vw) !important;
+    max-width: 760px !important;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    padding-bottom: 18px;
+}
+
+/* Master Transport & Volume Bar */
+.mix-master-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+}
+
+.mix-transport-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mix-ctrl-btn {
+    padding: 6px 12px !important;
+    font-size: 0.72rem !important;
+    min-height: 32px;
+}
+
+.mix-vol-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 180px;
+    max-width: 260px;
+}
+
+.mix-vol-lbl,
+.mix-vol-pct,
+.mix-sec-kicker {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+}
+
+.mix-vol-row input[type="range"] {
+    flex: 1 1 auto;
+    accent-color: var(--accent);
+}
+
+.mix-vol-pct {
+    min-width: 34px;
+    text-align: right;
+    color: var(--text);
+}
+
+/* Now Playing Chips */
+.mix-now-playing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1.5px dashed var(--border);
+    background: var(--surface);
+}
+
+.mix-empty-note {
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.mix-np-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.mix-np-chip b {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    color: var(--accent);
+}
+
+.mix-np-x {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.7rem;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+}
+
+.mix-np-x:hover {
+    color: #d9534f;
+}
+
+/* Sleep Timer Strip */
+.mix-timer-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+}
+
+.mix-timer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mix-timer-status {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    color: var(--accent);
+}
+
+.mix-timer-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mix-timer-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.mix-timer-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+/* Starter & Saved Mixes */
+.mix-presets-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+}
+
+.mix-preset-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+}
+
+.mix-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mix-preset-chip {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.mix-preset-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.mix-saved-chip-wrap {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+}
+
+.mix-saved-chip-wrap .mix-preset-chip {
+    border: none;
+    border-radius: 0;
+}
+
+.mix-saved-del {
+    border: none;
+    border-left: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 7px;
+    font-size: 0.65rem;
+    cursor: pointer;
+}
+
+.mix-saved-del:hover {
+    background: rgba(217, 83, 79, 0.16);
+    color: #d9534f;
+}
+
+/* 4 Groups & 20 Soundscape Tiles */
+.mix-groups-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mix-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mix-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mix-group-note {
+    font-size: 0.66rem;
+    color: var(--muted);
+    font-style: italic;
+}
+
+.mix-tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 8px;
+}
+
+.mix-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 9px 8px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mix-tile:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.mix-tile.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.mix-tile-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.mix-tile-ico {
+    font-size: 1.15rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.mix-tile-name {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+}
+
+.mix-tile-slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.55;
+    transition: opacity 0.15s ease;
+}
+
+.mix-tile.active .mix-tile-slider-wrap {
+    opacity: 1;
+}
+
+.mix-tile-vol {
+    width: 100%;
+    height: 4px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.mix-tile-pct {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.46rem;
+    color: var(--muted);
+    min-width: 26px;
+    text-align: right;
+}
+
+.mix-tile.active .mix-tile-pct {
+    color: var(--accent);
+}
+
+@media (max-width: 520px) {
+    .mix-tiles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mix-vol-row {
+        max-width: 100%;
+    }
+}
