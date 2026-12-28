@@ -3,290 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Settings — FocusFlow</title>
-    <meta name="theme-color" content="#c85a3a">
+    <title>FocusFlow | Settings</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" href="icon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="theme-color" content="#c85a3a">
+    <script>
+        (function () {
+            try {
+                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var map = {
+                    "sage-mist": "retro-sage",
+                    "gameboy-pocket": "retro-sage",
+                    "famicom-paper": "mocha-journal",
+                    "cyber-crt": "slate-harbor",
+                    "lofi-twilight": "charcoal-desk"
+                };
+                document.documentElement.setAttribute("data-theme", map[raw] || raw);
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="style.css">
-    <style>
-        /* Scoped Retro Polish for Settings Page */
-        .navbar .nav-brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            text-decoration: none;
-            font-family: "Press Start 2P", monospace;
-            font-size: 0.88rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: var(--accent, #e09f3e);
-        }
-        .navbar .nav-brand:visited,
-        .navbar .nav-brand:hover {
-            color: var(--accent, #e09f3e);
-            text-decoration: none;
-        }
-        .navbar .brand-dot {
-            display: none;
-        }
-
-        .settings-page {
-            max-width: 760px;
-            margin: 0 auto;
-            padding: 18px 14px 104px;
-        }
-
-        .settings-hero {
-            margin: 4px 2px 18px;
-        }
-        .settings-hero h1 {
-            font-family: "Press Start 2P", monospace;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: var(--ink);
-            margin: 0 0 8px;
-        }
-        .settings-hero p {
-            margin: 0;
-            font-size: 0.84rem;
-            line-height: 1.55;
-            color: var(--muted);
-        }
-
-        .settings-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .settings-card {
-            padding: 18px 16px;
-            border-radius: 14px;
-        }
-        .settings-card-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 10px;
-            padding-bottom: 10px;
-            border-bottom: 1px dashed rgba(128, 128, 128, 0.35);
-        }
-        .settings-card-head h2 {
-            font-family: "Press Start 2P", monospace;
-            font-size: 0.72rem;
-            line-height: 1.5;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: var(--accent);
-            margin: 0;
-        }
-        .settings-badge {
-            font-family: "Space Mono", monospace;
-            font-size: 0.68rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 3px 8px;
-            border-radius: 6px;
-            border: 1px solid rgba(128, 128, 128, 0.35);
-            color: var(--muted);
-            white-space: nowrap;
-        }
-
-        .settings-desc {
-            font-size: 0.84rem;
-            line-height: 1.55;
-            color: var(--muted);
-            margin: 0 0 14px;
-        }
-
-        .settings-form-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-        }
-        @media (max-width: 420px) {
-            .settings-form-grid {
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-            }
-        }
-
-        .settings-field {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-bottom: 12px;
-        }
-        .settings-form-grid .settings-field {
-            margin-bottom: 0;
-        }
-        .settings-field label {
-            font-size: 0.74rem;
-            font-weight: 700;
-            letter-spacing: 0.03em;
-            color: var(--muted);
-        }
-        .settings-field input[type="number"],
-        .settings-field input[type="text"],
-        .settings-field input[type="email"],
-        .settings-field input[type="password"],
-        .settings-field select,
-        .settings-field textarea {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1.5px solid rgba(128, 128, 128, 0.4);
-            background: var(--bg);
-            color: var(--ink);
-            font-family: "Space Mono", monospace;
-            font-size: 0.86rem;
-        }
-        .settings-field textarea {
-            resize: vertical;
-            min-height: 78px;
-        }
-
-        .chime-row {
-            display: flex;
-            gap: 8px;
-            align-items: stretch;
-        }
-        .chime-row select {
-            flex: 1;
-            min-width: 0;
-        }
-        .chime-row .btn-secondary {
-            padding: 0 14px;
-            white-space: nowrap;
-        }
-
-        .settings-toggle {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            margin-top: 10px;
-            border-radius: 8px;
-            border: 1px dashed rgba(128, 128, 128, 0.35);
-            background: rgba(128, 128, 128, 0.06);
-            font-size: 0.82rem;
-            line-height: 1.4;
-            color: var(--ink);
-            cursor: pointer;
-        }
-        .settings-toggle input[type="checkbox"] {
-            width: 17px;
-            height: 17px;
-            accent-color: var(--accent);
-            flex-shrink: 0;
-            cursor: pointer;
-        }
-
-        .google-btn {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            padding: 11px 16px;
-            border: 2px solid var(--ink);
-            border-radius: 10px;
-            background: var(--bg);
-            color: var(--ink);
-            font-family: "Space Mono", monospace;
-            font-weight: 700;
-            font-size: 0.86rem;
-            cursor: pointer;
-            box-shadow: 3px 3px 0 var(--accent);
-            transition: transform 0.12s ease;
-        }
-        .google-btn:active {
-            transform: translate(1px, 1px);
-        }
-
-        .auth-divider {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 14px 0 12px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--muted);
-        }
-        .auth-divider span:first-child,
-        .auth-divider span:last-child {
-            flex: 1;
-            height: 1px;
-            background: rgba(128, 128, 128, 0.35);
-        }
-
-        .settings-btn-row {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-top: 14px;
-        }
-        .settings-feedback {
-            margin: 10px 0 0;
-            min-height: 1.1em;
-            font-size: 0.8rem;
-            color: var(--accent);
-        }
-    </style>
 </head>
 <body>
-    <header class="navbar">
-        <a href="index.html" class="nav-brand">
-            <span class="brand-dot" aria-hidden="true"></span>
-            <span>FOCUSFLOW</span>
-        </a>
+    <div class="floating-layer" aria-hidden="true">
+        <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
+        <svg class="float-icon f-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+        <svg class="float-icon f-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        <svg class="float-icon f-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+        <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </div>
 
-        <nav class="nav-links" aria-label="Primary navigation">
-            <a href="index.html" class="nav-link">Animated Timer</a>
-            <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
-            <a href="zen.html" class="nav-link">Zen Mode</a>
-            <a href="analytics.html" class="nav-link">Analytics</a>
-            <a href="report.html" class="nav-link">Reports</a>
-            <a href="settings.html" class="nav-link active">Settings</a>
-        </nav>
-
-        <div class="nav-actions">
-            <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
-            <div class="theme-control-wrap" style="position:relative;">
-                <button type="button" id="theme-toggle" class="icon-btn" aria-label="Change theme" title="Change Theme"></button>
+    <div class="app-shell">
+        <header class="navbar">
+            <a href="index.html" class="brand">FOCUSFLOW</a>
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Animated Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
+                <a href="zen.html" class="nav-link">Zen Mode</a>
+                <a href="analytics.html" class="nav-link">Analytics</a>
+                <a href="report.html" class="nav-link">Reports</a>
+                <a href="settings.html" class="nav-link active">Settings</a>
+            </nav>
+            <div class="nav-actions">
+                <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                </button>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <main class="settings-page">
-        <section class="settings-hero">
-            <h1>Settings &amp; Sync</h1>
-            <p>Customize your timer, chimes, daily goal, and cross-device cloud sync.</p>
-        </section>
+        <main class="stack-layout">
+            <section>
+                <h1 class="page-heading">SETTINGS &amp; SYNC</h1>
+                <p class="muted-text">Customize your timer, chimes, daily goal, and cross-device cloud sync.</p>
+            </section>
 
-        <div class="settings-grid">
-            <!-- CARD 1: ACCOUNT & CLOUD SYNC -->
-            <section class="card settings-card" id="account-sync-card">
-                <div class="settings-card-head">
-                    <h2>Account &amp; Cloud Sync</h2>
-                    <span class="settings-badge">Cloud</span>
+            <!-- CARD 1: ACCOUNT & CLOUD SYNC (GOOGLE + EMAIL) -->
+            <section class="card" id="account-sync-card">
+                <div class="card-header-row" style="margin-bottom: 10px;">
+                    <h2 class="card-title" style="margin-bottom: 0;">ACCOUNT &amp; CLOUD SYNC</h2>
+                    <span class="garden-stage-tag">CLOUD</span>
                 </div>
 
-                <p id="auth-status" class="settings-desc">
+                <p id="auth-status" class="muted-text" style="margin-bottom: 14px;">
                     Sign in with Google or email to sync your sessions, To-Do, Habits, Zen Garden, Day Offs, and settings across devices.
                 </p>
 
-                <div id="google-auth-wrap">
-                    <button type="button" id="btn-google-login" class="google-btn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <div id="google-auth-wrap" style="max-width: 440px; margin-bottom: 12px;">
+                    <button type="button" id="btn-google-login" class="btn-secondary" style="width: 100%; gap: 10px;">
+                        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
                             <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
@@ -295,148 +81,137 @@
                         <span>Continue with Google</span>
                     </button>
 
-                    <div class="auth-divider">
-                        <span></span>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.7rem; font-weight: 700; color: var(--muted);">
+                        <span style="flex: 1; height: 1px; background: var(--border); opacity: 0.5;"></span>
                         <span>OR USE EMAIL</span>
-                        <span></span>
+                        <span style="flex: 1; height: 1px; background: var(--border); opacity: 0.5;"></span>
                     </div>
                 </div>
 
                 <form id="auth-form" class="auth-form" autocomplete="on">
-                    <div class="settings-field">
-                        <label for="auth-name">Full Name (new account)</label>
+                    <div class="field">
+                        <label for="auth-name">Full Name (for new account)</label>
                         <input type="text" id="auth-name" placeholder="Your name" maxlength="60" autocomplete="name">
                     </div>
 
-                    <div class="settings-field">
+                    <div class="field">
                         <label for="auth-email">Email</label>
                         <input type="email" id="auth-email" placeholder="you@example.com" required autocomplete="email">
                     </div>
 
-                    <div class="settings-field">
+                    <div class="field">
                         <label for="auth-password">Password</label>
                         <input type="password" id="auth-password" placeholder="At least 6 characters" minlength="6" required autocomplete="current-password">
                     </div>
 
-                    <div class="settings-btn-row">
+                    <div class="auth-btn-row">
                         <button type="submit" class="btn-primary">Sign In</button>
                         <button type="button" id="btn-email-signup" class="btn-secondary">Create Account</button>
                     </div>
                 </form>
 
-                <button type="button" id="btn-auth-logout" class="btn-secondary hidden">
-                    Sign Out
-                </button>
-
-                <p id="auth-feedback" class="settings-feedback" role="status" aria-live="polite"></p>
+                <button type="button" id="btn-auth-logout" class="btn-secondary hidden">Sign Out</button>
+                <p id="auth-feedback" class="feedback-msg" role="status" aria-live="polite" style="margin-top: 10px;"></p>
             </section>
 
             <!-- CARD 2: TIMER & AUDIO PREFERENCES -->
-            <section class="card settings-card">
-                <div class="settings-card-head">
-                    <h2>Timer &amp; Audio</h2>
-                    <span class="settings-badge">Synced</span>
+            <section class="card">
+                <div class="card-header-row" style="margin-bottom: 12px;">
+                    <h2 class="card-title" style="margin-bottom: 0;">TIMER &amp; AUDIO PREFERENCES</h2>
+                    <span class="garden-stage-tag">SYNCED</span>
                 </div>
 
-                <form id="settings-form">
-                    <div class="settings-form-grid">
-                        <div class="settings-field">
+                <form id="settings-form" class="settings-form">
+                    <div class="form-grid-3">
+                        <div class="field">
                             <label for="set-focus">Focus (min)</label>
                             <input type="number" id="set-focus" min="1" max="180" value="25" required>
                         </div>
 
-                        <div class="settings-field">
+                        <div class="field">
                             <label for="set-short">Short Break (min)</label>
                             <input type="number" id="set-short" min="5" max="12" value="5" required>
                         </div>
 
-                        <div class="settings-field">
+                        <div class="field">
                             <label for="set-long">Long Break (min)</label>
                             <input type="number" id="set-long" min="15" max="50" value="15" required>
                         </div>
-
-                        <div class="settings-field">
-                            <label for="set-daily-goal">Daily Goal (min)</label>
-                            <input type="number" id="set-daily-goal" min="10" max="960" value="360" required>
-                        </div>
                     </div>
 
-                    <div class="settings-field" style="margin-top:14px;">
+                    <div class="field">
+                        <label for="set-daily-goal">Daily Focus Goal (min)</label>
+                        <input type="number" id="set-daily-goal" min="10" max="960" value="360" required>
+                    </div>
+
+                    <div class="field">
                         <label for="set-sound-type">Completion Chime</label>
-                        <div class="chime-row">
-                            <select id="set-sound-type">
-                                <option value="chime">Classic Chime</option>
-                                <option value="bowl">Singing Bowl</option>
-                                <option value="crystal">Crystal Bell</option>
-                                <option value="gong">Warm Gong</option>
-                                <option value="harp">Soft Harp</option>
-                                <option value="drops">Water Drops</option>
-                            </select>
-                            <button type="button" id="btn-test-sound" class="btn-secondary">Test</button>
-                        </div>
+                        <select id="set-sound-type">
+                            <option value="chime">Classic Chime</option>
+                            <option value="bowl">Singing Bowl</option>
+                            <option value="crystal">Crystal Bell</option>
+                            <option value="gong">Warm Gong</option>
+                            <option value="harp">Soft Harp</option>
+                            <option value="drops">Water Drops</option>
+                        </select>
                     </div>
 
-                    <label class="settings-toggle">
-                        <input type="checkbox" id="set-sound" checked>
+                    <label class="toggle-row" for="set-sound">
                         <span>Play chime when timer completes</span>
+                        <input type="checkbox" id="set-sound" class="checkbox-lg" checked>
                     </label>
 
-                    <label class="settings-toggle">
-                        <input type="checkbox" id="set-autostart">
+                    <label class="toggle-row" for="set-autostart">
                         <span>Auto-start next break or focus block</span>
+                        <input type="checkbox" id="set-autostart" class="checkbox-lg">
                     </label>
 
-                    <div class="settings-btn-row">
+                    <div class="settings-actions">
                         <button type="submit" class="btn-primary">Save Settings</button>
+                        <button type="button" id="btn-test-sound" class="btn-secondary">Test Chime</button>
                     </div>
-                    <p id="save-feedback" class="settings-feedback" role="status" aria-live="polite"></p>
+
+                    <p id="save-feedback" class="feedback-msg" role="status" aria-live="polite"></p>
                 </form>
             </section>
 
             <!-- CARD 3: INSTALL PWA -->
-            <section class="card settings-card" id="pwa-install-card">
-                <div class="settings-card-head">
-                    <h2>Install FocusFlow</h2>
-                    <span class="settings-badge">PWA</span>
+            <section class="card" id="pwa-install-card">
+                <div class="card-header-row" style="margin-bottom: 10px;">
+                    <h2 class="card-title" style="margin-bottom: 0;">INSTALL FOCUSFLOW APP</h2>
+                    <span class="garden-stage-tag">PWA</span>
                 </div>
-                <p id="pwa-install-status" class="settings-desc">
+                <p id="pwa-install-status" class="muted-text" style="margin-bottom: 14px;">
                     Install FocusFlow on your phone or desktop for fullscreen focus and offline support.
                 </p>
-                <button type="button" id="btn-install-app-settings" class="btn-secondary">
-                    Install App
-                </button>
+                <button type="button" id="btn-install-app-settings" class="btn-secondary">Install App</button>
             </section>
 
             <!-- CARD 4: SEND FEEDBACK -->
-            <section class="card settings-card">
-                <div class="settings-card-head">
-                    <h2>Send Feedback</h2>
-                    <span class="settings-badge">Note</span>
-                </div>
-                <p class="settings-desc">Spotted a bug or have a feature idea? Drop a quick note.</p>
+            <section class="card">
+                <h2 class="card-title">SEND FEEDBACK</h2>
+                <p class="muted-text" style="margin-bottom: 14px;">Spotted a bug or have a feature idea? Drop a quick note.</p>
 
-                <form id="settings-feedback-form">
-                    <div class="rating-row" data-rating-group="settings" style="display:flex; gap:8px; margin-bottom:12px;">
-                        <button type="button" class="rate-btn" data-val="1">1</button>
-                        <button type="button" class="rate-btn" data-val="2">2</button>
-                        <button type="button" class="rate-btn" data-val="3">3</button>
-                        <button type="button" class="rate-btn" data-val="4">4</button>
-                        <button type="button" class="rate-btn active" data-val="5">5</button>
+                <form id="settings-feedback-form" class="feedback-form">
+                    <div class="rating-row" data-rating-group="settings">
+                        <button type="button" class="rate-btn" data-val="1">1 ★</button>
+                        <button type="button" class="rate-btn" data-val="2">2 ★</button>
+                        <button type="button" class="rate-btn" data-val="3">3 ★</button>
+                        <button type="button" class="rate-btn" data-val="4">4 ★</button>
+                        <button type="button" class="rate-btn active" data-val="5">5 ★</button>
                     </div>
 
-                    <div class="settings-field">
+                    <div class="field">
                         <label for="settings-fb-text">Message</label>
                         <textarea id="settings-fb-text" rows="3" placeholder="Tell us what you think..." required></textarea>
                     </div>
 
-                    <div class="settings-btn-row">
-                        <button type="submit" class="btn-primary">Send Feedback</button>
-                    </div>
-                    <p id="settings-fb-status" class="settings-feedback" role="status" aria-live="polite"></p>
+                    <button type="submit" class="btn-primary">Send Feedback</button>
+                    <p id="settings-fb-status" class="feedback-msg" role="status" aria-live="polite"></p>
                 </form>
             </section>
-        </div>
-    </main>
+        </main>
+    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
