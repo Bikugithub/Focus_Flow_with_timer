@@ -2747,3 +2747,245 @@ body.timer-running .badge-star-a,
 body.timer-running .badge-star-b {
     animation-play-state: paused !important;
 }
+
+
+/* =========================================
+   WORKFLOW 1B: 5-SECOND 2D PIXEL HERO ARENA,
+   LOCKED PREVIEW BUTTON & MOBILE SIDEBAR ORDER FIX
+   ========================================= */
+
+/* Guarantee correct top-to-bottom order inside the sidebar & mobile drawer */
+.app-sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.app-sidebar .sidebar-top {
+    order: 1 !important;
+}
+
+.app-sidebar .sidebar-nav,
+.app-sidebar .nav-links {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+}
+
+.app-sidebar .sidebar-footer {
+    order: 3 !important;
+    margin-top: auto !important;
+}
+
+/* Keep screen-shake contained cleanly inside the showcase card */
+.ach-stage-card {
+    overflow: hidden;
+    padding: 14px;
+}
+
+.hero-stage-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hero-arena-mount {
+    width: 100%;
+    cursor: pointer;
+}
+
+/* Wide 2D Retro Arcade Stage */
+.hero-arena {
+    position: relative;
+    width: 100%;
+    height: 152px;
+    border-radius: 10px;
+    border: 2.5px solid var(--border);
+    background:
+        linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 78%, var(--surface-2) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), var(--shadow-ctrl);
+    overflow: hidden;
+    will-change: transform;
+}
+
+/* Subtle retro scan-grid backdrop */
+.hero-arena::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, var(--border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 24px 24px;
+    opacity: 0.09;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.hero-arena.is-unlocked.tier-3 {
+    border-color: var(--accent);
+}
+
+.hero-arena.is-unlocked.tier-4 {
+    border-color: #d99b26;
+    box-shadow: inset 0 0 18px rgba(245, 196, 61, 0.14), var(--shadow-ctrl);
+}
+
+.hero-arena.is-unlocked.tier-5 {
+    border-color: #e09f3e;
+    box-shadow: inset 0 0 24px rgba(245, 196, 61, 0.2), 0 0 14px rgba(224, 159, 62, 0.26);
+}
+
+.hero-arena.is-locked .hero-sprite-actor .badge-px-svg {
+    filter: grayscale(1) contrast(0.85);
+    opacity: 0.48;
+}
+
+.hero-fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+.hero-ground-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    height: 4px;
+    border-top: 2px dashed var(--border);
+    background: var(--accent-soft);
+    opacity: 0.8;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.hero-sprite-actor {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    width: 74px;
+    height: 74px;
+    transform: translate(-50%, 0);
+    transform-origin: center bottom;
+    z-index: 3;
+    pointer-events: none;
+    will-change: left, transform;
+}
+
+/* Comic Pixel Speech Bubble */
+.hero-speech-bubble {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 82%;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    line-height: 1.3;
+    text-align: center;
+    box-shadow: 2px 2px 0 var(--ink);
+    z-index: 5;
+    pointer-events: none;
+}
+
+.hero-speech-bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 8px;
+    height: 8px;
+    background: var(--surface);
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.hero-preview-pill {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 6;
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--accent);
+    color: var(--accent-text);
+    border: 1.5px solid var(--ink);
+    letter-spacing: 0.5px;
+    pointer-events: none;
+}
+
+/* 5-Second Playback Progress Track */
+.hero-arena-prog-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.14);
+    z-index: 4;
+    pointer-events: none;
+}
+
+.hero-arena-prog-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.06s linear;
+}
+
+/* Meta & Locked Preview Button */
+.hero-stage-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.hero-stage-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+.badges-preview-btn {
+    background: var(--surface) !important;
+    color: var(--accent) !important;
+    border: 1.5px solid var(--accent) !important;
+    font-family: "Silkscreen", monospace;
+    font-size: 0.52rem;
+    padding: 6px 10px;
+    box-shadow: var(--shadow-ctrl);
+}
+
+.badges-preview-btn:hover {
+    background: var(--accent) !important;
+    color: var(--accent-text) !important;
+}
+
+@media (max-width: 480px) {
+    .hero-arena {
+        height: 140px;
+    }
+
+    .hero-sprite-actor {
+        width: 66px;
+        height: 66px;
+    }
+
+    .hero-speech-bubble {
+        font-size: 0.48rem;
+        padding: 5px 8px;
+    }
+}
