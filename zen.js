@@ -1,19 +1,17 @@
 // ==========================================
-// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v29)
-// 12 Pixel-Art Tree Species • High-End Continuous Growth Terrarium
-// 10-Tree Paginated Living Grove • Automatic 4-Phase Native Sky • Cloud Sync
+// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v36)
+// 12 Pixel-Art Tree Species • Continuous Growth Terrarium • 10-Tree Living Grove
+// Full 20-Tile Soundscape Mixer Integration (sleep-audio.js) • Cloud Sync
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
 
     const PLANTS = [
-        // 5 Existing Species
         { id: "clover",    name: "Clover",    fullName: "Sage Clover",    swatch: "#5fa366" },
         { id: "bonsai",    name: "Bonsai",    fullName: "Mocha Bonsai",   swatch: "#2f7d44" },
         { id: "sakura",    name: "Sakura",    fullName: "Sakura Tree",    swatch: "#e88da6" },
         { id: "pine",      name: "Pine",      fullName: "Alpine Pine",    swatch: "#2b6e5c" },
         { id: "lotus",     name: "Lotus",     fullName: "Moonlit Lotus",  swatch: "#6ca6d9" },
-        // 7 New High-Visual Species
         { id: "maple",     name: "Maple",     fullName: "Crimson Maple",  swatch: "#d94b38" },
         { id: "willow",    name: "Willow",    fullName: "Weeping Willow", swatch: "#6eb87a" },
         { id: "bamboo",    name: "Bamboo",    fullName: "Jade Bamboo",    swatch: "#4da65a" },
@@ -24,7 +22,6 @@
     ];
 
     const DEFAULT_COUNTS = PLANTS.reduce((acc, p) => { acc[p.id] = 0; return acc; }, {});
-    const VALID_TONES = ["tibetan", "om", "temple", "crystal", "tanpura", "ocean", "rain", "flute", "forest", "silent"];
     const STAGE_NAMES = ["Seed", "Sprout", "Sapling", "Full Bloom"];
     const RING_CIRC = 2 * Math.PI * 108;
     const SECONDS_PER_BOX_CYCLE = 16;
@@ -66,7 +63,6 @@
     function normalizeZenState(raw) {
         const z = Object.assign({
             selectedPlant: "pine",
-            tone: "tibetan",
             volume: 0.80,
             counts: Object.assign({}, DEFAULT_COUNTS),
             trees: [],
@@ -77,7 +73,6 @@
         }, raw || {});
 
         if (!PLANTS.some((p) => p.id === z.selectedPlant)) z.selectedPlant = "pine";
-        if (!VALID_TONES.includes(z.tone)) z.tone = "tibetan";
         if (typeof z.volume !== "number" || isNaN(z.volume)) z.volume = 0.80;
         z.counts = Object.assign({}, DEFAULT_COUNTS, (z.counts && typeof z.counts === "object") ? z.counts : {});
         if (!Array.isArray(z.trees)) z.trees = [];
@@ -106,11 +101,14 @@
     let bannerTimer = null;
     let lastPreviewWitherUntil = 0;
     let lastBreathPhaseIdx = -1;
-    let previewStopTimer = null;
     let isShowingGardenPeek = false;
     let flipReturnTimer = null;
     let lastSeenStageIdx = 0;
     let grovePage = 0;
+
+    // Sleep Timer state for 20-tile soundscape mixer
+    let sleepTimerMins = 0;
+    let sleepTimerEndAt = null;
 
     function saveZen() {
         if (window.FocusFlowCloud && typeof window.FocusFlowCloud.saveField === "function") {
@@ -152,298 +150,24 @@
     }
 
     // ==========================================
-    // 1. WARM 10-TONE MEDITATION / BOX BREATHING AUDIO BUS
+    // 1. LIGHTWEIGHT CHIME CUES (START / BREATH / BLOOM)
     // ==========================================
-    let zCtx = null;
-    let zWarmLP = null;
-    let zComp = null;
-    let activeBed = null;
+    let cueCtx = null;
 
-    function getZenAudio() {
+    function getCueAudio() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
-        if (!zCtx) {
-            try { zCtx = new AC({ latencyHint: "playback" }); } catch (e) { zCtx = new AC(); }
-            zWarmLP = zCtx.createBiquadFilter();
-            zWarmLP.type = "lowpass";
-            zWarmLP.frequency.value = 3800;
-            zWarmLP.Q.value = 0.6;
-
-            zComp = zCtx.createDynamicsCompressor();
-            zComp.threshold.value = -16;
-            zComp.knee.value = 22;
-            zComp.ratio.value = 3.0;
-            zComp.attack.value = 0.015;
-            zComp.release.value = 0.25;
-
-            zWarmLP.connect(zComp);
-            zComp.connect(zCtx.destination);
+        if (!cueCtx) {
+            try { cueCtx = new AC({ latencyHint: "interactive" }); } catch (e) { cueCtx = new AC(); }
         }
-        if (zCtx.state === "suspended") zCtx.resume().catch(() => {});
-        return { ctx: zCtx, out: zWarmLP };
-    }
-
-    const zenNoiseCache = new Map();
-    function getWarmNoiseBuffer(ctx, kind) {
-        if (zenNoiseCache.has(kind)) return zenNoiseCache.get(kind);
-        const len = ctx.sampleRate * 10;
-        const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-        for (let ch = 0; ch < 2; ch++) {
-            const out = buf.getChannelData(ch);
-            if (kind === "brown") {
-                let last = 0;
-                for (let i = 0; i < len; i++) {
-                    const w = Math.random() * 2 - 1;
-                    last = (last + 0.02 * w) * 0.996;
-                    out[i] = last;
-                }
-            } else {
-                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-                for (let i = 0; i < len; i++) {
-                    const w = Math.random() * 2 - 1;
-                    b0 = 0.99886 * b0 + w * 0.0555179;
-                    b1 = 0.99332 * b1 + w * 0.0750759;
-                    b2 = 0.96900 * b2 + w * 0.1538520;
-                    b3 = 0.86650 * b3 + w * 0.3104856;
-                    b4 = 0.55000 * b4 + w * 0.5329522;
-                    b5 = -0.7616 * b5 - w * 0.0168980;
-                    out[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
-                    b6 = w * 0.115926;
-                }
-            }
-            let sum = 0;
-            for (let i = 0; i < len; i++) sum += out[i];
-            const mean = sum / len;
-            let peak = 0.0001;
-            for (let i = 0; i < len; i++) {
-                out[i] -= mean;
-                const a = Math.abs(out[i]);
-                if (a > peak) peak = a;
-            }
-            const norm = 0.78 / peak;
-            for (let i = 0; i < len; i++) out[i] *= norm;
-            const seam = Math.min(Math.floor(ctx.sampleRate * 0.16), Math.floor(len * 0.05));
-            for (let i = 0; i < seam; i++) {
-                const f = 0.5 - 0.5 * Math.cos((Math.PI * i) / seam);
-                out[len - seam + i] = out[len - seam + i] * (1 - f) + out[i] * f;
-            }
-        }
-        zenNoiseCache.set(kind, buf);
-        return buf;
-    }
-
-    function stopZenSoundBed(fadeSec) {
-        clearTimeout(previewStopTimer);
-        if (!activeBed) return;
-        const old = activeBed;
-        activeBed = null;
-        old.timers.forEach((stopFn) => { try { stopFn(); } catch (e) {} });
-        const fade = fadeSec || 0.45;
-        try {
-            const now = old.ctx.currentTime;
-            old.master.gain.cancelScheduledValues(now);
-            old.master.gain.setValueAtTime(Math.max(0.0001, old.master.gain.value), now);
-            old.master.gain.exponentialRampToValueAtTime(0.0001, now + fade);
-        } catch (e) {}
-        setTimeout(() => {
-            old.nodes.forEach((n) => {
-                try { if (n.stop) n.stop(); } catch (e) {}
-                try { n.disconnect(); } catch (e) {}
-            });
-            try { old.master.disconnect(); } catch (e) {}
-        }, Math.round((fade + 0.15) * 1000));
-    }
-
-    function startZenSoundBed(toneId) {
-        stopZenSoundBed(0.35);
-        if (!isGlobalSoundEnabled() || toneId === "silent" || zen.volume <= 0.01) return;
-        const audio = getZenAudio();
-        if (!audio) return;
-        const { ctx, out } = audio;
-
-        const master = ctx.createGain();
-        const targetGain = Math.max(0.0001, Math.min(0.82, zen.volume * 0.78));
-        const now = ctx.currentTime;
-        master.gain.setValueAtTime(0.0001, now);
-        master.gain.exponentialRampToValueAtTime(targetGain, now + 0.85);
-        master.connect(out);
-
-        const nodes = [];
-        const timers = [];
-
-        function addSine(freq, gainVal, lfoRate, lfoDepth, panVal) {
-            const osc = ctx.createOscillator();
-            osc.type = "sine";
-            osc.frequency.value = freq;
-            const g = ctx.createGain();
-            g.gain.value = gainVal;
-            if (lfoRate && lfoDepth) {
-                const lfo = ctx.createOscillator();
-                const lg = ctx.createGain();
-                lfo.type = "sine";
-                lfo.frequency.value = lfoRate;
-                lg.gain.value = lfoDepth;
-                lfo.connect(lg);
-                lg.connect(g.gain);
-                lfo.start();
-                nodes.push(lfo, lg);
-            }
-            osc.connect(g);
-            if (typeof ctx.createStereoPanner === "function" && typeof panVal === "number") {
-                const pan = ctx.createStereoPanner();
-                pan.pan.value = panVal;
-                g.connect(pan);
-                pan.connect(master);
-                nodes.push(pan);
-            } else {
-                g.connect(master);
-            }
-            osc.start();
-            nodes.push(osc, g);
-        }
-
-        function addNoise(kind, filterType, freq, qVal, gainVal, lfoRate, lfoDepth) {
-            const src = ctx.createBufferSource();
-            src.buffer = getWarmNoiseBuffer(ctx, kind);
-            src.loop = true;
-            const flt = ctx.createBiquadFilter();
-            flt.type = filterType;
-            flt.frequency.value = freq;
-            if (qVal) flt.Q.value = qVal;
-            const g = ctx.createGain();
-            g.gain.value = gainVal;
-            if (lfoRate && lfoDepth) {
-                const lfo = ctx.createOscillator();
-                const lg = ctx.createGain();
-                lfo.type = "sine";
-                lfo.frequency.value = lfoRate;
-                lg.gain.value = lfoDepth;
-                lfo.connect(lg);
-                lg.connect(flt.frequency);
-                lfo.start();
-                nodes.push(lfo, lg);
-            }
-            src.connect(flt);
-            flt.connect(g);
-            g.connect(master);
-            src.start(0, Math.random() * 8);
-            nodes.push(src, flt, g);
-        }
-
-        function strikeWarmSine(partials, dur) {
-            if (ctx.state !== "running") return;
-            const t0 = ctx.currentTime;
-            partials.forEach(([freq, peak, mul]) => {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(freq, t0);
-                g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(peak, t0 + 0.06);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * (mul || 1));
-                osc.connect(g);
-                g.connect(master);
-                osc.start(t0);
-                osc.stop(t0 + dur * (mul || 1) + 0.1);
-            });
-        }
-
-        function schedRand(minMs, maxMs, fn) {
-            let alive = true, tid = null;
-            function loop() {
-                if (!alive) return;
-                tid = setTimeout(() => {
-                    if (!alive) return;
-                    if (ctx.state === "running") fn();
-                    loop();
-                }, minMs + Math.random() * (maxMs - minMs));
-            }
-            loop();
-            timers.push(() => { alive = false; clearTimeout(tid); });
-        }
-
-        if (toneId === "tibetan") {
-            addSine(174.0, 0.20, 0.14, 0.035, -0.2);
-            addSine(175.1, 0.14, 0.11, 0.025, 0.2);
-            addSine(522.0, 0.05, 0.19, 0.018, 0);
-            const hit = () => strikeWarmSine([[174, 0.26, 1.0], [348.5, 0.10, 0.85], [522, 0.045, 0.65]], 7.0);
-            hit();
-            schedRand(7500, 12500, hit);
-        } else if (toneId === "om") {
-            addSine(68.05, 0.16, 0.06, 0.025, 0);
-            addSine(136.1, 0.22, 0.08, 0.035, -0.25);
-            addSine(136.6, 0.18, 0.07, 0.025, 0.25);
-            addSine(272.2, 0.07, 0.11, 0.018, 0);
-            addNoise("brown", "lowpass", 170, 0.8, 0.14);
-        } else if (toneId === "temple") {
-            addSine(146.83, 0.11, 0.08, 0.02, 0);
-            const ring = () => strikeWarmSine([[146.83, 0.30, 1.1], [293.66, 0.13, 0.85], [440, 0.06, 0.65]], 7.2);
-            ring();
-            schedRand(8500, 14000, ring);
-        } else if (toneId === "crystal") {
-            addSine(108.0, 0.14, 0.05, 0.025, 0);
-            addSine(216.0, 0.14, 0.07, 0.025, -0.3);
-            addSine(324.0, 0.08, 0.06, 0.018, 0.3);
-            addSine(432.0, 0.08, 0.09, 0.02, 0);
-        } else if (toneId === "tanpura") {
-            addSine(130.81, 0.14, 0.06, 0.02, 0);
-            const seq = [196.0, 261.63, 261.63, 130.81];
-            let idx = 0;
-            const pluck = () => {
-                const f = seq[idx % 4];
-                idx++;
-                strikeWarmSine([[f, 0.20, 1.0], [f * 2, 0.07, 0.72]], 3.6);
-            };
-            pluck();
-            schedRand(1550, 1850, pluck);
-        } else if (toneId === "ocean") {
-            addNoise("pink", "lowpass", 580, 0.65, 0.42, 0.083, 230);
-            addNoise("brown", "lowpass", 220, 0.7, 0.42, 0.059, 60);
-        } else if (toneId === "rain") {
-            addNoise("pink", "bandpass", 1120, 0.55, 0.50, 0.067, 125);
-            addNoise("brown", "lowpass", 300, 0.7, 0.36, 0.041, 40);
-        } else if (toneId === "flute") {
-            addNoise("pink", "bandpass", 650, 1.8, 0.15, 0.08, 100);
-            addSine(196.0, 0.10, 0.07, 0.02, 0);
-            const scale = [293.66, 329.63, 392.0, 440.0, 329.63];
-            let step = 0;
-            const swell = () => {
-                const f = scale[step % scale.length];
-                step++;
-                const t0 = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(f, t0);
-                g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(0.14, t0 + 1.1);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
-                osc.connect(g); g.connect(master);
-                osc.start(t0); osc.stop(t0 + 4.6);
-            };
-            swell();
-            schedRand(4600, 6200, swell);
-        } else if (toneId === "forest") {
-            addNoise("pink", "bandpass", 380, 1.4, 0.44, 0.067, 135);
-            addNoise("brown", "lowpass", 210, 0.8, 0.25, 0.043, 45);
-        }
-
-        activeBed = { ctx, master, nodes, timers, toneId };
-    }
-
-    function updateActiveBedVolume() {
-        if (!activeBed) return;
-        const target = Math.max(0.0001, Math.min(0.82, zen.volume * 0.78));
-        try {
-            activeBed.master.gain.setTargetAtTime(target, activeBed.ctx.currentTime, 0.12);
-        } catch (e) {}
+        if (cueCtx.state === "suspended") cueCtx.resume().catch(() => {});
+        return cueCtx;
     }
 
     function playZenCue(kind) {
         if (!isGlobalSoundEnabled() || zen.volume <= 0.01) return;
-        const audio = getZenAudio();
-        if (!audio) return;
-        const { ctx, out } = audio;
+        const ctx = getCueAudio();
+        if (!ctx) return;
         const now = ctx.currentTime;
         const scaleVol = Math.max(0.25, zen.volume);
 
@@ -453,21 +177,21 @@
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now + off);
             g.gain.setValueAtTime(0.0001, now + off);
-            g.gain.exponentialRampToValueAtTime((peak || 0.18) * scaleVol, now + off + 0.025);
+            g.gain.exponentialRampToValueAtTime((peak || 0.16) * scaleVol, now + off + 0.025);
             g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
             osc.connect(g);
-            g.connect(out);
+            g.connect(ctx.destination);
             osc.start(now + off);
             osc.stop(now + off + dur + 0.06);
         }
 
-        if (kind === "click") chime(480, 0, 0.05, 0.07);
-        else if (kind === "inhale") chime(396, 0, 0.55, 0.18);
-        else if (kind === "hold") chime(432, 0, 0.36, 0.12);
-        else if (kind === "exhale") chime(324, 0, 0.60, 0.18);
-        else if (kind === "start") { chime(396, 0, 0.65, 0.22); chime(528, 0.14, 0.95, 0.18); }
-        else if (kind === "wither") { chime(260, 0, 0.20, 0.16); chime(196, 0.12, 0.28, 0.14); }
-        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.15, 1.0, 0.20)); }
+        if (kind === "click") chime(480, 0, 0.045, 0.06);
+        else if (kind === "inhale") chime(396, 0, 0.52, 0.16);
+        else if (kind === "hold") chime(432, 0, 0.34, 0.11);
+        else if (kind === "exhale") chime(324, 0, 0.56, 0.16);
+        else if (kind === "start") { chime(396, 0, 0.62, 0.20); chime(528, 0.14, 0.90, 0.16); }
+        else if (kind === "wither") { chime(260, 0, 0.20, 0.14); chime(196, 0.12, 0.28, 0.12); }
+        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.14, 0.95, 0.18)); }
     }
 
     function showBanner(tag, text) {
@@ -483,7 +207,320 @@
     }
 
     // ==========================================
-    // 2. 3D FLIP CARD CONTROLLER + 3.5S RETURN BAR
+    // 2. 20-TILE SOUNDSCAPE MIXER UI (sleep-audio.js)
+    // ==========================================
+    const SA = window.FocusFlowSleepAudio || null;
+
+    if (SA) {
+        SA.setMasterVolume(zen.volume);
+    }
+
+    function buildSoundscapeGroupsDOM() {
+        const container = document.getElementById("mix-groups-container");
+        if (!container || !SA) return;
+        container.innerHTML = "";
+
+        SA.GROUPS.forEach((group) => {
+            const sec = document.createElement("div");
+            sec.className = "mix-group";
+
+            const head = document.createElement("div");
+            head.className = "mix-group-head";
+            head.innerHTML = `
+                <span class="mix-sec-kicker">${group.title}</span>
+                ${group.note ? `<span class="mix-group-note">${group.note}</span>` : ""}
+            `;
+            sec.appendChild(head);
+
+            const grid = document.createElement("div");
+            grid.className = "mix-tiles-grid";
+
+            group.tiles.forEach((tile) => {
+                const card = document.createElement("div");
+                card.className = "mix-tile";
+                card.setAttribute("data-tile-id", tile.id);
+                card.setAttribute("role", "button");
+                card.setAttribute("tabindex", "0");
+                card.setAttribute("aria-pressed", "false");
+                card.setAttribute("data-no-tap-sfx", "1");
+
+                const defPct = Math.round(tile.defVol * 100);
+                card.innerHTML = `
+                    <div class="mix-tile-top">
+                        <span class="mix-tile-ico" aria-hidden="true">${tile.icon}</span>
+                        <span class="mix-tile-name">${tile.name}</span>
+                    </div>
+                    <div class="mix-tile-slider-wrap">
+                        <input type="range" class="mix-tile-vol" min="5" max="100" value="${defPct}" aria-label="${tile.name} volume" data-no-tap-sfx="1">
+                        <span class="mix-tile-pct">${defPct}%</span>
+                    </div>
+                `;
+
+                const slider = card.querySelector(".mix-tile-vol");
+                const pctEl = card.querySelector(".mix-tile-pct");
+
+                const toggleThisTile = () => {
+                    SA.toggleTile(tile.id);
+                    syncMixerUI();
+                };
+
+                card.addEventListener("click", (e) => {
+                    if (e.target.closest(".mix-tile-slider-wrap")) return;
+                    toggleThisTile();
+                });
+
+                card.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleThisTile();
+                    }
+                });
+
+                slider.addEventListener("click", (e) => e.stopPropagation());
+                slider.addEventListener("input", (e) => {
+                    e.stopPropagation();
+                    const v = Number(e.target.value) / 100;
+                    if (pctEl) pctEl.textContent = `${Math.round(v * 100)}%`;
+                    const snap = SA.getSnapshot();
+                    if (!snap.layers[tile.id]) {
+                        SA.startTile(tile.id, v);
+                    } else {
+                        SA.setTileVolume(tile.id, v);
+                    }
+                    syncMixerUI();
+                });
+
+                grid.appendChild(card);
+            });
+
+            sec.appendChild(grid);
+            container.appendChild(sec);
+        });
+    }
+
+    function renderStarterAndSavedMixes() {
+        if (!SA) return;
+        const starterList = document.getElementById("mix-starter-list");
+        if (starterList) {
+            starterList.innerHTML = "";
+            SA.STARTER_MIXES.forEach((m) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "mix-preset-chip";
+                btn.setAttribute("data-no-tap-sfx", "1");
+                btn.textContent = m.name;
+                btn.addEventListener("click", () => {
+                    SA.applyMix(m.layers);
+                    syncMixerUI();
+                });
+                starterList.appendChild(btn);
+            });
+        }
+
+        const savedList = document.getElementById("mix-saved-list");
+        if (savedList) {
+            savedList.innerHTML = "";
+            if (!zen.savedMixes.length) {
+                savedList.innerHTML = `<span class="mix-empty-note">No saved mixes yet — layer sounds and tap "+ Save Mix".</span>`;
+            } else {
+                zen.savedMixes.forEach((m, idx) => {
+                    const wrap = document.createElement("div");
+                    wrap.className = "mix-saved-chip-wrap";
+
+                    const loadBtn = document.createElement("button");
+                    loadBtn.type = "button";
+                    loadBtn.className = "mix-preset-chip";
+                    loadBtn.setAttribute("data-no-tap-sfx", "1");
+                    loadBtn.textContent = m.name || `Mix ${idx + 1}`;
+                    loadBtn.addEventListener("click", () => {
+                        SA.applyMix(m.layers || {});
+                        syncMixerUI();
+                    });
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "mix-saved-del";
+                    delBtn.setAttribute("aria-label", `Delete ${m.name || "mix"}`);
+                    delBtn.textContent = "✕";
+                    delBtn.addEventListener("click", () => {
+                        zen.savedMixes.splice(idx, 1);
+                        saveZen();
+                        renderStarterAndSavedMixes();
+                    });
+
+                    wrap.appendChild(loadBtn);
+                    wrap.appendChild(delBtn);
+                    savedList.appendChild(wrap);
+                });
+            }
+        }
+    }
+
+    function syncSleepTimerUI() {
+        document.querySelectorAll("#mix-sleep-timer-group .mix-timer-btn").forEach((b) => {
+            b.classList.toggle("active", parseInt(b.getAttribute("data-sleep-mins"), 10) === sleepTimerMins);
+        });
+        const statusEl = document.getElementById("mix-timer-status");
+        if (!statusEl) return;
+        if (!sleepTimerEndAt || sleepTimerMins <= 0) {
+            statusEl.textContent = "Off";
+            return;
+        }
+        const remSec = Math.max(0, Math.ceil((sleepTimerEndAt - Date.now()) / 1000));
+        statusEl.textContent = `${pad2(Math.floor(remSec / 60))}:${pad2(remSec % 60)} left`;
+    }
+
+    function tickSleepTimer() {
+        if (!SA || !sleepTimerEndAt || sleepTimerMins <= 0) return;
+        const snap = SA.getSnapshot();
+        if (snap.activeCount === 0 || snap.isPaused) return;
+
+        const remSec = (sleepTimerEndAt - Date.now()) / 1000;
+        if (remSec <= 0) {
+            SA.clearAll(0.5);
+            sleepTimerMins = 0;
+            sleepTimerEndAt = null;
+            syncMixerUI();
+            showBanner("SLEEP TIMER", "Soundscape faded out gently.");
+            return;
+        }
+        if (remSec <= 30) {
+            SA.setFadeMultiplier(Math.max(0.02, remSec / 30));
+        }
+        syncSleepTimerUI();
+    }
+
+    function syncMixerUI() {
+        if (!SA) return;
+        const snap = SA.getSnapshot();
+        const activeCount = snap.activeCount;
+
+        // Update dock tile badge
+        const dockBadge = document.getElementById("zen-music-count-badge");
+        const musicTile = document.getElementById("btn-open-music");
+        if (dockBadge) {
+            dockBadge.textContent = String(activeCount);
+            dockBadge.classList.toggle("hidden", activeCount === 0);
+        }
+        if (musicTile) {
+            musicTile.classList.toggle("is-music-playing", activeCount > 0 && !snap.isPaused);
+        }
+
+        // Update modal header pill & master buttons
+        const pill = document.getElementById("mix-active-pill");
+        if (pill) pill.textContent = activeCount > 0 ? `${activeCount} ACTIVE${snap.isPaused ? " • PAUSED" : ""}` : "0 ACTIVE";
+
+        const playPauseBtn = document.getElementById("btn-mix-playpause");
+        const saveBtn = document.getElementById("btn-mix-save");
+        const clearBtn = document.getElementById("btn-mix-clear");
+        if (playPauseBtn) {
+            playPauseBtn.disabled = activeCount === 0;
+            playPauseBtn.textContent = snap.isPaused ? "▶ Resume" : "⏸ Pause";
+        }
+        if (saveBtn) saveBtn.disabled = activeCount === 0;
+        if (clearBtn) clearBtn.disabled = activeCount === 0;
+
+        // Master slider
+        const mSlider = document.getElementById("mix-master-vol");
+        const mPct = document.getElementById("mix-master-vol-pct");
+        const pctVal = Math.round(zen.volume * 100);
+        if (mSlider) mSlider.value = String(pctVal);
+        if (mPct) mPct.textContent = `${pctVal}%`;
+
+        // Sync every tile active state & slider value
+        document.querySelectorAll("#mix-groups-container .mix-tile").forEach((card) => {
+            const id = card.getAttribute("data-tile-id");
+            const isActive = Object.prototype.hasOwnProperty.call(snap.layers, id);
+            card.classList.toggle("active", isActive);
+            card.setAttribute("aria-pressed", String(isActive));
+            if (isActive) {
+                const vPct = Math.round(snap.layers[id] * 100);
+                const sl = card.querySelector(".mix-tile-vol");
+                const pLbl = card.querySelector(".mix-tile-pct");
+                if (sl && document.activeElement !== sl) sl.value = String(vPct);
+                if (pLbl) pLbl.textContent = `${vPct}%`;
+            }
+        });
+
+        // Now Playing chips
+        const np = document.getElementById("mix-now-playing");
+        if (np) {
+            if (activeCount === 0) {
+                np.innerHTML = `<span class="mix-empty-note">Tap any soundscape tile below to layer your custom mix.</span>`;
+            } else {
+                np.innerHTML = "";
+                Object.entries(snap.layers).forEach(([id, v]) => {
+                    const meta = SA.TILE_MAP[id];
+                    if (!meta) return;
+                    const chip = document.createElement("span");
+                    chip.className = "mix-np-chip";
+                    chip.innerHTML = `${meta.icon} ${meta.name} <b>${Math.round(v * 100)}%</b> <button type="button" class="mix-np-x" aria-label="Stop ${meta.name}">✕</button>`;
+                    chip.querySelector(".mix-np-x")?.addEventListener("click", () => {
+                        SA.stopTile(id);
+                        syncMixerUI();
+                    });
+                    np.appendChild(chip);
+                });
+            }
+        }
+
+        syncSleepTimerUI();
+    }
+
+    // Wire Soundscape Mixer buttons
+    document.getElementById("btn-mix-playpause")?.addEventListener("click", () => {
+        if (!SA) return;
+        const snap = SA.getSnapshot();
+        if (snap.activeCount === 0) return;
+        SA.setPaused(!snap.isPaused);
+        syncMixerUI();
+    });
+
+    document.getElementById("btn-mix-clear")?.addEventListener("click", () => {
+        if (!SA) return;
+        SA.clearAll(0.35);
+        sleepTimerMins = 0;
+        sleepTimerEndAt = null;
+        syncMixerUI();
+    });
+
+    document.getElementById("btn-mix-save")?.addEventListener("click", () => {
+        if (!SA) return;
+        const snap = SA.getSnapshot();
+        if (snap.activeCount === 0) return;
+        const name = (prompt("Name your custom soundscape mix:", `My Mix ${zen.savedMixes.length + 1}`) || "").trim();
+        if (!name) return;
+        zen.savedMixes.unshift({
+            id: `mix_${Date.now()}`,
+            name: name.slice(0, 28),
+            layers: Object.assign({}, snap.layers)
+        });
+        if (zen.savedMixes.length > 12) zen.savedMixes.length = 12;
+        saveZen();
+        renderStarterAndSavedMixes();
+        showBanner("MIX SAVED", `Saved "${name.slice(0, 28)}" to your soundscapes.`);
+    });
+
+    document.getElementById("mix-master-vol")?.addEventListener("input", (e) => {
+        zen.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+        saveZen();
+        if (SA) SA.setMasterVolume(zen.volume);
+        const mPct = document.getElementById("mix-master-vol-pct");
+        if (mPct) mPct.textContent = `${Math.round(zen.volume * 100)}%`;
+    });
+
+    document.querySelectorAll("#mix-sleep-timer-group .mix-timer-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const mins = parseInt(btn.getAttribute("data-sleep-mins"), 10) || 0;
+            sleepTimerMins = mins;
+            sleepTimerEndAt = mins > 0 ? Date.now() + mins * 60 * 1000 : null;
+            if (SA) SA.setFadeMultiplier(1.0);
+            syncSleepTimerUI();
+        });
+    });
+
+    // ==========================================
+    // 3. 3D FLIP CARD CONTROLLER + 3.5S RETURN BAR
     // ==========================================
     const flipCardEl = document.getElementById("zen-flip-card");
     const flipBtnEl = document.getElementById("btn-zen-flip");
@@ -548,7 +585,7 @@
     }
 
     // ==========================================
-    // 3. GLITTERING BOX BREATHING + LIVING TERRARIUM RAF LOOP
+    // 4. GLITTERING BOX BREATHING + LIVING TERRARIUM RAF LOOP
     // ==========================================
     const boxCanvas = document.getElementById("zen-box-canvas");
     const boxCtx = boxCanvas ? boxCanvas.getContext("2d") : null;
@@ -821,7 +858,7 @@
     requestAnimationFrame(renderZenFrame);
 
     // ==========================================
-    // 4. TIMER CONTROLS & SESSION LOGGING
+    // 5. TIMER CONTROLS & SESSION LOGGING
     // ==========================================
     function startOrToggleZen() {
         if (!timer.running && window.FocusFlowEngine && typeof window.FocusFlowEngine.isRunning === "function" && window.FocusFlowEngine.isRunning()) {
@@ -841,20 +878,17 @@
             clearTimeout(flipReturnTimer);
             stopReturnBar();
             playZenCue("start");
-            startZenSoundBed(zen.tone);
         } else if (timer.running) {
             timer.remainingSec = getRemainingSec();
             timer.running = false;
             timer.endTime = null;
             playZenCue("click");
-            stopZenSoundBed(0.35);
         } else {
             timer.running = true;
             timer.endTime = Date.now() + getRemainingSec() * 1000;
             timer.breathBaseMs = Date.now();
             lastBreathPhaseIdx = -1;
             playZenCue("click");
-            startZenSoundBed(zen.tone);
         }
 
         saveTimer();
@@ -862,7 +896,6 @@
     }
 
     function completeZenSession() {
-        stopZenSoundBed(0.5);
         const totalSec = getTotalTargetSec();
         const minsRounded = Math.max(1, Math.round(totalSec / 60));
         const plantId = zen.selectedPlant;
@@ -902,7 +935,6 @@
 
     function giveUpZen() {
         if (!confirm("Leave this session early? Your growing plant will wither in your Zen Garden.")) return;
-        stopZenSoundBed(0.3);
         const tag = timer.practice === "breathing" ? "breathing" : "meditation";
         const tagLabel = tag === "breathing" ? "Box Breathing" : "Meditation";
 
@@ -935,7 +967,7 @@
     }
 
     // ==========================================
-    // 5. MAIN DIAL, 12-TREE PICKER & 10-TREE LIVING GROVE
+    // 6. MAIN DIAL, 12-TREE PICKER & 10-TREE LIVING GROVE
     // ==========================================
     const groveCanvas = document.getElementById("zen-grove-canvas");
     const groveCtrl = (groveCanvas && window.FocusFlowZenGarden)
@@ -1010,14 +1042,6 @@
 
         document.getElementById("zen-flip-bar")?.classList.toggle("hidden", !isBreathing);
         applyFlipCardFace();
-
-        const toneSel = document.getElementById("zen-tone-select");
-        if (toneSel) toneSel.value = zen.tone;
-        const volPct = Math.round(zen.volume * 100);
-        const volSlider = document.getElementById("zen-vol-slider");
-        if (volSlider) volSlider.value = String(volPct);
-        const volPctEl = document.getElementById("zen-vol-pct");
-        if (volPctEl) volPctEl.textContent = `${volPct}%`;
 
         document.getElementById("zen-med-controls")?.classList.toggle("hidden", timer.started || isBreathing);
         document.getElementById("zen-box-controls")?.classList.toggle("hidden", timer.started || !isBreathing);
@@ -1200,10 +1224,12 @@
         renderTreesModalGrid();
         renderTodayArticle();
         renderLivingGrove();
+        renderStarterAndSavedMixes();
+        syncMixerUI();
     }
 
     // ==========================================
-    // 6. MODAL HELPERS & EVENT WIRING
+    // 7. MODAL HELPERS & EVENT WIRING
     // ==========================================
     function openModal(id) {
         const el = document.getElementById(id);
@@ -1211,6 +1237,10 @@
         el.classList.remove("hidden");
         if (id === "zen-trees-modal") renderTreesModalGrid();
         if (id === "zen-articles-modal") renderTodayArticle();
+        if (id === "zen-music-modal") {
+            renderStarterAndSavedMixes();
+            syncMixerUI();
+        }
         if (id === "zen-garden-modal") {
             renderLivingGrove();
             if (groveCtrl) groveCtrl.start();
@@ -1222,7 +1252,7 @@
         if (!el) return;
         el.classList.add("hidden");
         if (id === "zen-garden-modal" && groveCtrl) groveCtrl.stop();
-        if (id === "zen-music-modal" && !timer.running) stopZenSoundBed(0.3);
+        // Note: Closing Music modal keeps your active soundscape mix playing smoothly!
     }
 
     ["zen-trees-modal", "zen-music-modal", "zen-articles-modal", "zen-garden-modal"].forEach((mid) => {
@@ -1273,38 +1303,6 @@
     document.getElementById("zen-flip-scene")?.addEventListener("click", (e) => {
         if (timer.practice !== "breathing" || e.target.closest("button")) return;
         toggleManualFlip();
-    });
-
-    document.getElementById("zen-tone-select")?.addEventListener("change", (e) => {
-        const val = e.target.value;
-        if (!VALID_TONES.includes(val)) return;
-        zen.tone = val;
-        saveZen();
-        if (timer.running) startZenSoundBed(zen.tone);
-        else if (zen.tone === "silent") {
-            stopZenSoundBed(0.2);
-            playZenCue("inhale");
-        } else {
-            startZenSoundBed(zen.tone);
-            previewStopTimer = setTimeout(() => { if (!timer.running) stopZenSoundBed(0.5); }, 4000);
-        }
-    });
-
-    document.getElementById("zen-tone-preview")?.addEventListener("click", () => {
-        if (activeBed && !timer.running) { stopZenSoundBed(0.3); return; }
-        if (zen.tone === "silent") { playZenCue("start"); return; }
-        startZenSoundBed(zen.tone);
-        if (!timer.running) {
-            previewStopTimer = setTimeout(() => { if (!timer.running) stopZenSoundBed(0.5); }, 4500);
-        }
-    });
-
-    document.getElementById("zen-vol-slider")?.addEventListener("input", (e) => {
-        zen.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
-        saveZen();
-        const volPctEl = document.getElementById("zen-vol-pct");
-        if (volPctEl) volPctEl.textContent = `${Math.round(zen.volume * 100)}%`;
-        updateActiveBedVolume();
     });
 
     document.querySelectorAll(".zen-dur-btn").forEach((btn) => {
@@ -1397,13 +1395,13 @@
         window.FocusFlowCloud.onSynced((data) => {
             if (data && data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
                 zen = normalizeZenState(data.zen_state);
+                if (SA) SA.setMasterVolume(zen.volume);
                 renderAll();
             }
         });
     }
 
     window.addEventListener("beforeunload", () => {
-        stopZenSoundBed(0.15);
         if (groveCtrl) groveCtrl.stop();
     });
 
@@ -1414,11 +1412,13 @@
         }
         if (timer.running) renderDialUI();
         else syncTimePhasePills();
+        tickSleepTimer();
     }, 500);
 
     if (timer.running && timer.endTime && Date.now() >= timer.endTime) {
         completeZenSession();
     }
 
+    buildSoundscapeGroupsDOM();
     renderAll();
 })();
