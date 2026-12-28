@@ -1,10 +1,14 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE (stopwatch.js)
-// Strict 2-Hour Milestone Audio Sync • Detailed Zero-Overlap Observatory
-// Single Unified Study Timer Engine
+// FOCUSFLOW STAGE ENGINE (stopwatch.js — WORKFLOW 1)
+// Normal & Strict Modes (Strict Pomo 50/10 • Strict Flow Min 60m Lock)
+// Zero-Distraction Rule (Stops Zen Clock & Freezes Animations When Active)
+// Strict 2-Hour Milestone Audio Sync • 4 Interactive Study Worlds
 // ==========================================
 (function () {
     const TWO_HOURS = 7200;
+    const STRICT_POMO_FOCUS_SEC = 50 * 60;
+    const STRICT_POMO_BREAK_SEC = 10 * 60;
+    const STRICT_FLOW_MIN_SEC = 60 * 60;
 
     const WORLDS = {
         boy: {
@@ -131,6 +135,7 @@
     const cfgInit = getSettingsSafe();
     let engine = Object.assign({
         mode: "pomodoro",
+        strictMode: false,
         pomoPhase: "focus",
         pomoRemaining: cfgInit.focus * 60,
         pomoRunning: false,
@@ -149,7 +154,7 @@
         pillPos: null
     }, readJSON("ff_unified_engine", {}));
 
-    // Migrate away from any legacy manual audio override
+    engine.strictMode = Boolean(engine.strictMode);
     if (engine.ambienceMode === "off") engine.ambienceMuted = true;
     delete engine.ambienceMode;
 
@@ -166,6 +171,9 @@
     function saveEngine() { writeJSON("ff_unified_engine", engine); }
 
     function getPhaseFullSec(phase) {
+        if (engine.strictMode) {
+            return phase === "focus" ? STRICT_POMO_FOCUS_SEC : STRICT_POMO_BREAK_SEC;
+        }
         const cfg = getSettingsSafe();
         if (phase === "short") return (Number(cfg.short) || 5) * 60;
         if (phase === "long") return (Number(cfg.long) || 15) * 60;
@@ -191,7 +199,39 @@
         return Boolean(engine.pomoRunning || engine.pomoLocked || engine.flowRunning || getFlowElapsedSec() > 0);
     }
 
-    // Consume task armed from To-Do & Habit page via "Focus ▶"
+    // Strict Screen Lock: active until Strict Pomodoro finishes OR Strict Flow hits 60m
+    function isStrictScreenLocked() {
+        if (!engine.strictMode) return false;
+        if (engine.mode === "pomodoro") {
+            return Boolean(engine.pomoRunning || engine.pomoLocked);
+        }
+        return Boolean((engine.flowRunning || getFlowElapsedSec() > 0) && getFlowElapsedSec() < STRICT_FLOW_MIN_SEC);
+    }
+
+    // Zero-Distraction Rule: stop any active Mindfulness/Zen timer & soundscapes when Study Timer starts
+    function haltZenClockForStudy() {
+        try {
+            const zt = readJSON("ff_zen_timer_v1", null);
+            if (zt && (zt.running || zt.started)) {
+                zt.running = false;
+                zt.started = false;
+                zt.endTime = null;
+                writeJSON("ff_zen_timer_v1", zt);
+            }
+        } catch (e) {}
+        try {
+            if (window.FocusFlowSleepAudio && typeof window.FocusFlowSleepAudio.clearAll === "function") {
+                window.FocusFlowSleepAudio.clearAll(0.2);
+            }
+        } catch (e) {}
+    }
+
+    function syncZeroDistractionState() {
+        const running = Boolean(engine.pomoRunning || engine.flowRunning);
+        document.body.classList.toggle("timer-running", running);
+    }
+
+    // Consume task armed from To-Do & Habits page via "Focus ▶"
     (function consumeArmedTodoTask() {
         const armed = readJSON("ff_armed_focus_task", null);
         if (!armed || !armed.title) return;
@@ -241,16 +281,22 @@
     }
 
     function getActiveSessionInfo() {
+        const strictLocked = isStrictScreenLocked();
         if (engine.mode === "flow") {
             const sec = getFlowElapsedSec();
+            const remLockMin = Math.max(1, Math.ceil((STRICT_FLOW_MIN_SEC - sec) / 60));
             return {
                 mode: "flow",
                 running: engine.flowRunning,
                 started: sec > 0 || engine.flowRunning,
                 sec,
                 clockText: formatHMS(sec),
-                statusText: engine.flowRunning ? "FLOWING" : (sec > 0 ? "PAUSED" : "READY TO FLOW"),
-                primaryBtnText: engine.flowRunning ? "Pause" : (sec > 0 ? "Resume" : "Start")
+                statusText: strictLocked
+                    ? `STRICT FLOW LOCKED • ${remLockMin}M LEFT`
+                    : (engine.flowRunning ? "FLOWING" : (sec > 0 ? "PAUSED" : (engine.strictMode ? "STRICT FLOW • MIN 1H" : "READY TO FLOW"))),
+                primaryBtnText: strictLocked
+                    ? "Strict Locked 🔒"
+                    : (engine.flowRunning ? "Pause" : (sec > 0 ? "Resume" : "Start"))
             };
         }
         const rem = getPomoRemainingSec();
@@ -261,12 +307,15 @@
             started: engine.pomoLocked || engine.pomoRunning,
             sec: rem,
             clockText: formatMS(rem),
-            statusText: engine.pomoRunning ? `${phaseName} ACTIVE` : (engine.pomoLocked ? "PAUSED" : `READY • ${phaseName}`),
-            primaryBtnText: engine.pomoRunning ? "Pause" : (engine.pomoLocked ? "Resume" : "Start")
+            statusText: strictLocked
+                ? `STRICT ${phaseName} LOCKED`
+                : (engine.pomoRunning ? `${phaseName} ACTIVE` : (engine.pomoLocked ? "PAUSED" : (engine.strictMode ? `STRICT • 50M / 10M` : `READY • ${phaseName}`))),
+            primaryBtnText: strictLocked
+                ? "Strict Locked 🔒"
+                : (engine.pomoRunning ? "Pause" : (engine.pomoLocked ? "Resume" : "Start"))
         };
     }
 
-    // Audio is strictly locked to the active 2-hour milestone stage (no independent override)
     function syncStageAudio(allowUnlock) {
         if (!window.FocusFlowAudio) return;
         const info = getActiveSessionInfo();
@@ -281,6 +330,22 @@
         window.FocusFlowAudio.setTrack(targetTrack, engine.ambienceVolume * (info.running ? 1 : 0.48), Boolean(allowUnlock));
     }
 
+    // Strict Mode Browser Guards (Back Button + Tab Close Warning)
+    window.addEventListener("beforeunload", (e) => {
+        if (isStrictScreenLocked()) {
+            e.preventDefault();
+            e.returnValue = "Strict Mode is active. Finish your study block before leaving.";
+            return e.returnValue;
+        }
+    });
+
+    window.addEventListener("popstate", () => {
+        if (isStrictScreenLocked()) {
+            try { history.pushState({ ffStrictLock: true }, "", window.location.href); } catch (e) {}
+            if (!engine.overlayOpen) openStageOverlay();
+        }
+    });
+
     // ==========================================
     // INJECT STAGE, PILL & GOAL CELEBRATION
     // ==========================================
@@ -292,7 +357,7 @@
         stageEl.className = "ff-stage-overlay hidden";
         stageEl.setAttribute("role", "dialog");
         stageEl.setAttribute("aria-modal", "true");
-        stageEl.setAttribute("aria-label", "Focus Stage");
+        stageEl.setAttribute("aria-label", "Study Theme Stage");
         stageEl.innerHTML = `
             <canvas id="ff-stage-canvas"></canvas>
             <video id="ff-custom-video" class="ff-custom-video hidden" autoplay loop muted playsinline></video>
@@ -352,7 +417,6 @@
                         <button type="button" id="ff-dock-scene" class="ff-dock-btn">World: Lone Boy</button>
                     </div>
 
-                    <!-- Strictly Milestone-Synced Audio Drawer (No Manual Track Override) -->
                     <div id="ff-drawer-ambience" class="ff-stage-drawer hidden">
                         <div class="ff-audio-sync-row">
                             <span id="ff-audio-sync-label" class="ff-audio-sync-label">Milestone Sync: Dawn Breeze (0–2h)</span>
@@ -395,7 +459,7 @@
                 <strong class="ff-pill-time" id="ff-pill-time">25:00</strong>
             </div>
             <button type="button" id="ff-pill-toggle" class="ff-pill-btn" aria-label="Pause or Resume">${SVG_PAUSE}</button>
-            <button type="button" id="ff-pill-expand" class="ff-pill-btn" aria-label="Open Focus Stage">${SVG_EXPAND}</button>
+            <button type="button" id="ff-pill-expand" class="ff-pill-btn" aria-label="Open Study Theme Stage">${SVG_EXPAND}</button>
         `;
 
         const celebEl = document.createElement("div");
@@ -536,7 +600,6 @@
         x: 0.06 + ((i * 0.19) % 0.88), y: Math.random(), sp: 0.018 + (i % 4) * 0.007, size: 5 + (i % 3) * 2.2, phase: i * 1.3
     }));
 
-    // Multi-depth meadow grasses & wildflowers (strictly clamped below building footprints in Observatory)
     const meadowGrass = Array.from({ length: 88 }, (_, i) => {
         const yFrac = 0.07 + Math.pow((i + 0.5) / 88, 1.12) * 0.80;
         return {
@@ -565,7 +628,6 @@
         w: 2.5 + (i % 4) * 1.8
     }));
 
-    // 3 Neighboring Mountain Observatories (each anchored to its own solid hillside)
     const subObservatories = [
         { xRatio: 0.13, yShift: 22, scale: 0.58, hillW: 0.17, hasScope: false },
         { xRatio: 0.84, yShift: 28, scale: 0.66, hillW: 0.20, hasScope: true },
@@ -710,7 +772,6 @@
         }
     }
 
-    // WORLD 1: WALKING LONE BOY
     function drawBoyScenery(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         if (stageIdx === 0) {
@@ -905,7 +966,6 @@
         ctx.restore();
     }
 
-    // WORLD 2: PIXEL EXPRESS
     function drawTrainWorld(ctx, w, h, groundY, stageIdx, t, dist) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         const speedDist = dist * 2.2;
@@ -1030,10 +1090,6 @@
         }
     }
 
-    // ==========================================
-    // WORLD 3: SKYLINE OBSERVATORY
-    // Masonry Seams • Dome Ribs • Brass Finial • Lattice Windmill • Clamped Meadow
-    // ==========================================
     function drawObservatoryWorld(ctx, w, h, groundY, stageIdx, t) {
         const dpr = Math.max(1, w / Math.max(320, window.innerWidth));
         const sky = ctx.createLinearGradient(0, 0, 0, groundY);
@@ -1065,7 +1121,6 @@
             drawTrueCrescent(ctx, w * 0.22, groundY * 0.25, Math.min(w, h) * 0.036, "#f4f8ff");
         }
 
-        // Far mountain ridge + atmospheric mist
         const farRidgeCol = stageIdx === 0 ? "#5a829e" : (stageIdx === 1 ? "#4f253c" : "#1f2e4d");
         drawRidge(ctx, w, groundY * 0.87, h * 0.068, 0.0034 / dpr, 40, farRidgeCol, groundY + 34 * dpr);
         const ridgeMist = ctx.createLinearGradient(0, groundY - 46 * dpr, 0, groundY + 14 * dpr);
@@ -1073,7 +1128,6 @@
         ridgeMist.addColorStop(1, stageIdx === 0 ? "rgba(255, 238, 212, 0.28)" : (stageIdx === 1 ? "rgba(255, 184, 128, 0.22)" : "rgba(110, 165, 215, 0.16)"));
         ctx.fillStyle = ridgeMist; ctx.fillRect(0, groundY - 46 * dpr, w, 60 * dpr);
 
-        // 3 Neighboring Observatories (grounded hills + dome ribs + brass finials + Stage 4 telescope)
         const hillCol = stageIdx === 0 ? "#385b52" : (stageIdx === 1 ? "#362034" : "#182738");
         const domeBodyCol = stageIdx === 0 ? "#3f5d75" : (stageIdx === 1 ? "#331e36" : "#253452");
         const domeRimCol = stageIdx === 0 ? "rgba(255, 245, 224, 0.36)" : "rgba(215, 232, 250, 0.32)";
@@ -1085,7 +1139,6 @@
             const r = 24 * dpr * sub.scale;
             const hillSpan = Math.max(r * 4.2, w * sub.hillW);
 
-            // Solid terraced hill mound
             ctx.fillStyle = hillCol;
             ctx.beginPath();
             ctx.moveTo(ox - hillSpan, groundY + 36 * dpr);
@@ -1093,15 +1146,12 @@
             ctx.closePath();
             ctx.fill();
 
-            // Masonry tower body reaching deep below groundY
             ctx.fillStyle = domeBodyCol;
             ctx.fillRect(ox - r * 0.9, oy - r * 0.25, r * 1.8, (groundY - oy) + 36 * dpr);
 
-            // Stone cornice band under dome
             ctx.fillStyle = domeRimCol;
             ctx.fillRect(ox - r * 1.0, oy - r * 0.30, r * 2.0, 2.2 * dpr);
 
-            // Dome roof + panel ribs + finial
             ctx.fillStyle = domeBodyCol;
             ctx.strokeStyle = domeRimCol;
             ctx.lineWidth = 1.2 * dpr;
@@ -1110,14 +1160,12 @@
             ctx.fill();
             ctx.stroke();
 
-            // Curved dome rib lines
             ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
             ctx.lineWidth = 1 * dpr;
             ctx.beginPath();
             ctx.ellipse(ox, oy - r * 0.25, r * 0.42, r * 0.88, 0, Math.PI, 0);
             ctx.stroke();
 
-            // Finial spire
             ctx.fillStyle = brassCol;
             ctx.fillRect(ox - 0.8 * dpr, oy - r * 1.38, 1.6 * dpr, r * 0.26);
             ctx.beginPath();
@@ -1144,7 +1192,6 @@
             }
         });
 
-        // Curved foreground meadow terrace
         const terr = ctx.createLinearGradient(0, groundY - 10 * dpr, 0, h);
         terr.addColorStop(0, stageIdx === 0 ? "#355e49" : (stageIdx === 1 ? "#2c2432" : "#182b30"));
         terr.addColorStop(0.45, stageIdx === 0 ? "#203b2e" : "#131e24");
@@ -1155,7 +1202,6 @@
         ctx.quadraticCurveTo(w * 0.5, groundY - 12 * dpr, w, groundY + 6 * dpr);
         ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
 
-        // ---- MAIN OBSERVATORY SANCTUARY (Masonry + Balcony + Dome Ribs + Finial + Cross-Pane Window) ----
         const tx = w * 0.60, tw = Math.min(116 * dpr, w * 0.28), th = 98 * dpr;
         const obsBaseY = groundY + 10 * dpr;
         const obsWallCol = stageIdx === 0 ? "#304459" : (stageIdx === 1 ? "#2c1e36" : "#1e2c45");
@@ -1163,21 +1209,17 @@
         const obsDomeCol = stageIdx === 0 ? "#26394d" : (stageIdx === 1 ? "#24172e" : "#172338");
         const obsRimCol  = stageIdx === 1 ? "rgba(255, 204, 148, 0.48)" : "rgba(215, 235, 250, 0.40)";
 
-        // Ground shadow ellipse under plinth
         ctx.fillStyle = "rgba(6, 12, 16, 0.42)";
         ctx.beginPath();
         ctx.ellipse(tx, obsBaseY + 3 * dpr, tw * 0.66, 6 * dpr, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Main cylindrical stone tower body
         ctx.fillStyle = obsWallCol;
         ctx.fillRect(tx - tw / 2, groundY - th, tw, th + 10 * dpr);
 
-        // Subtle sunlit side shading
         ctx.fillStyle = obsWallHi;
         ctx.fillRect(tx - tw / 2, groundY - th, tw * 0.26, th + 10 * dpr);
 
-        // Staggered stone masonry block courses & mortar seams
         ctx.strokeStyle = "rgba(8, 14, 22, 0.28)";
         ctx.lineWidth = 1.1 * dpr;
         const courseH = 12 * dpr;
@@ -1201,13 +1243,11 @@
             }
         }
 
-        // Recessed stone plinth & two entry steps at base
         ctx.fillStyle = obsDomeCol;
         ctx.fillRect(tx - tw * 0.56, obsBaseY - 7 * dpr, tw * 1.12, 7 * dpr);
         ctx.fillStyle = obsWallHi;
         ctx.fillRect(tx - tw * 0.60, obsBaseY - 2 * dpr, tw * 1.20, 4 * dpr);
 
-        // Observation Balcony Ledge & Iron Railing just under the dome
         const balcY = groundY - th;
         ctx.fillStyle = obsWallHi;
         ctx.fillRect(tx - tw * 0.57, balcY - 3 * dpr, tw * 1.14, 4.5 * dpr);
@@ -1225,7 +1265,6 @@
             ctx.stroke();
         }
 
-        // Main Observatory Dome + Curved Panel Ribs + Observation Slit + Brass Finial
         const domeR = tw * 0.48;
         ctx.fillStyle = obsDomeCol;
         ctx.strokeStyle = obsRimCol;
@@ -1236,7 +1275,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Dome rib seams
         ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
         ctx.lineWidth = 1.1 * dpr;
         [0.24, 0.56, 0.82].forEach((frac) => {
@@ -1245,13 +1283,11 @@
             ctx.stroke();
         });
 
-        // Observation shutter slit
         ctx.fillStyle = "#0a101d";
         ctx.beginPath();
         ctx.roundRect(tx - domeR * 0.14, balcY - 3 * dpr - domeR * 0.94, domeR * 0.28, domeR * 0.92, 3 * dpr);
         ctx.fill();
 
-        // Top brass finial & weathervane
         const finBaseY = balcY - 3 * dpr - domeR;
         ctx.fillStyle = brassCol;
         ctx.fillRect(tx - 1.3 * dpr, finBaseY - 15 * dpr, 2.6 * dpr, 15 * dpr);
@@ -1260,7 +1296,6 @@
         ctx.fill();
         ctx.fillRect(tx - 9 * dpr, finBaseY - 9 * dpr, 18 * dpr, 1.8 * dpr);
 
-        // Main Arched Window with Warm Glow & Cross-Panes (Muntins)
         const winY = groundY - th + 24 * dpr;
         const winW = 24 * dpr, winH = 34 * dpr;
         drawSoftGlow(ctx, tx, winY + 16 * dpr, 58 * dpr, "255, 214, 128", 0.42);
@@ -1269,7 +1304,6 @@
         ctx.roundRect(tx - winW / 2, winY, winW, winH, [winW / 2, winW / 2, 2 * dpr, 2 * dpr]);
         ctx.fill();
 
-        // Window stone frame & muntin cross-panes
         ctx.strokeStyle = obsDomeCol;
         ctx.lineWidth = 2 * dpr;
         ctx.beginPath();
@@ -1282,12 +1316,10 @@
         ctx.moveTo(tx - winW / 2, winY + winH * 0.76); ctx.lineTo(tx + winW / 2, winY + winH * 0.76);
         ctx.stroke();
 
-        // Small glowing side slit windows
         ctx.fillStyle = "#ffd685";
         ctx.fillRect(tx - tw * 0.36, winY + 10 * dpr, 4.5 * dpr, 12 * dpr);
         ctx.fillRect(tx + tw * 0.36 - 4.5 * dpr, winY + 10 * dpr, 4.5 * dpr, 12 * dpr);
 
-        // ---- RETRO WINDMILL WITH CONICAL CAP, LIT DOOR & FRAMED LATTICE SAILS ----
         const wx = w * 0.25, wh = 84 * dpr;
         const wmBaseY = groundY + 8 * dpr;
         const wmCol = stageIdx === 0 ? "#dfd2be" : (stageIdx === 1 ? "#8a6870" : "#53647d");
@@ -1298,7 +1330,6 @@
         ctx.ellipse(wx, wmBaseY + 2 * dpr, 20 * dpr, 4.5 * dpr, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Tapered stone windmill tower
         ctx.fillStyle = wmCol;
         ctx.beginPath();
         ctx.moveTo(wx - 15 * dpr, wmBaseY);
@@ -1308,7 +1339,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Subtle stone bands
         ctx.strokeStyle = "rgba(20, 22, 28, 0.22)";
         ctx.lineWidth = 1.1 * dpr;
         for (let wy = groundY - wh + 14 * dpr; wy < wmBaseY - 6 * dpr; wy += 14 * dpr) {
@@ -1320,7 +1350,6 @@
             ctx.stroke();
         }
 
-        // Conical wooden roof cap
         ctx.fillStyle = wmCapCol;
         ctx.beginPath();
         ctx.moveTo(wx - 10 * dpr, groundY - wh + 1 * dpr);
@@ -1329,13 +1358,11 @@
         ctx.closePath();
         ctx.fill();
 
-        // Warm lit doorway at windmill base
         ctx.fillStyle = "#ffdf8e";
         ctx.beginPath();
         ctx.roundRect(wx - 4 * dpr, wmBaseY - 14 * dpr, 8 * dpr, 14 * dpr, [4 * dpr, 4 * dpr, 0, 0]);
         ctx.fill();
 
-        // Rotating Framed Lattice Windmill Sails
         ctx.save();
         ctx.translate(wx, groundY - wh + 4 * dpr);
         ctx.rotate(worldDist * 0.022 + 0.4);
@@ -1346,7 +1373,6 @@
 
         for (let b = 0; b < 4; b++) {
             ctx.rotate(Math.PI / 2);
-            // Main wooden spar
             ctx.strokeStyle = sparCol;
             ctx.lineWidth = 2.2 * dpr;
             ctx.beginPath();
@@ -1354,11 +1380,9 @@
             ctx.lineTo(0, -sailLen);
             ctx.stroke();
 
-            // Sail cloth backing
             ctx.fillStyle = clothCol;
             ctx.fillRect(1.5 * dpr, -sailLen + 2 * dpr, sailW, sailLen - 10 * dpr);
 
-            // Lattice frame & cross-bars
             ctx.strokeStyle = sparCol;
             ctx.lineWidth = 1.1 * dpr;
             ctx.strokeRect(1.5 * dpr, -sailLen + 2 * dpr, sailW, sailLen - 10 * dpr);
@@ -1373,16 +1397,13 @@
         ctx.beginPath(); ctx.arc(0, 0, 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        // ---- CLAMPED MEADOW FOLIAGE (ZERO OVERLAP WITH BUILDING FOOTPRINTS) ----
         const isDark = stageIdx >= 2;
         const meadowSpan = Math.max(90 * dpr, h - groundY);
         const grassColFar = isDark ? "#28534b" : "#3f7556";
         const grassColNear = isDark ? "#356e62" : "#53946c";
 
         function isInsideBuildingFootprint(px, py) {
-            // Main observatory plinth exclusion zone
             if (Math.abs(px - tx) < tw * 0.62 && py < obsBaseY + 12 * dpr) return true;
-            // Windmill base exclusion zone
             if (Math.abs(px - wx) < 22 * dpr && py < wmBaseY + 10 * dpr) return true;
             return false;
         }
@@ -1557,6 +1578,7 @@
     // Goal Celebration
     let celebRaf = null, confettiPieces = [];
     function triggerGoalCelebration(goalMins, totalSec) {
+        if (isStrictScreenLocked()) return;
         localStorage.setItem("ff_goal_celebrated_date", todayKey());
         celebPausedClock = null;
         if (engine.flowRunning) { celebPausedClock = "flow"; pauseFlow(); }
@@ -1600,6 +1622,7 @@
     }
 
     function checkGoalReached() {
+        if (isStrictScreenLocked()) return;
         const goalMins = getDailyGoalMins();
         if (getDailyMasterSec() < goalMins * 60) return;
         if (localStorage.getItem("ff_goal_celebrated_date") === todayKey()) return;
@@ -1620,7 +1643,7 @@
         else closeStageOverlay(true);
     });
 
-    // Core Clock Actions (Strict >= 1m Guard)
+    // Core Clock Actions (Strict >= 1m Guard + Zero-Distraction Halt)
     async function logSessionEntry(mins, fallbackTask) {
         const cleanMins = Math.floor(Number(mins) || 0);
         if (cleanMins < 1) return null;
@@ -1642,70 +1665,107 @@
         return saved;
     }
 
+    function engageStrictGuard() {
+        if (!engine.strictMode) return;
+        try { history.pushState({ ffStrictLock: true }, "", window.location.href); } catch (e) {}
+        if (!document.fullscreenElement && stageOverlay.requestFullscreen) {
+            stageOverlay.requestFullscreen().catch(() => {});
+        }
+    }
+
     function startPomo() {
         engine.mode = "pomodoro";
         if (engine.pomoRunning) return;
+        haltZenClockForStudy();
         previewStageOverride = null;
-        if (!engine.pomoLocked && engine.pomoRemaining <= 0) engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+        if (!engine.pomoLocked) {
+            if (engine.strictMode) engine.pomoPhase = "focus";
+            engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+        } else if (engine.pomoRemaining <= 0) {
+            engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+        }
         engine.pomoRunning = true; engine.pomoLocked = true;
         engine.pomoEndTime = Date.now() + getPomoRemainingSec() * 1000;
-        saveEngine(); syncStageAudio(true); syncAllUI();
+        saveEngine();
+        engageStrictGuard();
+        syncZeroDistractionState();
+        syncStageAudio(true);
+        syncAllUI();
     }
 
     function pausePomo() {
-        if (!engine.pomoRunning) return;
+        if (!engine.pomoRunning || isStrictScreenLocked()) return;
         engine.pomoRemaining = getPomoRemainingSec(); engine.pomoRunning = false; engine.pomoEndTime = null;
-        saveEngine(); syncStageAudio(false); syncAllUI();
+        saveEngine(); syncZeroDistractionState(); syncStageAudio(false); syncAllUI();
     }
 
     function resetPomo(skipConfirm) {
+        if (!skipConfirm && isStrictScreenLocked()) return;
         const elapsed = getPhaseFullSec(engine.pomoPhase) - getPomoRemainingSec();
         if (!skipConfirm && engine.pomoLocked && elapsed >= 60 && !confirm("Reset this Pomodoro session?")) return;
         engine.pomoRunning = false; engine.pomoLocked = false; engine.pomoEndTime = null;
         engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
-        saveEngine(); syncStageAudio(false); syncAllUI();
+        saveEngine(); syncZeroDistractionState(); syncStageAudio(false); syncAllUI();
     }
 
     async function completePomoBlock() {
-        const completedPhase = engine.pomoPhase, cfg = getSettingsSafe();
+        const completedPhase = engine.pomoPhase;
+        const wasStrict = engine.strictMode;
+        const cfg = getSettingsSafe();
         engine.pomoRunning = false; engine.pomoLocked = false; engine.pomoEndTime = null;
         if (typeof playChime === "function") playChime();
         if (completedPhase === "focus") {
-            await logSessionEntry(Number(cfg.focus) || 25, "Pomodoro Session");
+            const focusMins = wasStrict ? 50 : (Number(cfg.focus) || 25);
+            await logSessionEntry(focusMins, wasStrict ? "Strict Pomodoro (50m)" : "Pomodoro Session");
             engine.pomoPhase = "short";
-        } else engine.pomoPhase = "focus";
+        } else {
+            engine.pomoPhase = "focus";
+        }
         engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
-        saveEngine(); syncAllUI();
-        if (cfg.autoStart && celebOverlay.classList.contains("hidden")) setTimeout(() => startPomo(), 900);
+        saveEngine(); syncZeroDistractionState(); syncAllUI();
+        if (wasStrict && completedPhase === "focus") {
+            // Automatically run the 10-minute break after Strict 50m focus, or let user take break cleanly
+            setTimeout(() => startPomo(), 900);
+        } else if (!wasStrict && cfg.autoStart && celebOverlay.classList.contains("hidden")) {
+            setTimeout(() => startPomo(), 900);
+        }
     }
 
     function startFlow() {
         engine.mode = "flow";
         if (engine.flowRunning) return;
+        haltZenClockForStudy();
         previewStageOverride = null;
         engine.flowRunning = true; engine.flowStartedAt = Date.now();
-        saveEngine(); syncStageAudio(true); syncAllUI();
+        saveEngine();
+        engageStrictGuard();
+        syncZeroDistractionState();
+        syncStageAudio(true);
+        syncAllUI();
     }
 
     function pauseFlow() {
-        if (!engine.flowRunning) return;
+        if (!engine.flowRunning || isStrictScreenLocked()) return;
         engine.flowAccumSec = getFlowElapsedSec(); engine.flowRunning = false; engine.flowStartedAt = null;
-        saveEngine(); syncStageAudio(false); syncAllUI();
+        saveEngine(); syncZeroDistractionState(); syncStageAudio(false); syncAllUI();
     }
 
     function resetFlow(skipConfirm) {
+        if (!skipConfirm && isStrictScreenLocked()) return;
         if (!skipConfirm && getFlowElapsedSec() >= 60 && !confirm("Discard this Focus Flow session without saving?")) return;
         engine.flowRunning = false; engine.flowStartedAt = null; engine.flowAccumSec = 0;
-        saveEngine(); syncStageAudio(false); syncAllUI();
+        saveEngine(); syncZeroDistractionState(); syncStageAudio(false); syncAllUI();
     }
 
     async function finishAndSaveFlow() {
         const elapsed = getFlowElapsedSec();
+        if (engine.strictMode && elapsed < STRICT_FLOW_MIN_SEC) return;
         if (elapsed < 60) return;
         const mins = Math.floor(elapsed / 60);
+        const wasStrict = engine.strictMode;
         resetFlow(true);
         if (typeof playChime === "function") playChime();
-        await logSessionEntry(mins, "Focus Flow Session");
+        await logSessionEntry(mins, wasStrict ? "Strict Flow Session" : "Focus Flow Session");
         closeStageOverlay(false);
         const msg = document.getElementById("launch-status-msg");
         if (msg) { msg.textContent = `Saved ${mins} min under ${engine.label}.`; setTimeout(() => { msg.textContent = ""; }, 3500); }
@@ -1713,11 +1773,13 @@
     }
 
     function toggleCurrentMode() {
+        if (isStrictScreenLocked()) return;
         if (engine.mode === "flow") { if (engine.flowRunning) pauseFlow(); else startFlow(); }
         else { if (engine.pomoRunning) pausePomo(); else startPomo(); }
     }
 
     function resetCurrentMode() {
+        if (isStrictScreenLocked()) return;
         if (engine.mode === "flow") resetFlow(false); else resetPomo(false);
     }
 
@@ -1729,6 +1791,7 @@
     }
 
     function closeStageOverlay(exitFullscreen) {
+        if (isStrictScreenLocked()) return;
         engine.overlayOpen = false; previewStageOverride = null; openDrawer = null; saveEngine();
         stageOverlay.classList.add("hidden"); document.body.classList.remove("stage-open");
         if (!customVideoEl.paused) customVideoEl.pause();
@@ -1738,12 +1801,14 @@
     }
 
     function syncAllUI() {
+        syncZeroDistractionState();
         const masterSec = getDailyMasterSec();
         const masterStr = formatHMS(masterSec);
         const goalMins = getDailyGoalMins();
         const goalPct = Math.min(100, Math.round((masterSec / (goalMins * 60)) * 100));
         const info = getActiveSessionInfo();
         const locked = isAnySessionLocked();
+        const strictLocked = isStrictScreenLocked();
         const stIdx = getCurrentStageIndex();
         const worldObj = WORLDS[engine.visualMode] || WORLDS.boy;
         const stageInfo = worldObj.stages[stIdx];
@@ -1754,6 +1819,8 @@
         if (masterClockEl) masterClockEl.textContent = masterStr;
         const homeMsBadge = document.getElementById("home-milestone-badge");
         if (homeMsBadge) homeMsBadge.textContent = `${["0–2h", "2–4h", "4–6h", "6h+"][getAutoStageIndex()]} STAGE`;
+        const homeStrictPill = document.getElementById("home-strict-pill");
+        if (homeStrictPill) homeStrictPill.classList.toggle("hidden", !engine.strictMode);
 
         const homeGoalText = document.getElementById("home-goal-text");
         const homeGoalFill = document.getElementById("home-goal-fill");
@@ -1765,9 +1832,24 @@
         });
 
         const modePill = document.getElementById("active-mode-pill");
-        if (modePill) modePill.textContent = engine.mode === "flow" ? "Flow" : "Pomodoro";
+        if (modePill) {
+            const prefix = engine.strictMode ? "Strict" : "Normal";
+            const kind = engine.mode === "flow" ? "Flow" : "Pomodoro";
+            modePill.textContent = `${prefix} • ${kind}`;
+        }
         const labelPill = document.getElementById("active-label-pill");
         if (labelPill) labelPill.textContent = engine.label || "Study";
+
+        const pomoSub = document.getElementById("pomo-mode-sub");
+        const flowSub = document.getElementById("flow-mode-sub");
+        if (pomoSub) pomoSub.textContent = engine.strictMode ? "Locked 50m study + 10m break" : "Focus & break shifts";
+        if (flowSub) flowSub.textContent = engine.strictMode ? "Locked minimum 1 hour study" : "Unbounded stopwatch";
+
+        document.querySelectorAll(".strict-seg-btn").forEach((btn) => {
+            const isStrictBtn = btn.getAttribute("data-strict-mode") === "strict";
+            btn.classList.toggle("active", isStrictBtn === engine.strictMode);
+            btn.disabled = locked;
+        });
 
         const launchSwitcher = document.getElementById("launch-mode-switcher");
         if (launchSwitcher) launchSwitcher.classList.toggle("is-locked", locked);
@@ -1786,9 +1868,15 @@
 
         const launchStartBtn = document.getElementById("btn-launch-start");
         if (launchStartBtn) {
-            if (info.running) launchStartBtn.textContent = "Return";
+            if (info.running) launchStartBtn.textContent = "Return to Study";
             else if (info.started) launchStartBtn.textContent = "Resume";
             else launchStartBtn.textContent = "Start";
+        }
+
+        const backBtn = document.getElementById("ff-stage-back");
+        if (backBtn) {
+            backBtn.disabled = strictLocked;
+            backBtn.textContent = strictLocked ? "🔒 Strict" : "← Back";
         }
 
         document.getElementById("ff-stage-master").textContent = `TODAY ${masterStr}`;
@@ -1812,15 +1900,27 @@
 
         const lblCol = typeof window.getLabelColor === "function" ? window.getLabelColor(engine.label) : "#c85a3a";
         document.getElementById("ff-stage-label-dot").style.background = lblCol;
-        document.getElementById("ff-stage-label-text").textContent = engine.label || "Study";
+        document.getElementById("ff-stage-label-text").textContent = engine.strictMode
+            ? `${engine.label || "Study"} • STRICT`
+            : (engine.label || "Study");
         document.getElementById("ff-stage-clock").textContent = info.clockText;
         document.getElementById("ff-stage-status").textContent = info.statusText;
-        document.getElementById("ff-stage-toggle").textContent = info.primaryBtnText;
 
+        const stageToggleBtn = document.getElementById("ff-stage-toggle");
+        const foldedToggleBtn = document.getElementById("ff-folded-toggle");
+        if (stageToggleBtn) {
+            stageToggleBtn.textContent = info.primaryBtnText;
+            stageToggleBtn.disabled = strictLocked;
+        }
+        if (foldedToggleBtn) {
+            foldedToggleBtn.textContent = info.primaryBtnText;
+            foldedToggleBtn.disabled = strictLocked;
+        }
         document.getElementById("ff-folded-clock").textContent = info.clockText;
-        document.getElementById("ff-folded-toggle").textContent = info.primaryBtnText;
 
-        // Clean Fold / Expand toggle
+        const resetBtn = document.getElementById("ff-stage-reset");
+        if (resetBtn) resetBtn.disabled = strictLocked;
+
         const hudBody = document.getElementById("ff-hud-collapsible-body");
         const hudFolded = document.getElementById("ff-hud-folded-row");
         const collapseBtn = document.getElementById("ff-hud-collapse-btn");
@@ -1839,7 +1939,17 @@
             actionsEl.classList.toggle("is-pomo", engine.mode !== "flow");
         }
         const finishBtn = document.getElementById("ff-stage-finish");
-        if (finishBtn) finishBtn.disabled = engine.mode !== "flow" || getFlowElapsedSec() < 60;
+        if (finishBtn) {
+            const elapsedFlow = getFlowElapsedSec();
+            const minRequired = engine.strictMode ? STRICT_FLOW_MIN_SEC : 60;
+            finishBtn.disabled = engine.mode !== "flow" || elapsedFlow < minRequired;
+            if (engine.mode === "flow" && engine.strictMode && elapsedFlow < STRICT_FLOW_MIN_SEC) {
+                const leftMin = Math.max(1, Math.ceil((STRICT_FLOW_MIN_SEC - elapsedFlow) / 60));
+                finishBtn.textContent = `Lock (${leftMin}m)`;
+            } else {
+                finishBtn.textContent = "Finish & Save";
+            }
+        }
 
         const modeRowEl = document.getElementById("ff-stage-mode-row");
         if (modeRowEl) modeRowEl.classList.toggle("is-locked", locked);
@@ -1850,7 +1960,7 @@
 
         const pomoShiftsEl = document.getElementById("ff-pomo-shifts");
         if (pomoShiftsEl) {
-            pomoShiftsEl.classList.toggle("hidden", engine.mode !== "pomodoro");
+            pomoShiftsEl.classList.toggle("hidden", engine.mode !== "pomodoro" || engine.strictMode);
             pomoShiftsEl.classList.toggle("shifts-locked", locked);
             pomoShiftsEl.querySelectorAll(".ff-shift-btn").forEach((b) => {
                 b.classList.toggle("active", b.getAttribute("data-shift") === engine.pomoPhase);
@@ -1885,7 +1995,7 @@
         const volPctEl = document.getElementById("ff-stage-vol-pct");
         if (volPctEl) volPctEl.textContent = `${volPct}%`;
 
-        const showPill = !engine.overlayOpen && info.started && !isHomePage;
+        const showPill = !engine.overlayOpen && info.started && !isHomePage && !strictLocked;
         const wasHidden = floatingPill.classList.contains("hidden");
         floatingPill.classList.toggle("hidden", !showPill);
         if (showPill) {
@@ -1898,10 +2008,36 @@
     }
 
     // Event Wiring
+    document.querySelectorAll(".strict-seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (isAnySessionLocked()) return;
+            engine.strictMode = btn.getAttribute("data-strict-mode") === "strict";
+            if (!engine.pomoLocked && !engine.pomoRunning) {
+                engine.pomoPhase = "focus";
+                engine.pomoRemaining = getPhaseFullSec("focus");
+            }
+            saveEngine(); syncAllUI();
+        });
+    });
+
+    const strictInfoModal = document.getElementById("strict-info-modal");
+    document.getElementById("btn-strict-info")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        strictInfoModal?.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-strict-info")?.addEventListener("click", () => strictInfoModal?.classList.add("hidden"));
+    document.getElementById("btn-strict-info-ok")?.addEventListener("click", () => strictInfoModal?.classList.add("hidden"));
+    strictInfoModal?.addEventListener("click", (e) => {
+        if (e.target === strictInfoModal) strictInfoModal.classList.add("hidden");
+    });
+
     document.querySelectorAll(".mode-cascade-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (isAnySessionLocked()) return;
             engine.mode = btn.getAttribute("data-launch-mode") === "flow" ? "flow" : "pomodoro";
+            if (engine.mode === "pomodoro" && !engine.pomoLocked && !engine.pomoRunning) {
+                engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
+            }
             saveEngine(); syncAllUI();
         });
     });
@@ -1965,7 +2101,7 @@
 
     document.querySelectorAll(".ff-shift-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            if (isAnySessionLocked()) return;
+            if (isAnySessionLocked() || engine.strictMode) return;
             const shift = btn.getAttribute("data-shift");
             if (!["focus", "short", "long"].includes(shift)) return;
             engine.pomoPhase = shift; engine.pomoRemaining = getPhaseFullSec(shift);
@@ -2015,11 +2151,12 @@
     if (engine.pomoRunning && engine.pomoEndTime && Date.now() >= engine.pomoEndTime) completePomoBlock();
     else if (!engine.pomoLocked && !engine.pomoRunning) engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
 
-    if (engine.overlayOpen) openStageOverlay(); else syncAllUI();
+    if (engine.overlayOpen || isStrictScreenLocked()) openStageOverlay(); else syncAllUI();
 
     window.FocusFlowEngine = {
         openStage: openStageOverlay, closeStage: closeStageOverlay, syncAllUI,
         isLocked: isAnySessionLocked,
+        isStrictLocked: isStrictScreenLocked,
         isRunning: () => Boolean(engine.pomoRunning || engine.flowRunning),
         getActiveLabel: () => engine.label,
         setActiveLabel: (lbl) => { if (isAnySessionLocked()) return; engine.label = lbl || "Study"; saveEngine(); syncAllUI(); },
