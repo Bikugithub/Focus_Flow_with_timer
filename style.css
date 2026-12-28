@@ -3342,3 +3342,453 @@ body.timer-running .badge-star-b {
     color: var(--muted);
     text-align: center;
 }
+
+
+
+
+/* =========================================
+   WORKFLOW 4: ANALYTICS REDESIGN
+   Glittering Streak Card • Collapsible 7-Day Floating Drawer
+   7-Day/Month Day-Off Cap • Full-Height Animated Timeline • Vertical Subject Bars
+   ========================================= */
+
+.an-dashboard-shell {
+    gap: 16px;
+}
+
+/* 1. TOP ROW: STUDY STREAK + LAST 7 DAYS COLLAPSIBLE TRIGGER */
+.an-top-row {
+    display: grid;
+    grid-template-columns: minmax(190px, 0.72fr) minmax(240px, 1.28fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+@media (max-width: 640px) {
+    .an-top-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Study Streak Card — Off at 0, Glittering Theme Glow at >= 1 */
+.an-streak-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.an-streak-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.an-streak-pill {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    letter-spacing: 0.4px;
+}
+
+.an-streak-card.is-streak-active {
+    border: 2.5px solid transparent;
+    background:
+        linear-gradient(var(--surface), var(--surface)) padding-box,
+        linear-gradient(125deg, var(--accent) 0%, #ffe98a 25%, var(--accent) 50%, #fff6cc 75%, var(--accent) 100%) border-box;
+    background-size: 100% 100%, 260% 260%;
+    animation: anStreakBorderGlitter 3.2s linear infinite, anStreakGlowPulse 2.4s ease-in-out infinite;
+}
+
+.an-streak-card.is-streak-active .an-streak-pill {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+.an-streak-card.is-streak-active .big-stat {
+    color: var(--accent);
+    text-shadow: 0 0 12px rgba(245, 196, 61, 0.28);
+}
+
+.an-streak-card.is-streak-active::before,
+.an-streak-card.is-streak-active::after {
+    content: "✦";
+    position: absolute;
+    font-size: 0.72rem;
+    color: #ffe98a;
+    pointer-events: none;
+    text-shadow: 0 0 6px var(--accent);
+    animation: anSparkleTwinkle 2.1s ease-in-out infinite;
+}
+
+.an-streak-card.is-streak-active::before {
+    top: 8px;
+    right: 10px;
+}
+
+.an-streak-card.is-streak-active::after {
+    bottom: 8px;
+    right: 26px;
+    font-size: 0.54rem;
+    animation-delay: 0.9s;
+}
+
+body.timer-running .an-streak-card.is-streak-active,
+body.timer-running .an-streak-card.is-streak-active::before,
+body.timer-running .an-streak-card.is-streak-active::after {
+    animation: none !important;
+}
+
+@keyframes anStreakBorderGlitter {
+    0%   { background-position: 0 0, 0% 50%; }
+    100% { background-position: 0 0, 260% 50%; }
+}
+
+@keyframes anStreakGlowPulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(224, 159, 62, 0.22), var(--shadow-card); }
+    50%      { box-shadow: 0 0 22px rgba(245, 196, 61, 0.42), var(--shadow-card); }
+}
+
+@keyframes anSparkleTwinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.8); }
+    50%      { opacity: 1; transform: scale(1.22); }
+}
+
+/* Collapsible Last 7 Days Trigger Card */
+.an-7d-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, transform 0.12s ease;
+}
+
+.an-7d-trigger:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.an-7d-trigger.is-open {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.an-7d-trigger-left {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.an-7d-preview {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.3;
+}
+
+.an-7d-chevron {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: transform 0.22s ease, background 0.16s ease;
+}
+
+.an-7d-trigger.is-open .an-7d-chevron {
+    transform: rotate(180deg);
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+/* Staggered Floating Pop-Up Drawer for Last 7 Days Stats */
+.an-7d-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.an-7d-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (max-width: 600px) {
+    .an-7d-kpis {
+        grid-template-columns: 1fr;
+    }
+}
+
+.an-pop-item {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+}
+
+.an-pop-item.is-popped {
+    animation: anFloatPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--pop-delay, 0ms);
+}
+
+@keyframes anFloatPop {
+    0%   { opacity: 0; transform: translateY(14px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 2. DAY OFF 7-DAY MONTHLY QUOTA & LIMIT BANNER */
+.an-dayoff-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.an-dayoff-quota {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.52rem;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.an-dayoff-quota.is-full {
+    border-color: #d9534f;
+    color: #d9534f;
+    background: rgba(217, 83, 79, 0.12);
+}
+
+.dwa-dayoff-limit-banner {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #d9534f;
+    background: rgba(217, 83, 79, 0.12);
+    color: var(--text);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.dwa-dayoff-btn.is-shake {
+    animation: anBtnShake 0.3s ease;
+}
+
+@keyframes anBtnShake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    50%      { transform: translateX(4px); }
+    75%      { transform: translateX(-3px); }
+}
+
+/* 3. MONTHLY GRID & FULL-HEIGHT ANIMATED SESSION TIMELINE */
+.an-monthly-grid {
+    align-items: stretch !important;
+}
+
+.an-timeline-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+}
+
+.an-timeline-full {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 310px;
+    max-height: 430px;
+}
+
+.an-tl-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.an-tl-day-pill {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.an-tl-day-pill b {
+    color: var(--accent);
+}
+
+/* Vertical Animated Timeline Rail with Nodes */
+.an-tl-rail {
+    position: relative;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-left: 18px !important;
+}
+
+.an-tl-rail::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    border-left: 2px dashed var(--border);
+    opacity: 0.75;
+    pointer-events: none;
+}
+
+.an-tl-node {
+    position: relative;
+    opacity: 0;
+    transform: translateX(10px);
+    animation: anTlSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--tl-delay, 0ms);
+}
+
+.an-tl-node::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--accent);
+    transform: translateY(-50%);
+}
+
+@keyframes anTlSlideIn {
+    0%   { opacity: 0; transform: translateX(10px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+/* 4. VERTICAL SUBJECT BAR CHART (REPLACES FLAT STACKED STRIPS) */
+.an-vbar-section {
+    margin-top: 16px;
+}
+
+.an-vbar-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 12px;
+    min-height: 178px;
+    padding: 18px 14px 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background:
+        repeating-linear-gradient(
+            to top,
+            transparent 0,
+            transparent 34px,
+            rgba(128, 128, 128, 0.12) 34px,
+            rgba(128, 128, 128, 0.12) 35px
+        ),
+        var(--surface-2);
+    overflow-x: auto;
+}
+
+.an-vbar-empty {
+    width: 100%;
+    align-self: center;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.an-vbar-col {
+    flex: 1 1 54px;
+    max-width: 82px;
+    min-width: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.an-vbar-val {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.52rem;
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.an-vbar-track {
+    width: 100%;
+    max-width: 40px;
+    height: 118px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 2px;
+}
+
+.an-vbar-fill {
+    width: 100%;
+    border-radius: 6px 6px 2px 2px;
+    border: 1.5px solid var(--ink);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    transform-origin: bottom center;
+    transform: scaleY(0);
+    animation: anVbarRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--vbar-delay, 0ms);
+    transition: filter 0.15s ease;
+}
+
+.an-vbar-col:hover .an-vbar-fill {
+    filter: brightness(1.12);
+}
+
+.an-vbar-label {
+    width: 100%;
+    text-align: center;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@keyframes anVbarRise {
+    0%   { transform: scaleY(0); }
+    100% { transform: scaleY(1); }
+}
+
+@media (max-width: 480px) {
+    .an-vbar-chart {
+        min-height: 158px;
+        gap: 8px;
+        padding: 14px 10px 8px;
+    }
+
+    .an-vbar-track {
+        height: 98px;
+        max-width: 32px;
+    }
+}
