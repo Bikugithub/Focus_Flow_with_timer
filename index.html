@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="retro-sage">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,13 @@
     <script>
         (function () {
             try {
-                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
+                var raw =
+                    localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme_v3") ||
+                    localStorage.getItem("ff_theme") ||
+                    (s && s.theme) ||
+                    "retro-sage";
                 var map = {
                     "sage-mist": "retro-sage",
                     "gameboy-pocket": "retro-sage",
@@ -19,10 +25,13 @@
                     "lofi-twilight": "charcoal-desk"
                 };
                 document.documentElement.setAttribute("data-theme", map[raw] || raw);
-            } catch (e) {}
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "retro-sage");
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="core-fixes.css?v=35">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -93,7 +102,7 @@
             <main class="study-home-shell" id="launchpad-card">
                 <!-- 1. TOP TIMER WITH STUDY TIME -->
                 <section class="card study-hero-card">
-                    <div class="master-hero">
+                    <div class="master-hero" id="clock-stage-frame" data-clock-stage="1">
                         <div class="master-hero-top">
                             <span class="master-day-label">TODAY'S TOTAL FOCUS</span>
                             <div class="study-hero-badges">
@@ -146,6 +155,10 @@
                                 var clk = document.getElementById("master-day-clock");
                                 var gTxt = document.getElementById("home-goal-text");
                                 var gFill = document.getElementById("home-goal-fill");
+                                var frame = document.getElementById("clock-stage-frame");
+                                var hrs = sec / 3600;
+                                var st = hrs < 2 ? "1" : hrs < 4 ? "2" : hrs < 6 ? "3" : hrs < 8 ? "4" : hrs < 10 ? "5" : "6";
+                                if (frame) frame.setAttribute("data-clock-stage", st);
                                 if (clk) clk.textContent = p(Math.floor(sec / 3600)) + ":" + p(Math.floor((sec % 3600) / 60)) + ":" + p(sec % 60);
                                 if (gTxt) gTxt.textContent = fmtD(Math.floor(sec / 60)) + " / " + fmtD(gMins) + " goal";
                                 if (gFill) gFill.style.width = Math.min(100, Math.round((sec / (gMins * 60)) * 100)) + "%";
@@ -240,7 +253,7 @@
 
                 <!-- 5. 4-CARD ANIMATED DOCK: Reports | To-Do | Habits | Session Timeline -->
                 <section class="study-dock-4" aria-label="Quick Dashboards">
-                    <a href="report.html" class="card study-dock-card" id="dock-card-reports">
+                    <a href="report.html" class="card study-dock-card dock-tint-reports" id="dock-card-reports">
                         <div class="study-dock-head">
                             <span class="study-dock-title">Reports</span>
                             <span class="study-dock-arrow" aria-hidden="true">→</span>
@@ -252,7 +265,7 @@
                         </div>
                     </a>
 
-                    <a href="todo.html#todo" class="card study-dock-card" id="dock-card-todo">
+                    <a href="todo.html#todo" class="card study-dock-card dock-tint-todo" id="dock-card-todo">
                         <div class="study-dock-head">
                             <span class="study-dock-title">To-Do</span>
                             <span id="home-sc-todo" class="study-dock-count">0</span>
@@ -264,7 +277,7 @@
                         </div>
                     </a>
 
-                    <a href="todo.html#habits" class="card study-dock-card" id="dock-card-habits">
+                    <a href="todo.html#habits" class="card study-dock-card dock-tint-habits" id="dock-card-habits">
                         <div class="study-dock-head">
                             <span class="study-dock-title">Habits</span>
                             <span id="home-sc-habit" class="study-dock-count">0/0</span>
@@ -276,7 +289,7 @@
                         </div>
                     </a>
 
-                    <a href="analytics.html" class="card study-dock-card" id="dock-card-timeline">
+                    <a href="analytics.html" class="card study-dock-card dock-tint-timeline" id="dock-card-timeline">
                         <div class="study-dock-head">
                             <span class="study-dock-title">Session Timeline</span>
                             <span id="recent-count-badge" class="study-dock-count">0</span>
@@ -346,5 +359,6 @@
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
     <script src="badges.js"></script>
+    <script src="timer-fx.js?v=35"></script>
 </body>
 </html>
