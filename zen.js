@@ -1,20 +1,44 @@
 // ==========================================
-// FOCUSFLOW ZEN MODE ENGINE (zen.js)
-// 60-90fps 3D Flippable Box Breathing Card • 20-Tile Sleep Mixer
-// Live Cross-Device Supabase Sync (Zen Garden Trees, Counts & Saved Sleep Mixes)
+// FOCUSFLOW ZEN MODE ENGINE (zen.js — SIMPLIFIED 2-MODE EDITION)
+// Meditation & 3D Flippable Box Breathing • 10 Pixel-Art Trees
+// Unified 20-Tile Soundscape Engine (sleep-audio.js) • 5s Benefit Ticker
+// Live Cross-Device Supabase Sync (Zen Garden Trees, Counts & Saved Mixes)
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
 
     const PLANTS = [
-        { id: "clover", name: "Clover", fullName: "Sage Clover",   swatch: "#5fa366" },
-        { id: "bonsai", name: "Bonsai", fullName: "Mocha Bonsai",  swatch: "#2f7d44" },
-        { id: "sakura", name: "Sakura", fullName: "Sakura Tree",   swatch: "#e88da6" },
-        { id: "pine",   name: "Pine",   fullName: "Alpine Pine",   swatch: "#2b6e5c" },
-        { id: "lotus",  name: "Lotus",  fullName: "Moonlit Lotus", swatch: "#6ca6d9" }
+        { id: "clover",    name: "Clover",    fullName: "Sage Clover",    swatch: "#5fa366" },
+        { id: "bonsai",    name: "Bonsai",    fullName: "Mocha Bonsai",   swatch: "#2f7d44" },
+        { id: "sakura",    name: "Sakura",    fullName: "Sakura Tree",    swatch: "#e88da6" },
+        { id: "pine",      name: "Pine",      fullName: "Alpine Pine",    swatch: "#2b6e5c" },
+        { id: "lotus",     name: "Lotus",     fullName: "Moonlit Lotus",  swatch: "#6ca6d9" },
+        { id: "bamboo",    name: "Bamboo",    fullName: "Zen Bamboo",     swatch: "#77b85c" },
+        { id: "maple",     name: "Maple",     fullName: "Autumn Maple",   swatch: "#d9603b" },
+        { id: "willow",    name: "Willow",    fullName: "Weeping Willow", swatch: "#5a9c7a" },
+        { id: "sunflower", name: "Sunflower", fullName: "Golden Sun",     swatch: "#e8b93c" },
+        { id: "cactus",    name: "Cactus",    fullName: "Desert Bloom",   swatch: "#4b9468" }
     ];
 
-    const VALID_TONES = ["tibetan", "om", "temple", "crystal", "tanpura", "ocean", "rain", "flute", "forest", "silent"];
+    const MEDITATION_BENEFITS = [
+        "Just 5 minutes of quiet breathing lowers cortisol and sharpens focus.",
+        "Regular meditation thickens gray matter tied to memory and learning.",
+        "Box breathing activates the vagus nerve to calm a racing heart fast.",
+        "Mindful pauses reduce attention residue between tough study blocks.",
+        "Slow exhalations shift your nervous system from fight-or-flight to calm.",
+        "Daily stillness strengthens emotional regulation during exam pressure.",
+        "Ten minutes of meditation can restore mental clarity like a short nap.",
+        "Focusing on a single breath trains the exact muscle needed for deep work.",
+        "Steady 4-4-4-4 breathing balances carbon dioxide and clears brain fog.",
+        "Brief meditation breaks improve working memory and problem-solving speed.",
+        "Observing thoughts without reacting builds resilience against self-doubt.",
+        "Quiet daily practice improves sleep quality and overnight memory storage.",
+        "Meditation quiets the brain's worry loop so you return to tasks lighter.",
+        "Consistent breathing rituals lower resting blood pressure over time.",
+        "A calm 3-minute reset before studying doubles retention in the next hour.",
+        "Mindfulness widens the gap between distraction and your conscious choice."
+    ];
+
     const STAGE_NAMES = ["Seed", "Sprout", "Sapling", "Full Bloom"];
     const RING_CIRC = 2 * Math.PI * 108;
     const SECONDS_PER_BOX_CYCLE = 16;
@@ -52,12 +76,16 @@
         return s.sound !== false;
     }
 
+    function defaultCountsMap() {
+        const m = {};
+        PLANTS.forEach((p) => { m[p.id] = 0; });
+        return m;
+    }
+
     function normalizeZenState(raw) {
         const z = Object.assign({
             selectedPlant: "lotus",
-            tone: "tibetan",
-            volume: 0.80,
-            counts: { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 },
+            counts: defaultCountsMap(),
             trees: [],
             plotRange: "today",
             plotTag: "all",
@@ -65,9 +93,7 @@
         }, raw || {});
 
         if (!PLANTS.some((p) => p.id === z.selectedPlant)) z.selectedPlant = "lotus";
-        if (!VALID_TONES.includes(z.tone)) z.tone = "tibetan";
-        if (typeof z.volume !== "number" || isNaN(z.volume)) z.volume = 0.80;
-        if (!z.counts || typeof z.counts !== "object") z.counts = { clover: 0, bonsai: 0, sakura: 0, pine: 0, lotus: 0 };
+        z.counts = Object.assign(defaultCountsMap(), (z.counts && typeof z.counts === "object") ? z.counts : {});
         if (!Array.isArray(z.trees)) z.trees = [];
         if (!Array.isArray(z.savedMixes)) z.savedMixes = [];
         return z;
@@ -86,21 +112,21 @@
         breathBaseMs: 0
     }, readJSON("ff_zen_timer_v1", {}));
 
-    if (!["meditation", "breathing", "sleep"].includes(timer.practice)) timer.practice = "meditation";
+    // Only 2 modes exist now: meditation | breathing
+    if (!["meditation", "breathing"].includes(timer.practice)) timer.practice = "meditation";
     timer.cycles = Math.min(20, Math.max(5, parseInt(timer.cycles, 10) || 10));
     timer.durationMins = Math.min(60, Math.max(3, parseInt(timer.durationMins, 10) || 10));
 
     let bannerTimer = null;
     let lastPreviewWitherUntil = 0;
     let lastBreathPhaseIdx = -1;
-    let previewStopTimer = null;
 
     let isShowingGardenPeek = false;
     let flipReturnTimer = null;
     let lastSeenStageIdx = 0;
 
-    let sleepTimerMins = 0;
-    let sleepEndTime = null;
+    let audioFadeMins = 0;
+    let audioFadeEndTime = null;
 
     function saveZen() {
         if (window.FocusFlowCloud && typeof window.FocusFlowCloud.saveField === "function") {
@@ -138,323 +164,41 @@
     }
 
     // ==========================================
-    // WARM, CRACKLE-FREE 10-TONE MEDITATION / BOX BREATHING BUS
+    // LIGHTWEIGHT BREATH & SESSION CHIMES ONLY
+    // (All ambient soundscapes handled by sleep-audio.js)
     // ==========================================
-    let zCtx = null;
-    let zWarmLP = null;
-    let zComp = null;
-    let activeBed = null;
-
-    function getZenAudio() {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        if (!zCtx) {
-            try { zCtx = new AC({ latencyHint: "playback" }); } catch (e) { zCtx = new AC(); }
-            zWarmLP = zCtx.createBiquadFilter();
-            zWarmLP.type = "lowpass";
-            zWarmLP.frequency.value = 3800;
-            zWarmLP.Q.value = 0.6;
-
-            zComp = zCtx.createDynamicsCompressor();
-            zComp.threshold.value = -16;
-            zComp.knee.value = 22;
-            zComp.ratio.value = 3.0;
-            zComp.attack.value = 0.015;
-            zComp.release.value = 0.25;
-
-            zWarmLP.connect(zComp);
-            zComp.connect(zCtx.destination);
-        }
-        if (zCtx.state === "suspended") zCtx.resume().catch(() => {});
-        return { ctx: zCtx, out: zWarmLP };
-    }
-
-    const zenNoiseCache = new Map();
-    function getWarmNoiseBuffer(ctx, kind) {
-        if (zenNoiseCache.has(kind)) return zenNoiseCache.get(kind);
-        const len = ctx.sampleRate * 10;
-        const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-        for (let ch = 0; ch < 2; ch++) {
-            const out = buf.getChannelData(ch);
-            if (kind === "brown") {
-                let last = 0;
-                for (let i = 0; i < len; i++) {
-                    const w = Math.random() * 2 - 1;
-                    last = (last + 0.02 * w) * 0.996;
-                    out[i] = last;
-                }
-            } else {
-                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-                for (let i = 0; i < len; i++) {
-                    const w = Math.random() * 2 - 1;
-                    b0 = 0.99886 * b0 + w * 0.0555179;
-                    b1 = 0.99332 * b1 + w * 0.0750759;
-                    b2 = 0.96900 * b2 + w * 0.1538520;
-                    b3 = 0.86650 * b3 + w * 0.3104856;
-                    b4 = 0.55000 * b4 + w * 0.5329522;
-                    b5 = -0.7616 * b5 - w * 0.0168980;
-                    out[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
-                    b6 = w * 0.115926;
-                }
-            }
-            let sum = 0;
-            for (let i = 0; i < len; i++) sum += out[i];
-            const mean = sum / len;
-            let peak = 0.0001;
-            for (let i = 0; i < len; i++) {
-                out[i] -= mean;
-                const a = Math.abs(out[i]);
-                if (a > peak) peak = a;
-            }
-            const norm = 0.78 / peak;
-            for (let i = 0; i < len; i++) out[i] *= norm;
-
-            const seam = Math.min(Math.floor(ctx.sampleRate * 0.16), Math.floor(len * 0.05));
-            for (let i = 0; i < seam; i++) {
-                const f = 0.5 - 0.5 * Math.cos((Math.PI * i) / seam);
-                out[len - seam + i] = out[len - seam + i] * (1 - f) + out[i] * f;
-            }
-        }
-        zenNoiseCache.set(kind, buf);
-        return buf;
-    }
-
-    function stopZenSoundBed(fadeSec) {
-        clearTimeout(previewStopTimer);
-        if (!activeBed) return;
-        const old = activeBed;
-        activeBed = null;
-        old.timers.forEach((stopFn) => { try { stopFn(); } catch (e) {} });
-        const fade = fadeSec || 0.45;
-        try {
-            const now = old.ctx.currentTime;
-            old.master.gain.cancelScheduledValues(now);
-            old.master.gain.setValueAtTime(Math.max(0.0001, old.master.gain.value), now);
-            old.master.gain.exponentialRampToValueAtTime(0.0001, now + fade);
-        } catch (e) {}
-        setTimeout(() => {
-            old.nodes.forEach((n) => {
-                try { if (n.stop) n.stop(); } catch (e) {}
-                try { n.disconnect(); } catch (e) {}
-            });
-            try { old.master.disconnect(); } catch (e) {}
-        }, Math.round((fade + 0.15) * 1000));
-    }
-
-    function startZenSoundBed(toneId) {
-        stopZenSoundBed(0.35);
-        if (!isGlobalSoundEnabled() || toneId === "silent" || zen.volume <= 0.01) return;
-        const audio = getZenAudio();
-        if (!audio) return;
-        const { ctx, out } = audio;
-
-        const master = ctx.createGain();
-        const targetGain = Math.max(0.0001, Math.min(0.82, zen.volume * 0.78));
-        const now = ctx.currentTime;
-        master.gain.setValueAtTime(0.0001, now);
-        master.gain.exponentialRampToValueAtTime(targetGain, now + 0.85);
-        master.connect(out);
-
-        const nodes = [];
-        const timers = [];
-
-        function addSine(freq, gainVal, lfoRate, lfoDepth, panVal) {
-            const osc = ctx.createOscillator();
-            osc.type = "sine";
-            osc.frequency.value = freq;
-            const g = ctx.createGain();
-            g.gain.value = gainVal;
-            if (lfoRate && lfoDepth) {
-                const lfo = ctx.createOscillator();
-                const lg = ctx.createGain();
-                lfo.type = "sine";
-                lfo.frequency.value = lfoRate;
-                lg.gain.value = lfoDepth;
-                lfo.connect(lg);
-                lg.connect(g.gain);
-                lfo.start();
-                nodes.push(lfo, lg);
-            }
-            osc.connect(g);
-            if (typeof ctx.createStereoPanner === "function" && typeof panVal === "number") {
-                const pan = ctx.createStereoPanner();
-                pan.pan.value = panVal;
-                g.connect(pan);
-                pan.connect(master);
-                nodes.push(pan);
-            } else {
-                g.connect(master);
-            }
-            osc.start();
-            nodes.push(osc, g);
-        }
-
-        function addNoise(kind, filterType, freq, qVal, gainVal, lfoRate, lfoDepth) {
-            const src = ctx.createBufferSource();
-            src.buffer = getWarmNoiseBuffer(ctx, kind);
-            src.loop = true;
-            const flt = ctx.createBiquadFilter();
-            flt.type = filterType;
-            flt.frequency.value = freq;
-            if (qVal) flt.Q.value = qVal;
-            const g = ctx.createGain();
-            g.gain.value = gainVal;
-            if (lfoRate && lfoDepth) {
-                const lfo = ctx.createOscillator();
-                const lg = ctx.createGain();
-                lfo.type = "sine";
-                lfo.frequency.value = lfoRate;
-                lg.gain.value = lfoDepth;
-                lfo.connect(lg);
-                lg.connect(flt.frequency);
-                lfo.start();
-                nodes.push(lfo, lg);
-            }
-            src.connect(flt);
-            flt.connect(g);
-            g.connect(master);
-            src.start(0, Math.random() * 8);
-            nodes.push(src, flt, g);
-        }
-
-        function strikeWarmSine(partials, dur) {
-            if (ctx.state !== "running") return;
-            const t0 = ctx.currentTime;
-            partials.forEach(([freq, peak, mul]) => {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(freq, t0);
-                g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(peak, t0 + 0.06);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * (mul || 1));
-                osc.connect(g);
-                g.connect(master);
-                osc.start(t0);
-                osc.stop(t0 + dur * (mul || 1) + 0.1);
-            });
-        }
-
-        function schedRand(minMs, maxMs, fn) {
-            let alive = true, tid = null;
-            function loop() {
-                if (!alive) return;
-                tid = setTimeout(() => {
-                    if (!alive) return;
-                    if (ctx.state === "running") fn();
-                    loop();
-                }, minMs + Math.random() * (maxMs - minMs));
-            }
-            loop();
-            timers.push(() => { alive = false; clearTimeout(tid); });
-        }
-
-        if (toneId === "tibetan") {
-            addSine(174.0, 0.20, 0.14, 0.035, -0.2);
-            addSine(175.1, 0.14, 0.11, 0.025, 0.2);
-            addSine(522.0, 0.05, 0.19, 0.018, 0);
-            const hit = () => strikeWarmSine([[174, 0.26, 1.0], [348.5, 0.10, 0.85], [522, 0.045, 0.65]], 7.0);
-            hit();
-            schedRand(7500, 12500, hit);
-        } else if (toneId === "om") {
-            addSine(68.05, 0.16, 0.06, 0.025, 0);
-            addSine(136.1, 0.22, 0.08, 0.035, -0.25);
-            addSine(136.6, 0.18, 0.07, 0.025, 0.25);
-            addSine(272.2, 0.07, 0.11, 0.018, 0);
-            addNoise("brown", "lowpass", 170, 0.8, 0.14);
-        } else if (toneId === "temple") {
-            addSine(146.83, 0.11, 0.08, 0.02, 0);
-            const ring = () => strikeWarmSine([[146.83, 0.30, 1.1], [293.66, 0.13, 0.85], [440, 0.06, 0.65]], 7.2);
-            ring();
-            schedRand(8500, 14000, ring);
-        } else if (toneId === "crystal") {
-            addSine(108.0, 0.14, 0.05, 0.025, 0);
-            addSine(216.0, 0.14, 0.07, 0.025, -0.3);
-            addSine(324.0, 0.08, 0.06, 0.018, 0.3);
-            addSine(432.0, 0.08, 0.09, 0.02, 0);
-        } else if (toneId === "tanpura") {
-            addSine(130.81, 0.14, 0.06, 0.02, 0);
-            const seq = [196.0, 261.63, 261.63, 130.81];
-            let idx = 0;
-            const pluck = () => {
-                const f = seq[idx % 4];
-                idx++;
-                strikeWarmSine([[f, 0.20, 1.0], [f * 2, 0.07, 0.72]], 3.6);
-            };
-            pluck();
-            schedRand(1550, 1850, pluck);
-        } else if (toneId === "ocean") {
-            addNoise("pink", "lowpass", 580, 0.65, 0.42, 0.083, 230);
-            addNoise("brown", "lowpass", 220, 0.7, 0.42, 0.059, 60);
-        } else if (toneId === "rain") {
-            addNoise("pink", "bandpass", 1120, 0.55, 0.50, 0.067, 125);
-            addNoise("brown", "lowpass", 300, 0.7, 0.36, 0.041, 40);
-        } else if (toneId === "flute") {
-            addNoise("pink", "bandpass", 650, 1.8, 0.15, 0.08, 100);
-            addSine(196.0, 0.10, 0.07, 0.02, 0);
-            const scale = [293.66, 329.63, 392.0, 440.0, 329.63];
-            let step = 0;
-            const swell = () => {
-                const f = scale[step % scale.length];
-                step++;
-                const t0 = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(f, t0);
-                g.gain.setValueAtTime(0.0001, t0);
-                g.gain.exponentialRampToValueAtTime(0.14, t0 + 1.1);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
-                osc.connect(g); g.connect(master);
-                osc.start(t0); osc.stop(t0 + 4.6);
-            };
-            swell();
-            schedRand(4600, 6200, swell);
-        } else if (toneId === "forest") {
-            addNoise("pink", "bandpass", 380, 1.4, 0.44, 0.067, 135);
-            addNoise("brown", "lowpass", 210, 0.8, 0.25, 0.043, 45);
-        }
-
-        activeBed = { ctx, master, nodes, timers, toneId };
-    }
-
-    function updateActiveBedVolume() {
-        if (!activeBed) return;
-        const target = Math.max(0.0001, Math.min(0.82, zen.volume * 0.78));
-        try {
-            activeBed.master.gain.setTargetAtTime(target, activeBed.ctx.currentTime, 0.12);
-        } catch (e) {}
-    }
-
+    let cueCtx = null;
     function playZenCue(kind) {
-        if (!isGlobalSoundEnabled() || zen.volume <= 0.01) return;
-        const audio = getZenAudio();
-        if (!audio) return;
-        const { ctx, out } = audio;
-        const now = ctx.currentTime;
-        const scaleVol = Math.max(0.25, zen.volume);
+        if (!isGlobalSoundEnabled()) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!cueCtx) {
+            try { cueCtx = new AC({ latencyHint: "playback" }); } catch (e) { cueCtx = new AC(); }
+        }
+        if (cueCtx.state === "suspended") cueCtx.resume().catch(() => {});
 
+        const now = cueCtx.currentTime;
         function chime(freq, off, dur, peak) {
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
+            const osc = cueCtx.createOscillator();
+            const g = cueCtx.createGain();
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now + off);
             g.gain.setValueAtTime(0.0001, now + off);
-            g.gain.exponentialRampToValueAtTime((peak || 0.18) * scaleVol, now + off + 0.025);
+            g.gain.exponentialRampToValueAtTime(peak || 0.14, now + off + 0.025);
             g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
             osc.connect(g);
-            g.connect(out);
+            g.connect(cueCtx.destination);
             osc.start(now + off);
             osc.stop(now + off + dur + 0.06);
         }
 
-        if (kind === "click") chime(480, 0, 0.05, 0.07);
-        else if (kind === "inhale") chime(396, 0, 0.55, 0.18);
-        else if (kind === "hold") chime(432, 0, 0.36, 0.12);
-        else if (kind === "exhale") chime(324, 0, 0.60, 0.18);
-        else if (kind === "start") { chime(396, 0, 0.65, 0.22); chime(528, 0.14, 0.95, 0.18); }
-        else if (kind === "wither") { chime(260, 0, 0.20, 0.16); chime(196, 0.12, 0.28, 0.14); }
-        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.15, 1.0, 0.20)); }
+        if (kind === "click") chime(480, 0, 0.05, 0.06);
+        else if (kind === "inhale") chime(396, 0, 0.5, 0.14);
+        else if (kind === "hold") chime(432, 0, 0.32, 0.09);
+        else if (kind === "exhale") chime(324, 0, 0.55, 0.14);
+        else if (kind === "start") { chime(396, 0, 0.6, 0.16); chime(528, 0.14, 0.85, 0.14); }
+        else if (kind === "wither") { chime(260, 0, 0.2, 0.13); chime(196, 0.12, 0.28, 0.11); }
+        else if (kind === "bloom") { [396, 528, 660, 792].forEach((f, i) => chime(f, i * 0.15, 0.95, 0.16)); }
     }
 
     function showBanner(tag, text) {
@@ -468,6 +212,70 @@
         clearTimeout(bannerTimer);
         bannerTimer = setTimeout(() => el.classList.add("hidden"), 5200);
     }
+
+    // ==========================================
+    // 5-SECOND RANDOM BENEFIT TICKER
+    // ==========================================
+    (function initBenefitTicker() {
+        const el = document.getElementById("zen-benefit-text");
+        if (!el || !MEDITATION_BENEFITS.length) return;
+        let lastIdx = Math.floor(Math.random() * MEDITATION_BENEFITS.length);
+        el.textContent = MEDITATION_BENEFITS[lastIdx];
+
+        setInterval(() => {
+            let nextIdx = lastIdx;
+            if (MEDITATION_BENEFITS.length > 1) {
+                while (nextIdx === lastIdx) {
+                    nextIdx = Math.floor(Math.random() * MEDITATION_BENEFITS.length);
+                }
+            }
+            lastIdx = nextIdx;
+            el.classList.add("is-fading");
+            setTimeout(() => {
+                el.textContent = MEDITATION_BENEFITS[nextIdx];
+                el.classList.remove("is-fading");
+            }, 340);
+        }, 5000);
+    })();
+
+    // ==========================================
+    // MODAL CONTROLLER (Trees | Music | Articles | Garden)
+    // ==========================================
+    const MODAL_IDS = ["zen-modal-trees", "zen-modal-music", "zen-modal-articles", "zen-modal-garden"];
+
+    function openModal(id) {
+        playZenCue("click");
+        MODAL_IDS.forEach((mId) => {
+            document.getElementById(mId)?.classList.toggle("hidden", mId !== id);
+        });
+        if (id === "zen-modal-trees") renderSpeciesStrip();
+        else if (id === "zen-modal-music") renderSoundscapeUI();
+        else if (id === "zen-modal-articles") renderTodayArticle();
+        else if (id === "zen-modal-garden") renderZenGardenPlot();
+    }
+
+    function closeAllModals() {
+        MODAL_IDS.forEach((mId) => document.getElementById(mId)?.classList.add("hidden"));
+    }
+
+    document.getElementById("btn-open-trees")?.addEventListener("click", () => openModal("zen-modal-trees"));
+    document.getElementById("btn-open-music")?.addEventListener("click", () => openModal("zen-modal-music"));
+    document.getElementById("btn-open-articles")?.addEventListener("click", () => openModal("zen-modal-articles"));
+    document.getElementById("btn-open-garden")?.addEventListener("click", () => openModal("zen-modal-garden"));
+
+    document.querySelectorAll(".zen-modal-close").forEach((btn) => {
+        btn.addEventListener("click", closeAllModals);
+    });
+
+    MODAL_IDS.forEach((mId) => {
+        document.getElementById(mId)?.addEventListener("click", (e) => {
+            if (e.target && e.target.id === mId) closeAllModals();
+        });
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeAllModals();
+    });
 
     // ==========================================
     // 60-90FPS 3D FLIP CARD CONTROLLER + 3.5S VISUAL RETURN BAR
@@ -499,7 +307,6 @@
         if (!flipCardEl) return;
         const showGarden = timer.practice === "meditation" || isShowingGardenPeek;
         flipCardEl.classList.toggle("is-garden-face", showGarden);
-
         if (flipBtnEl) {
             flipBtnEl.textContent = isShowingGardenPeek ? "↻ Back to Box" : "↻ Peek Garden (3.5s)";
         }
@@ -536,7 +343,7 @@
     }
 
     // ==========================================
-    // PIXEL-ART TREE SPRITE RENDERER (5 SPECIES × 4 STAGES + WITHERED)
+    // PIXEL-ART TREE SPRITE RENDERER (10 SPECIES × 4 STAGES + WITHERED)
     // ==========================================
     function px(ctx, x, y, w, h, col) {
         ctx.fillStyle = col;
@@ -548,8 +355,11 @@
         ctx.save();
         ctx.imageSmoothingEnabled = false;
 
-        px(ctx, 0, 0, size, size * 0.72, "#d8e9d7");
-        px(ctx, 0, size * 0.62, size, size * 0.14, "#e6efe0");
+        // Sky & backdrop
+        const isDesert = plantId === "cactus";
+        px(ctx, 0, 0, size, size * 0.72, isDesert ? "#f3e3c2" : "#d8e9d7");
+        px(ctx, 0, size * 0.62, size, size * 0.14, isDesert ? "#f7ebd0" : "#e6efe0");
+
         const cloudShift = ((t * 1.3) % 46) - 6;
         px(ctx, (6 + cloudShift * 0.4) * u, 6 * u, 7 * u, 2 * u, "#f6f8ee");
         px(ctx, (7 + cloudShift * 0.4) * u, 5 * u, 5 * u, 1 * u, "#f6f8ee");
@@ -558,10 +368,13 @@
         px(ctx, 8 * u, 5 * u, 2 * u, 6 * u, "#f6d776");
         px(ctx, 6 * u, 7 * u, 6 * u, 2 * u, "#f6d776");
 
-        px(ctx, 0, 30 * u, size, 10 * u, "#7aa85c");
-        px(ctx, 0, 33 * u, size, 7 * u, "#5e8c49");
-        for (let gx = 1; gx < 39; gx += 3) {
-            px(ctx, gx * u, 29 * u, 1 * u, 2 * u, gx % 2 === 0 ? "#8ec06b" : "#5e8c49");
+        // Ground
+        px(ctx, 0, 30 * u, size, 10 * u, isDesert ? "#d6b06b" : "#7aa85c");
+        px(ctx, 0, 33 * u, size, 7 * u, isDesert ? "#bd9551" : "#5e8c49");
+        if (!isDesert) {
+            for (let gx = 1; gx < 39; gx += 3) {
+                px(ctx, gx * u, 29 * u, 1 * u, 2 * u, gx % 2 === 0 ? "#8ec06b" : "#5e8c49");
+            }
         }
 
         const isLotusPond = plantId === "lotus" && stageIdx >= 1 && !isWithered;
@@ -574,9 +387,9 @@
             px(ctx, (pondX + 4 + rip) * u, 32 * u, 4 * u, 1 * u, "#d4f2ff");
             px(ctx, (pondX + pondW - 8 - rip) * u, 33 * u, 3 * u, 1 * u, "#d4f2ff");
         } else {
-            px(ctx, 11 * u, 31 * u, 18 * u, 3 * u, "#6e472d");
-            px(ctx, 13 * u, 30 * u, 14 * u, 2 * u, "#85583a");
-            px(ctx, 15 * u, 29 * u, 10 * u, 1 * u, "#966646");
+            px(ctx, 11 * u, 31 * u, 18 * u, 3 * u, isDesert ? "#a67d3d" : "#6e472d");
+            px(ctx, 13 * u, 30 * u, 14 * u, 2 * u, isDesert ? "#bd904a" : "#85583a");
+            px(ctx, 15 * u, 29 * u, 10 * u, 1 * u, isDesert ? "#cf9f55" : "#966646");
         }
 
         const sway = Math.round(Math.sin(t * 2.2) * 0.6);
@@ -593,16 +406,20 @@
             return;
         }
 
+        // STAGE 0: SEED
         if (stageIdx === 0) {
-            if (plantId === "bonsai") {
+            if (plantId === "bonsai" || plantId === "maple") {
                 px(ctx, 18 * u, 27 * u, 4 * u, 3 * u, "#8c5b32");
                 px(ctx, 19 * u, 27 * u, 2 * u, 1 * u, "#c4945e");
-            } else if (plantId === "sakura") {
+            } else if (plantId === "sakura" || plantId === "sunflower") {
                 px(ctx, 17 * u, 27 * u, 2 * u, 3 * u, "#d9b47e");
                 px(ctx, 21 * u, 27 * u, 2 * u, 3 * u, "#d9b47e");
-            } else if (plantId === "pine") {
+            } else if (plantId === "pine" || plantId === "willow") {
                 px(ctx, 16 * u, 27 * u, 3 * u, 2 * u, "#7d502e");
                 px(ctx, 21 * u, 27 * u, 3 * u, 2 * u, "#9c6b43");
+            } else if (plantId === "bamboo" || plantId === "cactus") {
+                px(ctx, 18 * u, 26 * u, 4 * u, 3 * u, "#558c47");
+                px(ctx, 19 * u, 26 * u, 2 * u, 1 * u, "#8cd173");
             } else {
                 px(ctx, 17 * u, 27 * u, 2 * u, 2 * u, "#5c3b24");
                 px(ctx, 21 * u, 27 * u, 2 * u, 2 * u, "#5c3b24");
@@ -611,11 +428,16 @@
             return;
         }
 
+        // STAGE 1: SPROUT
         if (stageIdx === 1) {
             if (plantId === "sakura") {
                 px(ctx, 19 * u, 25 * u, 2 * u, 5 * u, "#6e4238");
                 px(ctx, (15 + sway) * u, 23 * u, 4 * u, 2 * u, "#d9758b");
                 px(ctx, (21 + sway) * u, 23 * u, 4 * u, 2 * u, "#f09cb3");
+            } else if (plantId === "maple") {
+                px(ctx, 19 * u, 25 * u, 2 * u, 5 * u, "#6e4232");
+                px(ctx, (15 + sway) * u, 23 * u, 4 * u, 2 * u, "#d9603b");
+                px(ctx, (21 + sway) * u, 23 * u, 4 * u, 2 * u, "#f08c4f");
             } else if (plantId === "pine") {
                 px(ctx, 19 * u, 24 * u, 2 * u, 6 * u, "#357355");
                 px(ctx, (16 + sway) * u, 23 * u, 2 * u, 4 * u, "#4c9670");
@@ -624,6 +446,17 @@
                 px(ctx, 19 * u, 25 * u, 2 * u, 6 * u, "#3e7849");
                 px(ctx, (17 + sway) * u, 22 * u, 6 * u, 3 * u, "#69b86c");
                 px(ctx, (18 + sway) * u, 21 * u, 4 * u, 1 * u, "#99db8e");
+            } else if (plantId === "bamboo") {
+                px(ctx, 19 * u, 22 * u, 2 * u, 8 * u, "#6cb054");
+                px(ctx, 19 * u, 25 * u, 2 * u, 1 * u, "#a4db88");
+                px(ctx, (21 + sway) * u, 23 * u, 3 * u, 1 * u, "#89cf6d");
+            } else if (plantId === "cactus") {
+                px(ctx, 18 * u, 23 * u, 4 * u, 7 * u, "#418a5b");
+                px(ctx, 19 * u, 24 * u, 1 * u, 5 * u, "#61b07b");
+            } else if (plantId === "sunflower") {
+                px(ctx, 19 * u, 24 * u, 2 * u, 6 * u, "#4a8c44");
+                px(ctx, (16 + sway) * u, 23 * u, 3 * u, 2 * u, "#6cb85c");
+                px(ctx, (19 + sway) * u, 22 * u, 2 * u, 2 * u, "#e8b93c");
             } else {
                 px(ctx, 19 * u, 25 * u, 2 * u, 5 * u, "#477d48");
                 px(ctx, (15 + sway) * u, 23 * u, 4 * u, 2 * u, "#63ad5c");
@@ -633,6 +466,7 @@
             return;
         }
 
+        // STAGE 2: SAPLING
         if (stageIdx === 2) {
             if (plantId === "clover") {
                 px(ctx, 19 * u, 21 * u, 2 * u, 9 * u, "#3c7544");
@@ -649,7 +483,6 @@
                 px(ctx, (12 + sway) * u, 19 * u, 7 * u, 4 * u, "#387d43");
                 px(ctx, (16 + sway) * u, 16 * u, 9 * u, 5 * u, "#4b9952");
                 px(ctx, (22 + sway) * u, 19 * u, 6 * u, 4 * u, "#387d43");
-                px(ctx, (18 + sway) * u, 16 * u, 5 * u, 2 * u, "#7dcc74");
             } else if (plantId === "sakura") {
                 px(ctx, 19 * u, 21 * u, 2 * u, 9 * u, "#664033");
                 px(ctx, 14 * u, 20 * u, 5 * u, 2 * u, "#664033");
@@ -663,17 +496,50 @@
                 px(ctx, (14 + sway) * u, 23 * u, 12 * u, 3 * u, "#256651");
                 px(ctx, (16 + sway) * u, 19 * u, 8 * u, 4 * u, "#338064");
                 px(ctx, (18 + sway) * u, 16 * u, 4 * u, 3 * u, "#4ea382");
-            } else {
+            } else if (plantId === "lotus") {
                 px(ctx, 12 * u, 28 * u, 7 * u, 3 * u, "#529954");
                 px(ctx, 22 * u, 29 * u, 6 * u, 2 * u, "#64ad61");
                 px(ctx, 19 * u, 21 * u, 2 * u, 10 * u, "#3f7a49");
                 px(ctx, (18 + sway) * u, 17 * u, 4 * u, 5 * u, "#ed8ca6");
                 px(ctx, (19 + sway) * u, 16 * u, 2 * u, 2 * u, "#ffd1de");
+            } else if (plantId === "bamboo") {
+                px(ctx, 16 * u, 16 * u, 2 * u, 14 * u, "#5c9e47");
+                px(ctx, 21 * u, 18 * u, 2 * u, 12 * u, "#6cb054");
+                [20, 24, 27].forEach((ny) => {
+                    px(ctx, 16 * u, ny * u, 2 * u, 1 * u, "#b0e394");
+                    px(ctx, 21 * u, (ny + 1) * u, 2 * u, 1 * u, "#b0e394");
+                });
+                px(ctx, (12 + sway) * u, 17 * u, 4 * u, 2 * u, "#78bd5e");
+                px(ctx, (23 + sway) * u, 19 * u, 4 * u, 2 * u, "#78bd5e");
+            } else if (plantId === "maple") {
+                px(ctx, 19 * u, 21 * u, 2 * u, 9 * u, "#613d2c");
+                px(ctx, (13 + sway) * u, 18 * u, 14 * u, 5 * u, "#cc4c2d");
+                px(ctx, (15 + sway) * u, 15 * u, 10 * u, 4 * u, "#e87038");
+                px(ctx, (17 + sway) * u, 14 * u, 6 * u, 2 * u, "#f5a04c");
+            } else if (plantId === "willow") {
+                px(ctx, 18 * u, 20 * u, 4 * u, 10 * u, "#694d38");
+                px(ctx, (12 + sway) * u, 16 * u, 16 * u, 4 * u, "#4f8f6b");
+                [12, 16, 22, 26].forEach((vx) => {
+                    px(ctx, (vx + sway) * u, 20 * u, 2 * u, 6 * u, "#6ab388");
+                });
+            } else if (plantId === "sunflower") {
+                px(ctx, 19 * u, 18 * u, 2 * u, 12 * u, "#448540");
+                px(ctx, 15 * u, 23 * u, 4 * u, 2 * u, "#5ca353");
+                px(ctx, 21 * u, 21 * u, 4 * u, 2 * u, "#5ca353");
+                px(ctx, (17 + sway) * u, 14 * u, 6 * u, 6 * u, "#f0c23c");
+                px(ctx, (19 + sway) * u, 16 * u, 2 * u, 2 * u, "#633d1f");
+            } else {
+                px(ctx, 18 * u, 18 * u, 4 * u, 12 * u, "#3c8556");
+                px(ctx, 14 * u, 22 * u, 4 * u, 2 * u, "#3c8556");
+                px(ctx, 14 * u, 19 * u, 2 * u, 4 * u, "#4ea36b");
+                px(ctx, 22 * u, 21 * u, 4 * u, 2 * u, "#3c8556");
+                px(ctx, 24 * u, 18 * u, 2 * u, 4 * u, "#4ea36b");
             }
             ctx.restore();
             return;
         }
 
+        // STAGE 3: FULL BLOOM
         if (plantId === "clover") {
             px(ctx, 9 * u, 21 * u, 22 * u, 10 * u, "#2c6b39");
             px(ctx, 11 * u, 18 * u, 18 * u, 11 * u, "#438f4d");
@@ -713,7 +579,7 @@
             px(ctx, (14 + sway) * u, 13 * u, 12 * u, 5 * u, "#328067");
             px(ctx, (17 + sway) * u, 8 * u, 6 * u, 5 * u, "#4ea385");
             px(ctx, (19 + sway) * u, 6 * u, 2 * u, 3 * u, "#79c7aa");
-        } else {
+        } else if (plantId === "lotus") {
             px(ctx, 8 * u, 27 * u, 10 * u, 4 * u, "#448c4d");
             px(ctx, 10 * u, 28 * u, 6 * u, 2 * u, "#66b368");
             px(ctx, 23 * u, 28 * u, 9 * u, 3 * u, "#448c4d");
@@ -725,6 +591,53 @@
             px(ctx, (18 + sway) * u, 14 * u, 8 * u, 6 * u, "#f7aec2");
             px(ctx, (20 + sway) * u, 12 * u, 4 * u, 5 * u, "#ffe0ea");
             px(ctx, (21 + sway) * u, 16 * u, 2 * u, 2 * u, "#f7d979");
+        } else if (plantId === "bamboo") {
+            [[13, 10], [19, 8], [25, 11]].forEach(([bx, by], idx) => {
+                px(ctx, bx * u, by * u, 3 * u, (31 - by) * u, idx === 1 ? "#6cb054" : "#51913e");
+                for (let ny = by + 4; ny < 30; ny += 5) {
+                    px(ctx, bx * u, ny * u, 3 * u, 1 * u, "#b5e899");
+                }
+            });
+            [[8, 12], [15, 9], [23, 10], [27, 14], [10, 18], [26, 20]].forEach(([lx, ly]) => {
+                px(ctx, (lx + sway) * u, ly * u, 5 * u, 2 * u, "#78bd5e");
+                px(ctx, (lx + 1 + sway) * u, (ly - 1) * u, 3 * u, 1 * u, "#a4db88");
+            });
+        } else if (plantId === "maple") {
+            px(ctx, 18 * u, 20 * u, 4 * u, 11 * u, "#593524");
+            px(ctx, 14 * u, 19 * u, 5 * u, 2 * u, "#593524");
+            px(ctx, 21 * u, 18 * u, 5 * u, 2 * u, "#593524");
+            px(ctx, (8 + sway) * u, 12 * u, 24 * u, 9 * u, "#b83b22");
+            px(ctx, (10 + sway) * u, 8 * u, 20 * u, 9 * u, "#d95b30");
+            px(ctx, (13 + sway) * u, 7 * u, 14 * u, 5 * u, "#f28e3d");
+            px(ctx, (16 + sway) * u, 9 * u, 6 * u, 3 * u, "#f7bc54");
+            const ly = 20 + ((t * 3.5) % 10);
+            px(ctx, (12 + Math.sin(t * 2) * 2) * u, ly * u, 2 * u, 1 * u, "#f28e3d");
+        } else if (plantId === "willow") {
+            px(ctx, 17 * u, 18 * u, 6 * u, 13 * u, "#614734");
+            px(ctx, (7 + sway) * u, 10 * u, 26 * u, 7 * u, "#3c7a57");
+            px(ctx, (10 + sway) * u, 7 * u, 20 * u, 6 * u, "#569c74");
+            [8, 12, 16, 22, 26, 30].forEach((vx, i) => {
+                const len = i % 2 === 0 ? 11 : 9;
+                px(ctx, (vx + sway) * u, 16 * u, 2 * u, len * u, i % 2 === 0 ? "#6ab388" : "#88cca2");
+            });
+        } else if (plantId === "sunflower") {
+            px(ctx, 19 * u, 17 * u, 3 * u, 14 * u, "#3c7d38");
+            px(ctx, 13 * u, 23 * u, 6 * u, 3 * u, "#549e4b");
+            px(ctx, 22 * u, 21 * u, 6 * u, 3 * u, "#549e4b");
+            px(ctx, (13 + sway) * u, 7 * u, 14 * u, 12 * u, "#f2b82e");
+            px(ctx, (11 + sway) * u, 9 * u, 18 * u, 8 * u, "#ffd659");
+            px(ctx, (16 + sway) * u, 10 * u, 8 * u, 6 * u, "#5e3719");
+            px(ctx, (18 + sway) * u, 11 * u, 4 * u, 4 * u, "#7d4b24");
+        } else {
+            px(ctx, 17 * u, 12 * u, 6 * u, 19 * u, "#357a4f");
+            px(ctx, 19 * u, 13 * u, 2 * u, 17 * u, "#4fa36b");
+            px(ctx, 11 * u, 20 * u, 6 * u, 3 * u, "#357a4f");
+            px(ctx, 11 * u, 14 * u, 3 * u, 7 * u, "#449460");
+            px(ctx, 23 * u, 18 * u, 6 * u, 3 * u, "#357a4f");
+            px(ctx, 26 * u, 13 * u, 3 * u, 6 * u, "#449460");
+            // Desert blossom on top
+            px(ctx, (18 + sway) * u, 9 * u, 4 * u, 3 * u, "#f06e8c");
+            px(ctx, (19 + sway) * u, 8 * u, 2 * u, 2 * u, "#ffd166");
         }
 
         if (Math.sin(t * 4) > 0.35) {
@@ -985,15 +898,13 @@
         lastRafTs = ts;
         const t = ts / 1000;
 
-        if (timer.practice !== "sleep") {
-            const frac = getProgressFraction();
-            const isWitherPreview = Date.now() < lastPreviewWitherUntil && !timer.started;
-            const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
+        const frac = getProgressFraction();
+        const isWitherPreview = Date.now() < lastPreviewWitherUntil && !timer.started;
+        const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
 
-            treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
-            drawPixelTree(treeCtx, zen.selectedPlant, stageIdx, t, isWitherPreview, treeCanvas.width);
-            renderBoxBreathing(Date.now(), t, dt);
-        }
+        treeCtx.clearRect(0, 0, treeCanvas.width, treeCanvas.height);
+        drawPixelTree(treeCtx, zen.selectedPlant, stageIdx, t, isWitherPreview, treeCanvas.width);
+        renderBoxBreathing(Date.now(), t, dt);
 
         requestAnimationFrame(renderZenFrame);
     }
@@ -1008,8 +919,6 @@
             return;
         }
 
-        if (window.FocusFlowSleepAudio) window.FocusFlowSleepAudio.clearAll(0.25);
-
         if (!timer.started) {
             timer.started = true;
             timer.running = true;
@@ -1022,20 +931,17 @@
             clearTimeout(flipReturnTimer);
             stopReturnBar();
             playZenCue("start");
-            startZenSoundBed(zen.tone);
         } else if (timer.running) {
             timer.remainingSec = getRemainingSec();
             timer.running = false;
             timer.endTime = null;
             playZenCue("click");
-            stopZenSoundBed(0.35);
         } else {
             timer.running = true;
             timer.endTime = Date.now() + getRemainingSec() * 1000;
             timer.breathBaseMs = Date.now();
             lastBreathPhaseIdx = -1;
             playZenCue("click");
-            startZenSoundBed(zen.tone);
         }
 
         saveTimer();
@@ -1044,7 +950,6 @@
     }
 
     function completeZenSession() {
-        stopZenSoundBed(0.5);
         const totalSec = getTotalTargetSec();
         const minsRounded = Math.max(1, Math.round(totalSec / 60));
         const plantId = zen.selectedPlant;
@@ -1084,7 +989,6 @@
 
     function giveUpZen() {
         if (!confirm("Leave this Zen session early? Your growing plant will wither in today's Zen Garden.")) return;
-        stopZenSoundBed(0.3);
         const tag = timer.practice === "breathing" ? "breathing" : "meditation";
         const tagLabel = tag === "breathing" ? "Box Breathing" : "Meditation";
 
@@ -1117,23 +1021,23 @@
     }
 
     // ==========================================
-    // 20-TILE SLEEP SOUNDSCAPE MIXER UI
+    // UNIFIED 20-TILE SOUNDSCAPE MIXER UI (sleep-audio.js)
     // ==========================================
-    const sleepAudio = window.FocusFlowSleepAudio;
+    const soundEngine = window.FocusFlowSleepAudio;
 
-    function renderSleepMixesRow() {
+    function renderMixesRow() {
         const row = document.getElementById("sleep-mixes-row");
-        if (!row || !sleepAudio) return;
+        if (!row || !soundEngine) return;
         row.innerHTML = "";
 
-        sleepAudio.STARTER_MIXES.forEach((mix) => {
+        soundEngine.STARTER_MIXES.forEach((mix) => {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "sleep-mix-chip";
             btn.textContent = mix.name;
             btn.addEventListener("click", () => {
-                sleepAudio.applyMix(mix.layers);
-                renderSleepMixerUI();
+                soundEngine.applyMix(mix.layers);
+                renderSoundscapeUI();
             });
             row.appendChild(btn);
         });
@@ -1146,25 +1050,25 @@
                 <button type="button" class="sleep-mix-del" title="Delete saved mix" aria-label="Delete ${mix.name}">✕</button>
             `;
             wrap.querySelector(".sleep-mix-chip").addEventListener("click", () => {
-                sleepAudio.applyMix(mix.layers);
-                renderSleepMixerUI();
+                soundEngine.applyMix(mix.layers);
+                renderSoundscapeUI();
             });
             wrap.querySelector(".sleep-mix-del").addEventListener("click", () => {
                 zen.savedMixes.splice(idx, 1);
                 saveZen();
-                renderSleepMixesRow();
+                renderMixesRow();
             });
             row.appendChild(wrap);
         });
     }
 
-    function renderSleepGroups() {
+    function renderSoundGroups() {
         const container = document.getElementById("sleep-groups-container");
-        if (!container || !sleepAudio) return;
-        const snap = sleepAudio.getSnapshot();
+        if (!container || !soundEngine) return;
+        const snap = soundEngine.getSnapshot();
         container.innerHTML = "";
 
-        sleepAudio.GROUPS.forEach((grp) => {
+        soundEngine.GROUPS.forEach((grp) => {
             const sec = document.createElement("div");
             sec.className = "sleep-group-block";
             const noteHTML = grp.note ? `<span class="sleep-group-note">${grp.note}</span>` : "";
@@ -1188,12 +1092,12 @@
                 `;
 
                 card.querySelector(".sleep-tile-btn").addEventListener("click", () => {
-                    sleepAudio.toggleTile(tile.id);
-                    renderSleepMixerUI();
+                    soundEngine.toggleTile(tile.id);
+                    renderSoundscapeUI();
                 });
 
                 card.querySelector(".sleep-tile-vol").addEventListener("input", (e) => {
-                    sleepAudio.setTileVolume(tile.id, Number(e.target.value) / 100);
+                    soundEngine.setTileVolume(tile.id, Number(e.target.value) / 100);
                 });
 
                 grid.appendChild(card);
@@ -1203,14 +1107,33 @@
         });
     }
 
-    function renderSleepMixerUI() {
-        if (!sleepAudio) return;
-        const snap = sleepAudio.getSnapshot();
+    function updateAudioTimerReadout() {
+        const el = document.getElementById("sleep-timer-readout");
+        if (!el) return;
+        if (!audioFadeEndTime || audioFadeMins === 0) {
+            el.textContent = "No Timer (∞)";
+            return;
+        }
+        const remSec = Math.max(0, Math.ceil((audioFadeEndTime - Date.now()) / 1000));
+        if (remSec <= 30 && remSec > 0) {
+            el.textContent = `Fading out • ${remSec}s`;
+        } else {
+            el.textContent = `Stops in ${pad2(Math.floor(remSec / 60))}:${pad2(remSec % 60)}`;
+        }
+    }
 
-        const badge = document.getElementById("zen-sleep-badge");
-        if (badge) {
-            badge.classList.toggle("hidden", timer.practice !== "sleep");
-            badge.textContent = `${snap.activeCount} SOUND${snap.activeCount === 1 ? "" : "S"} ACTIVE`;
+    function renderSoundscapeUI() {
+        if (!soundEngine) return;
+        const snap = soundEngine.getSnapshot();
+
+        // Update Music button badge on main screen
+        const musicBtn = document.getElementById("btn-open-music");
+        const musicBadge = document.getElementById("zen-music-badge");
+        const isPlayingAny = snap.activeCount > 0 && !snap.isPaused;
+        if (musicBtn) musicBtn.classList.toggle("has-active", isPlayingAny);
+        if (musicBadge) {
+            musicBadge.classList.toggle("hidden", snap.activeCount === 0);
+            musicBadge.textContent = snap.isPaused ? "❚❚" : String(snap.activeCount);
         }
 
         const playBtn = document.getElementById("btn-sleep-playpause");
@@ -1236,43 +1159,28 @@
             activeStrip.classList.toggle("hidden", keys.length === 0);
             if (keys.length) {
                 activeStrip.innerHTML = `<span class="hb-swatch-label">NOW PLAYING:</span> ` + keys.map((id) => {
-                    const tObj = sleepAudio.TILE_MAP[id];
+                    const tObj = soundEngine.TILE_MAP[id];
                     return `<span class="garden-stage-tag">${tObj ? `${tObj.icon} ${tObj.name}` : id}</span>`;
                 }).join(" ");
             }
         }
 
-        renderSleepMixesRow();
-        renderSleepGroups();
-        updateSleepTimerReadout();
-    }
-    window.FocusFlowSleepUIUpdate = renderSleepMixerUI;
-
-    function updateSleepTimerReadout() {
-        const el = document.getElementById("sleep-timer-readout");
-        if (!el) return;
-        if (!sleepEndTime || sleepTimerMins === 0) {
-            el.textContent = "No Timer (∞)";
-            return;
-        }
-        const remSec = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
-        if (remSec <= 30 && remSec > 0) {
-            el.textContent = `Fading out • ${remSec}s`;
-        } else {
-            el.textContent = `Stops in ${pad2(Math.floor(remSec / 60))}:${pad2(remSec % 60)}`;
-        }
+        renderMixesRow();
+        renderSoundGroups();
+        updateAudioTimerReadout();
     }
 
     // ==========================================
     // MAIN ZEN DIAL UI RENDERER
     // ==========================================
     function renderDialUI() {
-        const isSleep = timer.practice === "sleep";
         const isBreathing = timer.practice === "breathing";
+        const activePlant = PLANTS.find((p) => p.id === zen.selectedPlant) || PLANTS[0];
 
-        document.getElementById("zen-timer-panel")?.classList.toggle("hidden", isSleep);
-        document.getElementById("zen-species-card")?.classList.toggle("hidden", isSleep);
-        document.getElementById("zen-sleep-panel")?.classList.toggle("hidden", !isSleep);
+        const plantDot = document.getElementById("zen-active-plant-dot");
+        const plantName = document.getElementById("zen-active-plant-name");
+        if (plantDot) plantDot.style.background = activePlant.swatch;
+        if (plantName) plantName.textContent = activePlant.fullName;
 
         document.querySelectorAll(".zen-practice-btn").forEach((b) => {
             const act = b.getAttribute("data-practice") === timer.practice;
@@ -1280,14 +1188,6 @@
             b.setAttribute("aria-selected", String(act));
             b.disabled = timer.started && !act;
         });
-
-        if (isSleep) {
-            document.getElementById("zen-cycle-pill")?.classList.add("hidden");
-            renderSleepMixerUI();
-            return;
-        }
-
-        document.getElementById("zen-sleep-badge")?.classList.add("hidden");
 
         const frac = getProgressFraction();
         const stageIdx = timer.started ? getStageFromProgress(frac) : 0;
@@ -1329,14 +1229,6 @@
         document.getElementById("zen-flip-bar")?.classList.toggle("hidden", !isBreathing);
         applyFlipCardFace();
 
-        const toneSel = document.getElementById("zen-tone-select");
-        if (toneSel) toneSel.value = zen.tone;
-        const volPct = Math.round(zen.volume * 100);
-        const volSlider = document.getElementById("zen-vol-slider");
-        if (volSlider) volSlider.value = String(volPct);
-        const volPctEl = document.getElementById("zen-vol-pct");
-        if (volPctEl) volPctEl.textContent = `${volPct}%`;
-
         document.getElementById("zen-med-controls")?.classList.toggle("hidden", timer.started || isBreathing);
         document.getElementById("zen-box-controls")?.classList.toggle("hidden", timer.started || !isBreathing);
 
@@ -1356,10 +1248,18 @@
 
         const primaryBtn = document.getElementById("btn-zen-primary");
         if (primaryBtn) {
-            if (!timer.started) primaryBtn.textContent = isBreathing ? `Begin ${timer.cycles} Cycles` : "Begin & Plant";
+            if (!timer.started) primaryBtn.textContent = isBreathing ? "Plant & Breathe" : "Plant & Meditate";
             else primaryBtn.textContent = timer.running ? "Pause" : "Resume";
         }
         document.getElementById("btn-zen-giveup")?.classList.toggle("hidden", !timer.started);
+
+        // Update Garden badge with total bloomed trees
+        const totalBloomed = Object.values(zen.counts).reduce((s, n) => s + (Number(n) || 0), 0);
+        const gBadge = document.getElementById("zen-garden-badge");
+        if (gBadge) {
+            gBadge.classList.toggle("hidden", totalBloomed === 0);
+            gBadge.textContent = String(totalBloomed);
+        }
     }
 
     function renderSpeciesStrip() {
@@ -1371,21 +1271,37 @@
             const isSel = zen.selectedPlant === p.id;
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = `gd-species-tile ${isSel ? "active" : ""}`;
+            btn.className = `zen-tree-card-btn ${isSel ? "active" : ""}`;
             btn.disabled = timer.started;
             btn.setAttribute("role", "radio");
             btn.setAttribute("aria-checked", String(isSel));
-            btn.innerHTML = `
-                <span class="gd-species-dot" style="background:${p.swatch}"></span>
-                <span class="gd-species-name">${p.name}</span>
-                <span class="gd-species-count">×${count}</span>
-            `;
+
+            const thumb = document.createElement("canvas");
+            thumb.width = 64;
+            thumb.height = 64;
+            thumb.className = "zen-tree-thumb";
+            drawPixelTree(thumb.getContext("2d"), p.id, 3, 0.4, false, 64);
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "gd-species-name";
+            nameSpan.textContent = p.name;
+
+            const countSpan = document.createElement("span");
+            countSpan.className = "gd-species-count";
+            countSpan.textContent = `×${count}`;
+
+            btn.appendChild(thumb);
+            btn.appendChild(nameSpan);
+            btn.appendChild(countSpan);
+
             btn.addEventListener("click", () => {
-                if (timer.started || zen.selectedPlant === p.id) return;
+                if (timer.started) return;
                 playZenCue("click");
                 zen.selectedPlant = p.id;
                 saveZen();
+                renderDialUI();
                 renderSpeciesStrip();
+                closeAllModals();
             });
             strip.appendChild(btn);
         });
@@ -1495,6 +1411,7 @@
 
     function renderAll() {
         renderDialUI();
+        renderSoundscapeUI();
         renderSpeciesStrip();
         renderTodayArticle();
         renderZenGardenPlot();
@@ -1518,16 +1435,12 @@
             if (timer.started) return;
             playZenCue("click");
             const nextMode = btn.getAttribute("data-practice");
-            if (!["meditation", "breathing", "sleep"].includes(nextMode)) return;
+            if (!["meditation", "breathing"].includes(nextMode)) return;
             timer.practice = nextMode;
             isShowingGardenPeek = false;
             clearTimeout(flipReturnTimer);
             stopReturnBar();
-            if (nextMode !== "sleep") {
-                timer.remainingSec = getTotalTargetSec();
-            } else {
-                stopZenSoundBed(0.3);
-            }
+            timer.remainingSec = getTotalTargetSec();
             saveTimer();
             renderDialUI();
         });
@@ -1538,50 +1451,6 @@
         if (timer.practice !== "breathing") return;
         if (e.target.closest("button")) return;
         toggleManualFlip();
-    });
-
-    document.getElementById("zen-tone-select")?.addEventListener("change", (e) => {
-        const val = e.target.value;
-        if (!VALID_TONES.includes(val)) return;
-        zen.tone = val;
-        saveZen();
-        if (timer.running) startZenSoundBed(zen.tone);
-        else {
-            if (zen.tone === "silent") {
-                stopZenSoundBed(0.2);
-                playZenCue("inhale");
-            } else {
-                startZenSoundBed(zen.tone);
-                previewStopTimer = setTimeout(() => {
-                    if (!timer.running) stopZenSoundBed(0.5);
-                }, 4000);
-            }
-        }
-    });
-
-    document.getElementById("zen-tone-preview")?.addEventListener("click", () => {
-        if (activeBed && !timer.running) {
-            stopZenSoundBed(0.3);
-            return;
-        }
-        if (zen.tone === "silent") {
-            playZenCue("start");
-            return;
-        }
-        startZenSoundBed(zen.tone);
-        if (!timer.running) {
-            previewStopTimer = setTimeout(() => {
-                if (!timer.running) stopZenSoundBed(0.5);
-            }, 4500);
-        }
-    });
-
-    document.getElementById("zen-vol-slider")?.addEventListener("input", (e) => {
-        zen.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
-        saveZen();
-        const volPctEl = document.getElementById("zen-vol-pct");
-        if (volPctEl) volPctEl.textContent = `${Math.round(zen.volume * 100)}%`;
-        updateActiveBedVolume();
     });
 
     document.querySelectorAll(".zen-dur-btn").forEach((btn) => {
@@ -1626,40 +1495,40 @@
     document.getElementById("btn-zen-giveup")?.addEventListener("click", giveUpZen);
 
     document.getElementById("btn-sleep-playpause")?.addEventListener("click", () => {
-        if (!sleepAudio) return;
-        const snap = sleepAudio.getSnapshot();
-        sleepAudio.setPaused(!snap.isPaused);
-        renderSleepMixerUI();
+        if (!soundEngine) return;
+        const snap = soundEngine.getSnapshot();
+        soundEngine.setPaused(!snap.isPaused);
+        renderSoundscapeUI();
     });
 
     document.getElementById("btn-sleep-clear")?.addEventListener("click", () => {
-        if (!sleepAudio) return;
-        sleepAudio.clearAll(0.35);
-        sleepTimerMins = 0;
-        sleepEndTime = null;
+        if (!soundEngine) return;
+        soundEngine.clearAll(0.35);
+        audioFadeMins = 0;
+        audioFadeEndTime = null;
         document.querySelectorAll(".sleep-tm-btn").forEach((b) =>
             b.classList.toggle("active", b.getAttribute("data-sleep-mins") === "0")
         );
-        renderSleepMixerUI();
+        renderSoundscapeUI();
     });
 
     document.getElementById("btn-sleep-save-mix")?.addEventListener("click", () => {
-        if (!sleepAudio) return;
-        const snap = sleepAudio.getSnapshot();
+        if (!soundEngine) return;
+        const snap = soundEngine.getSnapshot();
         if (snap.activeCount === 0) return;
-        const name = (prompt("Name your custom sleep mix (e.g. Rainy Night):", "My Sleep Mix") || "").trim().slice(0, 26);
+        const name = (prompt("Name your custom soundscape mix (e.g. Rainy Focus):", "My Zen Mix") || "").trim().slice(0, 26);
         if (!name) return;
         zen.savedMixes.unshift({ id: Date.now(), name, layers: snap.layers });
         if (zen.savedMixes.length > 8) zen.savedMixes.pop();
         saveZen();
-        renderSleepMixesRow();
+        renderMixesRow();
         showBanner("MIX SAVED", `Saved "${name}" to your One-Tap Mixes.`);
     });
 
     document.getElementById("sleep-master-vol")?.addEventListener("input", (e) => {
-        if (!sleepAudio) return;
+        if (!soundEngine) return;
         const pct = Number(e.target.value);
-        sleepAudio.setMasterVolume(pct / 100);
+        soundEngine.setMasterVolume(pct / 100);
         const pctEl = document.getElementById("sleep-master-pct");
         if (pctEl) pctEl.textContent = `${pct}%`;
     });
@@ -1667,11 +1536,11 @@
     document.querySelectorAll(".sleep-tm-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             const mins = parseInt(btn.getAttribute("data-sleep-mins"), 10) || 0;
-            sleepTimerMins = mins;
-            sleepEndTime = mins > 0 ? Date.now() + mins * 60000 : null;
-            if (sleepAudio) sleepAudio.setFadeMultiplier(1.0);
+            audioFadeMins = mins;
+            audioFadeEndTime = mins > 0 ? Date.now() + mins * 60000 : null;
+            if (soundEngine) soundEngine.setFadeMultiplier(1.0);
             document.querySelectorAll(".sleep-tm-btn").forEach((b) => b.classList.toggle("active", b === btn));
-            updateSleepTimerReadout();
+            updateAudioTimerReadout();
         });
     });
 
@@ -1697,8 +1566,6 @@
         document.getElementById("zen-banner")?.classList.add("hidden");
     });
 
-    window.addEventListener("beforeunload", () => stopZenSoundBed(0.15));
-
     setInterval(() => {
         if (timer.running && timer.endTime && Date.now() >= timer.endTime) {
             completeZenSession();
@@ -1706,22 +1573,22 @@
         }
         if (timer.running) renderDialUI();
 
-        if (sleepEndTime && sleepAudio) {
-            const remMs = sleepEndTime - Date.now();
+        if (audioFadeEndTime && soundEngine) {
+            const remMs = audioFadeEndTime - Date.now();
             if (remMs <= 0) {
-                sleepAudio.clearAll(0.4);
-                sleepEndTime = null;
-                sleepTimerMins = 0;
+                soundEngine.clearAll(0.4);
+                audioFadeEndTime = null;
+                audioFadeMins = 0;
                 document.querySelectorAll(".sleep-tm-btn").forEach((b) =>
                     b.classList.toggle("active", b.getAttribute("data-sleep-mins") === "0")
                 );
-                renderSleepMixerUI();
-                showBanner("SLEEP TIMER DONE", "Your sleep soundscape faded out peacefully.");
+                renderSoundscapeUI();
+                showBanner("AUDIO FADED OUT", "Your soundscape faded out peacefully.");
             } else {
                 if (remMs <= 30000) {
-                    sleepAudio.setFadeMultiplier(Math.max(0.02, remMs / 30000));
+                    soundEngine.setFadeMultiplier(Math.max(0.02, remMs / 30000));
                 }
-                updateSleepTimerReadout();
+                updateAudioTimerReadout();
             }
         }
     }, 500);
