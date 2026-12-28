@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="retro-sage">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,13 @@
     <script>
         (function () {
             try {
-                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
+                var raw =
+                    localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme_v3") ||
+                    localStorage.getItem("ff_theme") ||
+                    (s && s.theme) ||
+                    "retro-sage";
                 var map = {
                     "sage-mist": "retro-sage",
                     "gameboy-pocket": "retro-sage",
@@ -19,10 +25,14 @@
                     "lofi-twilight": "charcoal-desk"
                 };
                 document.documentElement.setAttribute("data-theme", map[raw] || raw);
-            } catch (e) {}
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "retro-sage");
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="core-fixes.css?v=36">
+    <link rel="stylesheet" href="zen-music.css?v=36">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -71,7 +81,7 @@
                 <div class="nav-actions">
                     <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
                     <a href="settings.html" id="btn-nav-settings" class="icon-btn" title="Settings &amp; Sync" aria-label="Settings">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </a>
                     <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
@@ -100,7 +110,7 @@
                         </div>
                     </div>
 
-                    <!-- 2-COLUMN DESKTOP SPLIT (Stacks cleanly on mobile) -->
+                    <!-- 2-COLUMN DESKTOP SPLIT -->
                     <div class="zen-wide-grid">
                         <!-- LEFT: 3D FLIPPABLE TERRARIUM & BOX BREATHING -->
                         <div class="zen-wide-visual">
@@ -204,6 +214,7 @@
                                     <span class="zen-dock-lbl">Trees</span>
                                 </button>
                                 <button type="button" id="btn-open-music" class="zen-dock-tile">
+                                    <span id="zen-music-count-badge" class="zen-dock-badge zen-music-badge hidden">0</span>
                                     <span class="zen-dock-ico" aria-hidden="true">🎵</span>
                                     <span class="zen-dock-lbl">Music</span>
                                 </button>
@@ -223,7 +234,7 @@
                     <!-- Mindful Tip Strip -->
                     <div class="zen-tip-strip" id="zen-daily-tip">
                         <span class="zen-tip-dot" aria-hidden="true"></span>
-                        <span>A calm 3-minute reset before studying doubles retention in the next hour.</span>
+                        <span>Mix rain, thunder, night train, or sleep waves in Music—your soundscape keeps playing while you breathe or meditate.</span>
                     </div>
                 </section>
             </main>
@@ -242,35 +253,66 @@
         </div>
     </div>
 
-    <!-- MODAL 2: AMBIENT MUSIC & VOLUME -->
+    <!-- MODAL 2: 20-TILE SOUNDSCAPE MIXER (POWERED BY sleep-audio.js) -->
     <div id="zen-music-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zen-music-title">
-        <div class="modal-card">
+        <div class="modal-card zen-mixer-modal-card">
             <div class="modal-header">
-                <h2 id="zen-music-title">MINDFULNESS AUDIO</h2>
+                <div class="garden-title-wrap">
+                    <h2 id="zen-music-title">SOUNDSCAPE MIXER</h2>
+                    <span id="mix-active-pill" class="dwa-sub-pill">0 ACTIVE</span>
+                </div>
                 <button type="button" id="btn-close-music" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
-            <div class="zen-audio-bar" style="margin-top: 8px;">
-                <div class="zen-tone-row">
-                    <select id="zen-tone-select" class="zen-tone-select" aria-label="Select Meditation Tone">
-                        <option value="tibetan">1. Tibetan Singing Bowl</option>
-                        <option value="om">2. Deep Om Cloud (136Hz)</option>
-                        <option value="temple">3. Distant Temple Bell</option>
-                        <option value="crystal">4. Warm 432Hz Cloud</option>
-                        <option value="tanpura">5. Soft Tanpura Harmonic</option>
-                        <option value="ocean">6. Soft Ocean Waves</option>
-                        <option value="rain">7. Gentle Monsoon Rain</option>
-                        <option value="flute">8. Airy Breath Pad</option>
-                        <option value="forest">9. Night Forest Breeze</option>
-                        <option value="silent">10. Silent (Chimes Only)</option>
-                    </select>
-                    <button type="button" id="zen-tone-preview" class="btn-mini">Test</button>
+
+            <!-- Master Transport & Volume -->
+            <div class="mix-master-bar">
+                <div class="mix-transport-btns">
+                    <button type="button" id="btn-mix-playpause" class="btn-primary mix-ctrl-btn" disabled>⏸ Pause</button>
+                    <button type="button" id="btn-mix-save" class="btn-secondary mix-ctrl-btn" disabled>+ Save Mix</button>
+                    <button type="button" id="btn-mix-clear" class="btn-mini mix-ctrl-btn" disabled>Clear All</button>
                 </div>
-                <div class="zen-vol-wrap">
-                    <span class="zen-vol-label">VOL</span>
-                    <input type="range" id="zen-vol-slider" min="0" max="100" value="80" aria-label="Zen Audio Volume">
-                    <span id="zen-vol-pct" class="zen-vol-pct">80%</span>
+                <div class="mix-vol-row">
+                    <span class="mix-vol-lbl">MASTER</span>
+                    <input type="range" id="mix-master-vol" min="0" max="100" value="80" aria-label="Master Soundscape Volume" data-no-tap-sfx="1">
+                    <span id="mix-master-vol-pct" class="mix-vol-pct">80%</span>
                 </div>
             </div>
+
+            <!-- Now Playing Active Chips -->
+            <div id="mix-now-playing" class="mix-now-playing">
+                <span class="mix-empty-note">Tap any soundscape tile below to layer your custom mix.</span>
+            </div>
+
+            <!-- Sleep Timer Strip (with 30s Smooth Fade-Out) -->
+            <div class="mix-timer-bar">
+                <div class="mix-timer-head">
+                    <span class="mix-sec-kicker">SLEEP TIMER (30s FADE-OUT)</span>
+                    <span id="mix-timer-status" class="mix-timer-status">Off</span>
+                </div>
+                <div id="mix-sleep-timer-group" class="mix-timer-pills" role="group" aria-label="Sleep Timer Duration">
+                    <button type="button" class="mix-timer-btn active" data-sleep-mins="0">∞ Off</button>
+                    <button type="button" class="mix-timer-btn" data-sleep-mins="15">15m</button>
+                    <button type="button" class="mix-timer-btn" data-sleep-mins="30">30m</button>
+                    <button type="button" class="mix-timer-btn" data-sleep-mins="45">45m</button>
+                    <button type="button" class="mix-timer-btn" data-sleep-mins="60">60m</button>
+                    <button type="button" class="mix-timer-btn" data-sleep-mins="90">90m</button>
+                </div>
+            </div>
+
+            <!-- One-Tap Starter Mixes & Saved Custom Mixes -->
+            <div class="mix-presets-wrap">
+                <div class="mix-preset-block">
+                    <span class="mix-sec-kicker">STARTER MIXES</span>
+                    <div id="mix-starter-list" class="mix-preset-row"></div>
+                </div>
+                <div class="mix-preset-block" id="mix-saved-block">
+                    <span class="mix-sec-kicker">YOUR SAVED MIXES</span>
+                    <div id="mix-saved-list" class="mix-preset-row"></div>
+                </div>
+            </div>
+
+            <!-- 4 Categorized Groups (20 Stereo Soundscape Tiles) -->
+            <div id="mix-groups-container" class="mix-groups-container"></div>
         </div>
     </div>
 
@@ -348,7 +390,9 @@
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
     <script src="articles.js"></script>
+    <script src="sleep-audio.js?v=36"></script>
     <script src="zen-garden.js"></script>
-    <script src="zen.js"></script>
+    <script src="zen.js?v=36"></script>
+    <script src="timer-fx.js?v=36"></script>
 </body>
 </html>
