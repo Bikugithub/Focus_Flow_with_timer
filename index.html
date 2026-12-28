@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Animated Timer</title>
+    <title>FocusFlow | Study Timer</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#5f7a6a">
+    <meta name="theme-color" content="#c85a3a">
     <script>
         (function () {
             try {
@@ -24,7 +24,7 @@
     </script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
         <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
@@ -34,46 +34,70 @@
         <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </div>
 
-    <div class="app-shell">
-        <header class="navbar">
-            <a href="index.html" class="brand">FOCUSFLOW</a>
-            <nav class="nav-links" aria-label="Primary Navigation">
-                <a href="index.html" class="nav-link active">Animated Timer</a>
-                <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
-                <a href="zen.html" class="nav-link">Zen Mode</a>
+    <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="app-frame">
+        <!-- LEFT SIDEBAR (Fixed on Desktop, Slide-Out Drawer on Mobile/Tablet) -->
+        <aside class="app-sidebar" id="app-sidebar" aria-label="Main Navigation">
+            <div class="sidebar-top">
+                <a href="index.html" class="brand sidebar-brand">FOCUSFLOW</a>
+                <button type="button" id="btn-close-sidebar" class="icon-btn-sm sidebar-close-btn" aria-label="Close Menu">✕</button>
+            </div>
+
+            <nav class="nav-links sidebar-nav" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link active">Study Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
+                <a href="zen.html" class="nav-link">Mindfulness</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="settings.html" class="nav-link">Settings</a>
             </nav>
-            <div class="nav-actions">
-                <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
-                <button type="button" id="btn-open-feedback" class="icon-btn" title="Send Feedback" aria-label="Send Feedback">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                </button>
-                <button type="button" id="btn-open-guide" class="icon-btn" title="Interactive Guide" aria-label="Interactive Guide">?</button>
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                </button>
-            </div>
-        </header>
 
-        <section id="quote-banner" class="card quote-banner hidden">
-            <div>
-                <span class="quote-tag">SESSION COMPLETE</span>
-                <p id="quote-text" class="quote-text"></p>
-                <p id="quote-author" class="quote-author"></p>
+            <div class="sidebar-footer">
+                <div class="sidebar-motto-box" aria-label="App Motto">
+                    <span class="sidebar-motto-kicker">FOCUSFLOW</span>
+                    <p id="sidebar-motto-text" class="sidebar-motto-text">Deep focus. Zero noise.</p>
+                </div>
             </div>
-            <button type="button" id="btn-dismiss-quote" class="icon-btn-sm" aria-label="Dismiss Quote">✕</button>
-        </section>
+        </aside>
 
-        <main class="timer-layout">
-            <!-- LEFT / MAIN COLUMN: Focus Launchpad -->
-            <div class="timer-main-col">
-                <section class="card launchpad-card" id="launchpad-card">
+        <!-- MAIN WORKSPACE -->
+        <div class="app-main-wrap">
+            <!-- Top Utility Header (Hamburger + Brand on Mobile, Clean Utility Controls on Desktop) -->
+            <header class="navbar workspace-topbar">
+                <div class="topbar-left">
+                    <button type="button" id="btn-mobile-menu" class="icon-btn hamburger-btn" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="app-sidebar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <a href="index.html" class="brand topbar-brand">FOCUSFLOW</a>
+                </div>
+                <div class="nav-actions">
+                    <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                    <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <section id="quote-banner" class="card quote-banner hidden">
+                <div>
+                    <span class="quote-tag">SESSION COMPLETE</span>
+                    <p id="quote-text" class="quote-text"></p>
+                    <p id="quote-author" class="quote-author"></p>
+                </div>
+                <button type="button" id="btn-dismiss-quote" class="icon-btn-sm" aria-label="Dismiss Quote">✕</button>
+            </section>
+
+            <main class="study-home-shell" id="launchpad-card">
+                <!-- 1. TOP TIMER WITH STUDY TIME -->
+                <section class="card study-hero-card">
                     <div class="master-hero">
                         <div class="master-hero-top">
                             <span class="master-day-label">TODAY'S TOTAL FOCUS</span>
-                            <span id="home-milestone-badge" class="dwa-sub-pill">0–2h STAGE</span>
+                            <div class="study-hero-badges">
+                                <span id="home-strict-pill" class="dwa-sub-pill strict-pill-tag hidden">STRICT</span>
+                                <span id="home-milestone-badge" class="dwa-sub-pill">0–2h STAGE</span>
+                            </div>
                         </div>
                         <div id="master-day-clock" class="master-hero-clock">00:00:00</div>
 
@@ -126,36 +150,48 @@
                         })();
                     </script>
 
-                    <!-- 2-Column Animated Collapsible Pickers -->
-                    <div class="picker-duo-grid">
+                    <!-- 2. THREE CONTROLS ROW: Session Mode | Subjects | Session Notes (Optional) -->
+                    <div class="study-controls-trio">
+                        <!-- Session Mode (Normal vs Strict + Pomodoro / Flow) -->
                         <div class="retro-drawer" id="mode-drawer">
                             <button type="button" class="retro-drawer-trigger" id="btn-toggle-mode-drawer" aria-expanded="false" aria-controls="mode-drawer-panel">
                                 <span class="drawer-trig-left">
                                     <span class="drawer-trig-title">Session Mode</span>
-                                    <span class="drawer-trig-pill" id="active-mode-pill">Pomodoro</span>
+                                    <span class="drawer-trig-pill" id="active-mode-pill">Normal • Pomodoro</span>
                                 </span>
                                 <span class="drawer-chevron" aria-hidden="true">▾</span>
                             </button>
                             <div class="retro-drawer-panel" id="mode-drawer-panel">
                                 <div class="retro-drawer-inner">
-                                    <div class="mode-stack-list" id="launch-mode-switcher" role="tablist" aria-label="Session Mode">
+                                    <!-- Normal vs Strict Toggle + Clickable (!) Info Button -->
+                                    <div class="strict-toggle-row" id="strict-toggle-row" role="group" aria-label="Discipline Mode">
+                                        <button type="button" class="strict-seg-btn active" data-strict-mode="normal">Normal</button>
+                                        <div class="strict-seg-wrap">
+                                            <button type="button" class="strict-seg-btn" data-strict-mode="strict">Strict</button>
+                                            <button type="button" id="btn-strict-info" class="strict-info-btn" title="What is Strict Mode?" aria-label="Strict Mode Rules">!</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Timer Type (Pomodoro / Focus Flow) -->
+                                    <div class="mode-stack-list" id="launch-mode-switcher" role="tablist" aria-label="Timer Type">
                                         <button type="button" class="mode-cascade-btn active" data-launch-mode="pomodoro" role="tab" aria-selected="true" style="--stagger-idx: 0;">
                                             <strong>Pomodoro</strong>
-                                            <small>Focus &amp; break shifts</small>
+                                            <small id="pomo-mode-sub">Focus &amp; break shifts</small>
                                         </button>
                                         <button type="button" class="mode-cascade-btn" data-launch-mode="flow" role="tab" aria-selected="false" style="--stagger-idx: 1;">
                                             <strong>Focus Flow</strong>
-                                            <small>Unbounded flow</small>
+                                            <small id="flow-mode-sub">Unbounded stopwatch</small>
                                         </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Subjects (Renamed from Session Label) -->
                         <div class="retro-drawer" id="label-picker">
                             <button type="button" class="retro-drawer-trigger" id="btn-toggle-label-drawer" aria-expanded="false" aria-controls="label-drawer-panel">
                                 <span class="drawer-trig-left">
-                                    <span class="drawer-trig-title">Session Label</span>
+                                    <span class="drawer-trig-title">Subjects</span>
                                     <span class="drawer-trig-pill" id="active-label-pill">Study</span>
                                 </span>
                                 <span class="drawer-chevron" aria-hidden="true">▾</span>
@@ -166,45 +202,24 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Session Notes (Optional) -->
+                        <div class="study-note-field">
+                            <label for="task-input" class="study-note-label">Session Notes (optional)</label>
+                            <input type="text" id="task-input" placeholder="e.g. Chapter 4 mock set" maxlength="80">
+                        </div>
                     </div>
 
-                    <div class="task-box">
-                        <input type="text" id="task-input" placeholder="Session note (optional)" maxlength="80">
-                    </div>
-
-                    <div class="launch-actions">
+                    <!-- 3. PRIMARY ACTIONS: Start | Study Themes Preview -->
+                    <div class="launch-actions study-launch-actions">
                         <button type="button" id="btn-launch-start" class="btn-primary launch-main-btn">Start</button>
-                        <button type="button" id="btn-launch-stage" class="btn-secondary">Open Stage</button>
+                        <button type="button" id="btn-launch-stage" class="btn-secondary">Study Themes Preview</button>
                     </div>
                     <p id="launch-status-msg" class="feedback-msg"></p>
                 </section>
 
-                <!-- Clean Shortcuts to To-Do, Habits & Zen Mode -->
-                <section class="card home-shortcuts-card" id="home-shortcuts-card">
-                    <h2 class="card-title">QUICK SHORTCUTS</h2>
-                    <div class="home-shortcut-grid">
-                        <a href="todo.html#todo" class="home-sc-tile">
-                            <span class="home-sc-kicker">TASKS</span>
-                            <strong class="home-sc-title">To-Do List</strong>
-                            <span id="home-sc-todo" class="home-sc-meta">0 pending</span>
-                        </a>
-                        <a href="todo.html#habits" class="home-sc-tile">
-                            <span class="home-sc-kicker">STREAKS</span>
-                            <strong class="home-sc-title">Daily Habits</strong>
-                            <span id="home-sc-habit" class="home-sc-meta">0/0 today</span>
-                        </a>
-                        <a href="zen.html" class="home-sc-tile home-sc-zen">
-                            <span class="home-sc-kicker">MINDFULNESS</span>
-                            <strong class="home-sc-title">Zen Mode</strong>
-                            <span id="home-sc-zen" class="home-sc-meta">0 trees grown</span>
-                        </a>
-                    </div>
-                </section>
-            </div>
-
-            <!-- RIGHT COLUMN: Overview, Reports & Recent Sessions -->
-            <aside class="side-stack">
-                <section class="card">
+                <!-- 4. TODAY'S OVERVIEW -->
+                <section class="card study-overview-card">
                     <h2 class="card-title">TODAY'S OVERVIEW</h2>
                     <div class="mini-stats">
                         <div class="stat-tile">
@@ -222,114 +237,107 @@
                     </div>
                 </section>
 
-                <section class="card home-reports-card">
-                    <div class="card-header-row" style="margin-bottom: 10px;">
-                        <h2 class="card-title" style="margin-bottom: 0;">RETRO FOCUS REPORTS</h2>
-                        <span class="dwa-sub-pill">VIDEO + AUDIO</span>
-                    </div>
-                    <p class="muted-text" style="margin-bottom: 12px;">Watch your animated recap and export with calming retro audio.</p>
-                    <div class="home-report-grid">
-                        <a href="report.html?period=weekly" class="report-launch-btn">
-                            <svg class="report-launch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                            <span class="report-launch-name">Weekly</span>
-                        </a>
-                        <a href="report.html?period=monthly" class="report-launch-btn">
-                            <svg class="report-launch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="22"/><line x1="15" y1="10" x2="15" y2="22"/></svg>
-                            <span class="report-launch-name">Monthly</span>
-                        </a>
-                        <a href="report.html?period=yearly" class="report-launch-btn report-launch-featured">
-                            <svg class="report-launch-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-                            <span class="report-launch-name">Yearly</span>
-                        </a>
-                    </div>
-                </section>
-
-                <details class="card retro-accordion" id="recent-history-accordion">
-                    <summary class="retro-accordion-head">
-                        <span class="card-title" style="margin-bottom: 0;">RECENT SESSIONS</span>
-                        <span class="accordion-right">
-                            <span id="recent-count-badge" class="dwa-sub-pill">0</span>
-                            <span class="accordion-chevron" aria-hidden="true">▾</span>
-                        </span>
-                    </summary>
-                    <div class="retro-accordion-body">
-                        <div id="recent-mini-log" class="mini-log-list">
-                            <p class="muted-text">No sessions saved yet.</p>
+                <!-- 5. 4-CARD ANIMATED DOCK: Reports | To-Do | Habits | Session Timeline -->
+                <section class="study-dock-4" aria-label="Quick Dashboards">
+                    <a href="report.html" class="card study-dock-card" id="dock-card-reports">
+                        <div class="study-dock-head">
+                            <span class="study-dock-title">Reports</span>
+                            <span class="study-dock-arrow" aria-hidden="true">→</span>
                         </div>
-                        <a href="analytics.html" class="text-link" style="display:inline-block; margin-top: 12px;">Inspect Full Timeline in Analytics →</a>
-                    </div>
-                </details>
-            </aside>
-        </main>
+                        <div class="study-dock-divider"></div>
+                        <div class="study-dock-ticker" id="ticker-reports">
+                            <span class="ticker-tag">WEEKLY</span>
+                            <span class="ticker-line">Animated weekly recap</span>
+                        </div>
+                    </a>
+
+                    <a href="todo.html#todo" class="card study-dock-card" id="dock-card-todo">
+                        <div class="study-dock-head">
+                            <span class="study-dock-title">To-Do</span>
+                            <span id="home-sc-todo" class="study-dock-count">0</span>
+                        </div>
+                        <div class="study-dock-divider"></div>
+                        <div class="study-dock-ticker" id="ticker-todo">
+                            <span class="ticker-tag">TOP TASKS</span>
+                            <span class="ticker-line">No pending tasks</span>
+                        </div>
+                    </a>
+
+                    <a href="todo.html#habits" class="card study-dock-card" id="dock-card-habits">
+                        <div class="study-dock-head">
+                            <span class="study-dock-title">Habits</span>
+                            <span id="home-sc-habit" class="study-dock-count">0/0</span>
+                        </div>
+                        <div class="study-dock-divider"></div>
+                        <div class="study-dock-ticker" id="ticker-habits">
+                            <span class="ticker-tag">STREAKS</span>
+                            <span class="ticker-line">No habits added yet</span>
+                        </div>
+                    </a>
+
+                    <a href="analytics.html" class="card study-dock-card" id="dock-card-timeline">
+                        <div class="study-dock-head">
+                            <span class="study-dock-title">Session Timeline</span>
+                            <span id="recent-count-badge" class="study-dock-count">0</span>
+                        </div>
+                        <div class="study-dock-divider"></div>
+                        <div class="study-dock-ticker" id="ticker-timeline">
+                            <span class="ticker-tag">RECENT</span>
+                            <span class="ticker-line">No study blocks yet</span>
+                        </div>
+                    </a>
+                </section>
+            </main>
+        </div>
     </div>
 
-    <!-- Manage Session Labels Modal -->
-    <div id="label-modal" class="modal-backdrop hidden">
+    <!-- Strict Mode (!) Info Modal -->
+    <div id="strict-info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="strict-info-title">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Manage Labels</h2>
+                <h2 id="strict-info-title">STRICT MODE RULES</h2>
+                <button type="button" id="btn-close-strict-info" class="icon-btn-sm" aria-label="Close">✕</button>
+            </div>
+            <p class="muted-text" style="margin-bottom: 12px;">
+                Built for zero-distraction student study blocks. Once a Strict session starts, you cannot exit, pause, or reset the study screen until time is up:
+            </p>
+            <div class="strict-rules-list">
+                <div class="strict-rule-item">
+                    <strong>Strict Pomodoro (50 + 10)</strong>
+                    <p>Locked to 50 minutes of uninterrupted study followed by a 10-minute break. The screen unlocks only when the block completes.</p>
+                </div>
+                <div class="strict-rule-item">
+                    <strong>Strict Focus Flow (Min 1 Hour)</strong>
+                    <p>Exit and Finish &amp; Save stay locked until you complete at least 60 continuous minutes of study.</p>
+                </div>
+                <div class="strict-rule-item">
+                    <strong>Zero Distractions</strong>
+                    <p>All dashboard animations freeze and any active Mindfulness clock stops automatically the moment your study timer starts.</p>
+                </div>
+            </div>
+            <button type="button" id="btn-strict-info-ok" class="btn-primary" style="width: 100%; margin-top: 14px;">Got It</button>
+        </div>
+    </div>
+
+    <!-- Manage Subjects Modal -->
+    <div id="label-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="manage-subjects-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="manage-subjects-title">Manage Subjects</h2>
                 <button type="button" id="btn-close-label-x" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
-            <p class="muted-text" style="margin-bottom: 14px;">Create, rename, recolor, or remove labels for future sessions. Past history logs stay unchanged.</p>
+            <p class="muted-text" style="margin-bottom: 14px;">Create, rename, recolor, or remove subjects for future sessions. Past history logs stay unchanged.</p>
 
             <form id="add-label-form" class="add-label-row">
                 <div class="add-label-input-wrap">
-                    <input type="text" id="new-label-input" placeholder="New label (e.g. Revision, Math)" maxlength="24" required>
-                    <input type="color" id="new-label-color" class="label-color-circle" value="#5f7a6a" title="Pick label color" aria-label="Pick label color">
+                    <input type="text" id="new-label-input" placeholder="New subject (e.g. Maths, GK)" maxlength="24" required>
+                    <input type="color" id="new-label-color" class="label-color-circle" value="#c85a3a" title="Pick subject color" aria-label="Pick subject color">
                 </div>
                 <button type="submit" class="btn-primary add-label-submit">Add</button>
             </form>
 
             <div id="label-manager-list" class="label-manager-list"></div>
             <p id="label-modal-msg" class="feedback-msg" style="margin-top: 8px;"></p>
-        </div>
-    </div>
-
-    <!-- Step-by-Step Interactive Walkthrough Modal -->
-    <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-step-title">
-        <div class="modal-card guide-wizard-card">
-            <div class="modal-header">
-                <span id="guide-step-badge" class="guide-step-badge">STEP 1 OF 5</span>
-                <button type="button" id="btn-close-guide-x" class="icon-btn-sm" aria-label="Close Guide">✕</button>
-            </div>
-
-            <div class="guide-stage">
-                <div id="guide-step-icon" class="guide-step-icon" aria-hidden="true">01</div>
-                <h2 id="guide-step-title" class="guide-step-title">Welcome to FocusFlow</h2>
-                <p id="guide-step-body" class="guide-step-body"></p>
-                <div id="guide-step-tip" class="guide-step-tip"></div>
-            </div>
-
-            <div class="guide-dots" id="guide-dots" aria-hidden="true"></div>
-
-            <div class="guide-footer">
-                <button type="button" id="btn-guide-prev" class="btn-secondary guide-nav-btn">Back</button>
-                <button type="button" id="btn-guide-skip" class="guide-skip-link">Skip</button>
-                <button type="button" id="btn-guide-next" class="btn-primary guide-nav-btn">Next →</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Feedback Modal -->
-    <div id="feedback-modal" class="modal-backdrop hidden">
-        <div class="modal-card">
-            <div class="modal-header">
-                <h2>Send Feedback</h2>
-                <button type="button" id="btn-close-fb-x" class="icon-btn-sm" aria-label="Close">✕</button>
-            </div>
-            <p class="muted-text" style="margin-bottom: 14px;">Share ideas, bugs, or features you would like to see next.</p>
-            <form id="modal-feedback-form" class="feedback-form">
-                <div class="rating-row" data-rating-group="modal">
-                    <button type="button" class="rate-btn" data-val="1">1 ★</button>
-                    <button type="button" class="rate-btn" data-val="2">2 ★</button>
-                    <button type="button" class="rate-btn" data-val="3">3 ★</button>
-                    <button type="button" class="rate-btn" data-val="4">4 ★</button>
-                    <button type="button" class="rate-btn active" data-val="5">5 ★</button>
-                </div>
-                <textarea id="modal-fb-text" rows="4" placeholder="Write your feedback here..." required></textarea>
-                <button type="submit" class="btn-primary">Send Feedback</button>
-                <p id="modal-fb-status" class="feedback-msg"></p>
-            </form>
         </div>
     </div>
 
