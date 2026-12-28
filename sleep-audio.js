@@ -1,7 +1,8 @@
 // ==========================================
-// FOCUSFLOW SLEEP SOUNDSCAPE ENGINE (sleep-audio.js)
-// 20 Distinct Non-Robotic Stereo Soundscapes • Zero-Click Normalized 10s Buffers
-// latencyHint: "playback" • 3.8kHz Warmth LP + Soft Limiter • Zero Stutter
+// FOCUSFLOW SLEEP SOUNDSCAPE ENGINE (sleep-audio.js — v36)
+// 20 Distinct Natural Stereo Soundscapes • Zero-Click Normalized 10s Buffers
+// Polished Non-Metallic Rain • Stereo Rolling Thunder • 4-Beat Night Train
+// latencyHint: "playback" • 6.4kHz Natural Air LP + Soft Limiter
 // ==========================================
 (function () {
     const SLEEP_GROUPS = [
@@ -13,7 +14,7 @@
                 { id: "brown",  name: "Deep Brown",   icon: "🟤", defVol: 0.65 },
                 { id: "pink",   name: "Velvet Pink",  icon: "🌸", defVol: 0.55 },
                 { id: "green",  name: "Soft Green",   icon: "🌿", defVol: 0.55 },
-                { id: "white",  name: "Warm White",   icon: "☁️", defVol: 0.40 },
+                { id: "white",  name: "Warm White",   icon: "☁️", defVol: 0.38 },
                 { id: "hearth", name: "Sub Hearth",   icon: "🌑", defVol: 0.60 }
             ]
         },
@@ -22,9 +23,9 @@
             title: "RAIN & WATER",
             note: "",
             tiles: [
-                { id: "rain",        name: "Night Rain",      icon: "🌧️", defVol: 0.62 },
-                { id: "window-rain", name: "Rain on Window",  icon: "🪟", defVol: 0.58 },
-                { id: "thunder",     name: "Distant Thunder", icon: "🌩️", defVol: 0.55 },
+                { id: "rain",        name: "Night Rain",      icon: "🌧️", defVol: 0.68 },
+                { id: "window-rain", name: "Rain on Window",  icon: "🪟", defVol: 0.62 },
+                { id: "thunder",     name: "Distant Thunder", icon: "🌩️", defVol: 0.60 },
                 { id: "ocean",       name: "Ocean Waves",     icon: "🌊", defVol: 0.62 },
                 { id: "stream",      name: "Forest Stream",   icon: "💧", defVol: 0.55 }
             ]
@@ -37,8 +38,8 @@
                 { id: "breeze",    name: "Night Breeze",   icon: "🍃", defVol: 0.55 },
                 { id: "fan",       name: "Ceiling Fan",    icon: "🌀", defVol: 0.52 },
                 { id: "cabin",     name: "Airplane Cabin", icon: "✈️", defVol: 0.58 },
-                { id: "train",     name: "Night Train",    icon: "🚆", defVol: 0.56 },
-                { id: "fireplace", name: "Cozy Fireplace", icon: "🔥", defVol: 0.60 }
+                { id: "train",     name: "Night Train",    icon: "🚆", defVol: 0.62 },
+                { id: "fireplace", name: "Cozy Fireplace", icon: "🔥", defVol: 0.62 }
             ]
         },
         {
@@ -60,14 +61,14 @@
     ALL_TILES.forEach((t) => { TILE_MAP[t.id] = t; });
 
     const STARTER_MIXES = [
-        { id: "monsoon",        name: "Monsoon Night",    layers: { rain: 0.66, thunder: 0.50, brown: 0.32 } },
-        { id: "deep-cabin",     name: "Deep Cabin",       layers: { cabin: 0.60, brown: 0.38, delta: 0.38 } },
-        { id: "midnight-train", name: "Midnight Train",   layers: { train: 0.64, "window-rain": 0.48, hearth: 0.28 } },
-        { id: "delta-drift",    name: "Deep Delta Drift", layers: { ocean: 0.58, pink: 0.32, delta: 0.42, cloud432: 0.34 } }
+        { id: "monsoon",        name: "Monsoon Night",    layers: { rain: 0.72, thunder: 0.56, brown: 0.28 } },
+        { id: "midnight-train", name: "Midnight Train",   layers: { train: 0.68, "window-rain": 0.54, hearth: 0.24 } },
+        { id: "cozy-hearth",    name: "Rain & Fireplace", layers: { "window-rain": 0.62, fireplace: 0.58, breeze: 0.26 } },
+        { id: "delta-drift",    name: "Deep Delta Drift", layers: { ocean: 0.58, pink: 0.30, delta: 0.42, cloud432: 0.34 } }
     ];
 
     // ==========================================
-    // DIRECT PLAYBACK AUDIO BUS (NO STUTTERING STREAM BRIDGE)
+    // DIRECT PLAYBACK AUDIO BUS
     // ==========================================
     let ctx = null;
     let masterGain = null;
@@ -90,21 +91,21 @@
                 ctx = new AC();
             }
             masterGain = ctx.createGain();
-            masterGain.gain.value = masterVolume * 0.78;
+            masterGain.gain.value = masterVolume * 0.82;
 
-            // Gentle warmth roll-off to eliminate harsh digital hiss
+            // Natural 6.4kHz ceiling preserves crisp rain & fire air while cutting harsh digital hiss
             warmthFilter = ctx.createBiquadFilter();
             warmthFilter.type = "lowpass";
-            warmthFilter.frequency.value = 3800;
-            warmthFilter.Q.value = 0.6;
+            warmthFilter.frequency.value = 6400;
+            warmthFilter.Q.value = 0.5;
 
-            // Soft leveling limiter for clean headroom even at 100% master
+            // Smooth mastering limiter for clean headroom across layered mixes
             compressor = ctx.createDynamicsCompressor();
-            compressor.threshold.value = -16;
-            compressor.knee.value = 22;
+            compressor.threshold.value = -15;
+            compressor.knee.value = 20;
             compressor.ratio.value = 3.0;
-            compressor.attack.value = 0.015;
-            compressor.release.value = 0.25;
+            compressor.attack.value = 0.012;
+            compressor.release.value = 0.24;
 
             masterGain.connect(warmthFilter);
             warmthFilter.connect(compressor);
@@ -128,7 +129,6 @@
                 let last = 0;
                 for (let i = 0; i < len; i++) {
                     const white = Math.random() * 2 - 1;
-                    // Leaky integrator prevents runaway DC drift
                     last = (last + 0.02 * white) * 0.996;
                     out[i] = last;
                 }
@@ -151,7 +151,7 @@
                 }
             }
 
-            // 1. Remove DC offset so waveform sits centered at 0.0
+            // 1. Remove DC offset
             let sum = 0;
             for (let i = 0; i < len; i++) sum += out[i];
             const mean = sum / len;
@@ -162,11 +162,11 @@
                 if (a > peak) peak = a;
             }
 
-            // 2. Peak-normalize cleanly to [-0.78, +0.78] (zero clipping ever)
+            // 2. Peak-normalize to [-0.78, +0.78]
             const norm = 0.78 / peak;
             for (let i = 0; i < len; i++) out[i] *= norm;
 
-            // 3. Smooth 160ms cosine crossfade at loop seam for seamless playback
+            // 3. Seamless 160ms cosine loop crossfade
             const seam = Math.min(Math.floor(c.sampleRate * 0.16), Math.floor(len * 0.05));
             for (let i = 0; i < seam; i++) {
                 const t = 0.5 - 0.5 * Math.cos((Math.PI * i) / seam);
@@ -181,7 +181,7 @@
     function applyMasterGain(rampSec) {
         if (!ctx || !masterGain) return;
         const now = ctx.currentTime;
-        const target = isPaused ? 0.0001 : Math.max(0.0001, masterVolume * 0.78 * fadeMultiplier);
+        const target = isPaused ? 0.0001 : Math.max(0.0001, masterVolume * 0.82 * fadeMultiplier);
         masterGain.gain.cancelScheduledValues(now);
         masterGain.gain.setTargetAtTime(target, now, rampSec || 0.08);
     }
@@ -235,6 +235,45 @@
             return { src, flt, g };
         }
 
+        function addBandShapedNoise(kind, hpFreq, lpFreq, gainVal, lpLfoRate, lpLfoDepth) {
+            const src = c.createBufferSource();
+            src.buffer = getStereoNoiseBuffer(kind);
+            src.loop = true;
+
+            const hp = c.createBiquadFilter();
+            hp.type = "highpass";
+            hp.frequency.value = hpFreq;
+            hp.Q.value = 0.55;
+
+            const lp = c.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = lpFreq;
+            lp.Q.value = 0.55;
+
+            const g = c.createGain();
+            g.gain.value = gainVal;
+
+            if (lpLfoRate && lpLfoDepth) {
+                const lfo = c.createOscillator();
+                const lg = c.createGain();
+                lfo.type = "sine";
+                lfo.frequency.value = lpLfoRate;
+                lg.gain.value = lpLfoDepth;
+                lfo.connect(lg);
+                lg.connect(lp.frequency);
+                lfo.start();
+                nodes.push(lfo, lg);
+            }
+
+            src.connect(hp);
+            hp.connect(lp);
+            lp.connect(g);
+            g.connect(layerGain);
+            src.start(0, Math.random() * 8);
+            nodes.push(src, hp, lp, g);
+            return { src, hp, lp, g };
+        }
+
         function addSine(freq, gainVal, panVal, lfoRate, lfoDepth) {
             const osc = c.createOscillator();
             osc.type = "sine";
@@ -269,8 +308,7 @@
         }
 
         function addBinaural(baseFreq, beatHz, level) {
-            // Soft warm noise cushion prevents harsh pulsing on phone speakers
-            addNoise("brown", "lowpass", 220, 0.7, 0.08);
+            addNoise("brown", "lowpass", 210, 0.7, 0.08);
             if (typeof c.createChannelMerger === "function") {
                 const merger = c.createChannelMerger(2);
                 const oL = c.createOscillator();
@@ -307,6 +345,7 @@
             timers.push(() => { alive = false; clearTimeout(tid); });
         }
 
+        // Low-Q organic noise droplet / pat (zero metallic ringing)
         function spawnSoftNoiseTap(kind, freq, qVal, peak, durSec, panVal) {
             const t0 = c.currentTime;
             const src = c.createBufferSource();
@@ -317,7 +356,7 @@
             flt.Q.value = qVal;
             const g = c.createGain();
             g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.006, durSec * 0.2));
+            g.gain.exponentialRampToValueAtTime(peak, t0 + Math.min(0.004, durSec * 0.22));
             g.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec);
 
             src.connect(flt);
@@ -335,118 +374,235 @@
 
         // --- GROUP 1: COLOR NOISES ---
         if (id === "brown") {
-            addNoise("brown", "lowpass", 280, 0.6, 0.72, 0.037, 26);
+            addNoise("brown", "lowpass", 290, 0.6, 0.72, 0.037, 28);
         } else if (id === "pink") {
-            addNoise("pink", "lowpass", 1450, 0.5, 0.56, 0.049, 95);
+            addNoise("pink", "lowpass", 1600, 0.5, 0.56, 0.049, 100);
         } else if (id === "green") {
-            addNoise("green", "bandpass", 500, 0.7, 0.72, 0.053, 60);
+            addNoise("green", "bandpass", 520, 0.7, 0.72, 0.053, 65);
         } else if (id === "white") {
-            const w = addNoise("white", "lowpass", 2500, 0.5, 0.28);
-            const hp = c.createBiquadFilter();
-            hp.type = "highpass"; hp.frequency.value = 320;
-            w.flt.disconnect(); w.flt.connect(hp); hp.connect(w.g);
-            nodes.push(hp);
+            addBandShapedNoise("white", 320, 2900, 0.26);
         } else if (id === "hearth") {
-            addNoise("brown", "lowpass", 118, 0.8, 0.78, 0.029, 18);
+            addNoise("brown", "lowpass", 120, 0.8, 0.78, 0.029, 18);
             addSine(58, 0.06, 0, 0.06, 0.015);
 
-        // --- GROUP 2: RAIN & WATER ---
+        // --- GROUP 2: RAIN & WATER (POLISHED NATURAL ACOUSTICS) ---
         } else if (id === "rain") {
-            addNoise("pink", "bandpass", 1220, 0.55, 0.48, 0.067, 130);
-            addNoise("brown", "lowpass", 310, 0.7, 0.34, 0.041, 40);
-            scheduleRandom(95, 290, () => {
-                spawnSoftNoiseTap("white", 1500 + Math.random() * 1400, 3.0, 0.05 + Math.random() * 0.04, 0.026, (Math.random() - 0.5) * 1.4);
+            // 1. Wide natural outdoor rainfall curtain (bright & rainy, never metallic or dimmed)
+            addBandShapedNoise("pink", 260, 4600, 0.48, 0.055, 580);
+            // 2. Wet foliage & mid-body steady shower
+            addBandShapedNoise("pink", 180, 1450, 0.30, 0.037, 190);
+            // 3. Soft warm ground-patter bass cushion
+            addNoise("brown", "lowpass", 310, 0.65, 0.24, 0.041, 35);
+            // 4. Organic low-Q stereo raindrops falling on leaves & earth
+            scheduleRandom(42, 145, () => {
+                const f = 1250 + Math.random() * 2400;
+                const q = 0.85 + Math.random() * 0.55; // Low Q = pure water patter, zero metal
+                const pk = 0.048 + Math.random() * 0.055;
+                const dur = 0.014 + Math.random() * 0.018;
+                spawnSoftNoiseTap("pink", f, q, pk, dur, (Math.random() - 0.5) * 1.6);
             });
+            // 5. Occasional heavier splash drop
+            scheduleRandom(220, 620, () => {
+                spawnSoftNoiseTap("white", 1800 + Math.random() * 1700, 1.0, 0.038 + Math.random() * 0.035, 0.022, (Math.random() - 0.5) * 1.5);
+            });
+
         } else if (id === "window-rain") {
-            // Muffled indoor rain + soft woody/glassy raindrop pats
-            addNoise("pink", "lowpass", 680, 0.7, 0.44, 0.059, 75);
-            addNoise("brown", "lowpass", 200, 0.7, 0.30);
-            scheduleRandom(130, 480, () => {
-                spawnSoftNoiseTap("pink", 650 + Math.random() * 550, 3.6, 0.09 + Math.random() * 0.06, 0.038, (Math.random() - 0.5) * 1.3);
+            // Cozy indoor shelter: outdoor rain softened by glass + distinct gentle glass-pane taps
+            addBandShapedNoise("pink", 160, 1650, 0.46, 0.052, 220);
+            addNoise("brown", "lowpass", 240, 0.7, 0.28, 0.033, 25);
+            // Soft water beads pattering against window glass (low-Q, warm woody/glass resonance)
+            scheduleRandom(75, 260, () => {
+                const f = 780 + Math.random() * 1050;
+                const q = 1.25 + Math.random() * 0.55;
+                const pk = 0.075 + Math.random() * 0.065;
+                const dur = 0.020 + Math.random() * 0.022;
+                spawnSoftNoiseTap("pink", f, q, pk, dur, (Math.random() - 0.5) * 1.4);
             });
+            // Occasional fast double-bead trickle on glass
+            scheduleRandom(520, 1300, () => {
+                const pan = (Math.random() - 0.5) * 1.2;
+                spawnSoftNoiseTap("pink", 950 + Math.random() * 650, 1.4, 0.085, 0.024, pan);
+                setTimeout(() => {
+                    if (activeLayers.has(id) && !isPaused) {
+                        spawnSoftNoiseTap("pink", 820 + Math.random() * 550, 1.4, 0.065, 0.022, pan);
+                    }
+                }, 70 + Math.random() * 60);
+            });
+
         } else if (id === "thunder") {
-            addNoise("brown", "lowpass", 105, 0.7, 0.20);
+            // Distant stormy air undertone
+            addNoise("brown", "lowpass", 115, 0.7, 0.16);
+
+            // Stereo rolling rumble voice
             const rumbleSrc = c.createBufferSource();
             rumbleSrc.buffer = getStereoNoiseBuffer("brown");
             rumbleSrc.loop = true;
             const rFlt = c.createBiquadFilter();
-            rFlt.type = "lowpass"; rFlt.frequency.value = 90;
+            rFlt.type = "lowpass";
+            rFlt.frequency.value = 110;
+            rFlt.Q.value = 0.75;
             const rGain = c.createGain();
             rGain.gain.value = 0.0001;
-            rumbleSrc.connect(rFlt); rFlt.connect(rGain); rGain.connect(layerGain);
-            rumbleSrc.start(0, Math.random() * 6);
-            nodes.push(rumbleSrc, rFlt, rGain);
 
-            const triggerRumble = () => {
+            // Distant atmospheric crack/snap layer
+            const crackSrc = c.createBufferSource();
+            crackSrc.buffer = getStereoNoiseBuffer("pink");
+            crackSrc.loop = true;
+            const cFlt = c.createBiquadFilter();
+            cFlt.type = "bandpass";
+            cFlt.frequency.value = 380;
+            cFlt.Q.value = 0.85;
+            const cGain = c.createGain();
+            cGain.gain.value = 0.0001;
+
+            const tPan = typeof c.createStereoPanner === "function" ? c.createStereoPanner() : null;
+            rumbleSrc.connect(rFlt); rFlt.connect(rGain);
+            crackSrc.connect(cFlt); cFlt.connect(cGain);
+            if (tPan) {
+                rGain.connect(tPan);
+                cGain.connect(tPan);
+                tPan.connect(layerGain);
+                nodes.push(tPan);
+            } else {
+                rGain.connect(layerGain);
+                cGain.connect(layerGain);
+            }
+            rumbleSrc.start(0, Math.random() * 6);
+            crackSrc.start(0, Math.random() * 6);
+            nodes.push(rumbleSrc, rFlt, rGain, crackSrc, cFlt, cGain);
+
+            const triggerStormRoll = () => {
                 const t0 = c.currentTime;
-                const peak = 0.50 + Math.random() * 0.32;
-                rFlt.frequency.setValueAtTime(75 + Math.random() * 45, t0);
+                const intensity = 0.62 + Math.random() * 0.38;
+                const isCloser = Math.random() < 0.45;
+                if (tPan) tPan.pan.setValueAtTime((Math.random() - 0.5) * 1.1, t0);
+
+                // Soft distant crack at onset for closer rolls
+                if (isCloser) {
+                    cFlt.frequency.setValueAtTime(340 + Math.random() * 240, t0);
+                    cGain.gain.cancelScheduledValues(t0);
+                    cGain.gain.setValueAtTime(0.0001, t0);
+                    cGain.gain.linearRampToValueAtTime(0.26 * intensity, t0 + 0.09);
+                    cGain.gain.exponentialRampToValueAtTime(0.05 * intensity, t0 + 0.45);
+                    cGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.45);
+                }
+
+                // Multi-peak rolling sub-bass thunder across the horizon
+                rFlt.frequency.cancelScheduledValues(t0);
+                rFlt.frequency.setValueAtTime(isCloser ? 165 : 120, t0);
+                rFlt.frequency.exponentialRampToValueAtTime(62, t0 + 5.8);
+
                 rGain.gain.cancelScheduledValues(t0);
                 rGain.gain.setValueAtTime(0.0001, t0);
-                rGain.gain.linearRampToValueAtTime(peak, t0 + 1.0 + Math.random() * 0.7);
-                rGain.gain.linearRampToValueAtTime(peak * 0.42, t0 + 2.6);
-                rGain.gain.linearRampToValueAtTime(peak * 0.65, t0 + 3.4);
-                rGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 6.4 + Math.random() * 2.2);
+                rGain.gain.linearRampToValueAtTime(0.76 * intensity, t0 + (isCloser ? 0.45 : 1.05));
+                rGain.gain.linearRampToValueAtTime(0.38 * intensity, t0 + 2.1);
+                rGain.gain.linearRampToValueAtTime(0.62 * intensity, t0 + 2.95);
+                rGain.gain.linearRampToValueAtTime(0.28 * intensity, t0 + 4.4);
+                rGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 7.2 + Math.random() * 2.2);
             };
-            setTimeout(() => { if (activeLayers.has(id) && !isPaused) triggerRumble(); }, 800);
-            scheduleRandom(10000, 19000, triggerRumble);
+            setTimeout(() => { if (activeLayers.has(id) && !isPaused) triggerStormRoll(); }, 700);
+            scheduleRandom(8500, 17500, triggerStormRoll);
+
         } else if (id === "ocean") {
-            const surf = addNoise("pink", "lowpass", 580, 0.65, 0.40, 0.083, 250);
+            const surf = addNoise("pink", "lowpass", 680, 0.6, 0.42, 0.085, 290);
             const lfo2 = c.createOscillator();
             const lg2 = c.createGain();
-            lfo2.type = "sine"; lfo2.frequency.value = 0.031;
+            lfo2.type = "sine"; lfo2.frequency.value = 0.032;
             lg2.gain.value = 0.14;
             lfo2.connect(lg2); lg2.connect(surf.g.gain);
             lfo2.start();
             nodes.push(lfo2, lg2);
-            addNoise("brown", "lowpass", 220, 0.7, 0.40, 0.083, 65);
+            // Soft receding sea-foam wash
+            addNoise("pink", "bandpass", 1950, 0.75, 0.085, 0.085, 420);
+            // Deep rolling undertow
+            addNoise("brown", "lowpass", 220, 0.7, 0.40, 0.085, 65);
+
         } else if (id === "stream") {
-            // 3 distinct asynchronous bubbling water bands
-            addNoise("pink", "bandpass", 480, 1.4, 0.36, 0.19, 120);
-            addNoise("pink", "bandpass", 980, 1.7, 0.28, 0.31, 210);
-            addNoise("pink", "bandpass", 1650, 2.0, 0.16, 0.43, 260);
+            addNoise("pink", "bandpass", 520, 1.2, 0.34, 0.19, 130);
+            addNoise("pink", "bandpass", 1120, 1.4, 0.26, 0.31, 220);
+            addNoise("pink", "bandpass", 2100, 1.5, 0.14, 0.43, 280);
             addNoise("brown", "lowpass", 240, 0.7, 0.22);
+            scheduleRandom(120, 380, () => {
+                spawnSoftNoiseTap("pink", 1100 + Math.random() * 1400, 1.6, 0.045, 0.032, (Math.random() - 0.5) * 1.3);
+            });
 
         // --- GROUP 3: WIND & COZY ROOM ---
         } else if (id === "breeze") {
-            addNoise("pink", "bandpass", 320, 1.5, 0.44, 0.067, 130);
-            addNoise("pink", "bandpass", 640, 1.8, 0.22, 0.043, 180);
+            addNoise("pink", "bandpass", 340, 1.3, 0.44, 0.067, 140);
+            addNoise("pink", "bandpass", 690, 1.5, 0.20, 0.043, 190);
             addNoise("brown", "lowpass", 200, 0.8, 0.22);
+
         } else if (id === "fan") {
             addNoise("brown", "lowpass", 240, 0.9, 0.50, 2.1, 0.035, "gain");
             addNoise("pink", "bandpass", 460, 1.3, 0.16);
             addSine(110, 0.035, 0);
             addSine(220, 0.015, 0);
+
         } else if (id === "cabin") {
-            addNoise("brown", "lowpass", 165, 0.8, 0.66);
+            addNoise("brown", "lowpass", 168, 0.8, 0.66);
             addNoise("pink", "bandpass", 480, 0.8, 0.20);
             addSine(88, 0.04, 0);
-        } else if (id === "train") {
-            addNoise("brown", "lowpass", 190, 0.8, 0.52, 0.11, 22);
-            const clackSrc = c.createBufferSource();
-            clackSrc.buffer = getStereoNoiseBuffer("brown");
-            clackSrc.loop = true;
-            const cFlt = c.createBiquadFilter();
-            cFlt.type = "bandpass"; cFlt.frequency.value = 145; cFlt.Q.value = 1.6;
-            const cGain = c.createGain();
-            cGain.gain.value = 0.0001;
-            clackSrc.connect(cFlt); cFlt.connect(cGain); cGain.connect(layerGain);
-            clackSrc.start(0, Math.random() * 5);
-            nodes.push(clackSrc, cFlt, cGain);
 
-            scheduleRandom(1080, 1240, () => {
+        } else if (id === "train") {
+            // 1. Warm sleeper-carriage low rumble
+            addNoise("brown", "lowpass", 185, 0.75, 0.48, 0.12, 24);
+            // 2. Soft rushing night air past the window
+            addBandShapedNoise("pink", 260, 1180, 0.15, 0.09, 140);
+
+            // 3. Authentic 4-beat bogie rail-joint rhythm (da-dum ... da-dum)
+            const thumpSrc = c.createBufferSource();
+            thumpSrc.buffer = getStereoNoiseBuffer("brown");
+            thumpSrc.loop = true;
+            const tFlt = c.createBiquadFilter();
+            tFlt.type = "bandpass"; tFlt.frequency.value = 128; tFlt.Q.value = 1.15;
+            const tGain = c.createGain();
+            tGain.gain.value = 0.0001;
+            thumpSrc.connect(tFlt); tFlt.connect(tGain); tGain.connect(layerGain);
+            thumpSrc.start(0, Math.random() * 5);
+
+            // Subtle steel-joint woody overtone
+            const jointSrc = c.createBufferSource();
+            jointSrc.buffer = getStereoNoiseBuffer("pink");
+            jointSrc.loop = true;
+            const jFlt = c.createBiquadFilter();
+            jFlt.type = "bandpass"; jFlt.frequency.value = 640; jFlt.Q.value = 1.3;
+            const jGain = c.createGain();
+            jGain.gain.value = 0.0001;
+            jointSrc.connect(jFlt); jFlt.connect(jGain); jGain.connect(layerGain);
+            jointSrc.start(0, Math.random() * 5);
+
+            nodes.push(thumpSrc, tFlt, tGain, jointSrc, jFlt, jGain);
+
+            const hitAxle = (tAt, strength) => {
+                tGain.gain.setValueAtTime(0.0001, tAt);
+                tGain.gain.linearRampToValueAtTime(0.56 * strength, tAt + 0.018);
+                tGain.gain.exponentialRampToValueAtTime(0.0001, tAt + 0.125);
+
+                jGain.gain.setValueAtTime(0.0001, tAt);
+                jGain.gain.linearRampToValueAtTime(0.11 * strength, tAt + 0.012);
+                jGain.gain.exponentialRampToValueAtTime(0.0001, tAt + 0.075);
+            };
+
+            // Realistic sleeper-train cadence: Front bogie (2 axles) -> Rear bogie (2 axles)
+            scheduleRandom(1820, 1980, () => {
                 const t0 = c.currentTime;
-                cGain.gain.setValueAtTime(0.0001, t0);
-                cGain.gain.linearRampToValueAtTime(0.42, t0 + 0.025);
-                cGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
-                cGain.gain.setValueAtTime(0.0001, t0 + 0.22);
-                cGain.gain.linearRampToValueAtTime(0.32, t0 + 0.245);
-                cGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+                const v = 0.88 + Math.random() * 0.22;
+                hitAxle(t0, 1.00 * v);
+                hitAxle(t0 + 0.165, 0.78 * v);
+                hitAxle(t0 + 0.560, 0.92 * v);
+                hitAxle(t0 + 0.725, 0.72 * v);
             });
+
         } else if (id === "fireplace") {
-            addNoise("brown", "lowpass", 210, 0.7, 0.52, 0.23, 38);
-            scheduleRandom(140, 680, () => {
-                spawnSoftNoiseTap("white", 1200 + Math.random() * 1700, 2.4, 0.12 + Math.random() * 0.12, 0.018 + Math.random() * 0.014, (Math.random() - 0.5) * 1.4);
+            addNoise("brown", "lowpass", 215, 0.7, 0.50, 0.24, 42);
+            addNoise("pink", "bandpass", 440, 0.9, 0.14, 0.35, 70);
+            // Organic dry-wood crackles (low Q so they sound crisp & woody, not synthetic)
+            scheduleRandom(110, 560, () => {
+                spawnSoftNoiseTap("white", 1500 + Math.random() * 2400, 1.35, 0.10 + Math.random() * 0.11, 0.012 + Math.random() * 0.014, (Math.random() - 0.5) * 1.4);
+            });
+            // Occasional warm ember pop
+            scheduleRandom(900, 2600, () => {
+                spawnSoftNoiseTap("pink", 420 + Math.random() * 350, 1.4, 0.14, 0.028, (Math.random() - 0.5) * 1.0);
             });
 
         // --- GROUP 4: SLEEP WAVES & PADS ---
