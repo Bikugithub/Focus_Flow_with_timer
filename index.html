@@ -37,7 +37,7 @@
     <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
 
     <div class="app-frame">
-        <!-- LEFT SIDEBAR (Fixed on Desktop, Slide-Out Drawer on Mobile/Tablet) -->
+        <!-- LEFT SIDEBAR -->
         <aside class="app-sidebar" id="app-sidebar" aria-label="Main Navigation">
             <div class="sidebar-top">
                 <a href="index.html" class="brand sidebar-brand">FOCUSFLOW</a>
@@ -50,7 +50,7 @@
                 <a href="zen.html" class="nav-link">Mindfulness</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
-                <a href="settings.html" class="nav-link">Settings</a>
+                <a href="achievements.html" class="nav-link">Achievements</a>
             </nav>
 
             <div class="sidebar-footer">
@@ -63,7 +63,6 @@
 
         <!-- MAIN WORKSPACE -->
         <div class="app-main-wrap">
-            <!-- Top Utility Header (Hamburger + Brand on Mobile, Clean Utility Controls on Desktop) -->
             <header class="navbar workspace-topbar">
                 <div class="topbar-left">
                     <button type="button" id="btn-mobile-menu" class="icon-btn hamburger-btn" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="app-sidebar">
@@ -73,6 +72,9 @@
                 </div>
                 <div class="nav-actions">
                     <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                    <a href="settings.html" id="btn-nav-settings" class="icon-btn" title="Settings &amp; Sync" aria-label="Settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </a>
                     <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
                     </button>
@@ -96,6 +98,7 @@
                             <span class="master-day-label">TODAY'S TOTAL FOCUS</span>
                             <div class="study-hero-badges">
                                 <span id="home-strict-pill" class="dwa-sub-pill strict-pill-tag hidden">STRICT</span>
+                                <a href="achievements.html" id="btn-open-badges" class="dwa-sub-pill trophy-pill-link" title="Open Avengers Trophy Room">🏆 Badges (0/30)</a>
                                 <span id="home-milestone-badge" class="dwa-sub-pill">0–2h STAGE</span>
                             </div>
                         </div>
@@ -163,7 +166,6 @@
                             </button>
                             <div class="retro-drawer-panel" id="mode-drawer-panel">
                                 <div class="retro-drawer-inner">
-                                    <!-- Normal vs Strict Toggle + Clickable (!) Info Button -->
                                     <div class="strict-toggle-row" id="strict-toggle-row" role="group" aria-label="Discipline Mode">
                                         <button type="button" class="strict-seg-btn active" data-strict-mode="normal">Normal</button>
                                         <div class="strict-seg-wrap">
@@ -172,7 +174,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- Timer Type (Pomodoro / Focus Flow) -->
                                     <div class="mode-stack-list" id="launch-mode-switcher" role="tablist" aria-label="Timer Type">
                                         <button type="button" class="mode-cascade-btn active" data-launch-mode="pomodoro" role="tab" aria-selected="true" style="--stagger-idx: 0;">
                                             <strong>Pomodoro</strong>
@@ -187,7 +188,7 @@
                             </div>
                         </div>
 
-                        <!-- Subjects (Renamed from Session Label) -->
+                        <!-- Subjects -->
                         <div class="retro-drawer" id="label-picker">
                             <button type="button" class="retro-drawer-trigger" id="btn-toggle-label-drawer" aria-expanded="false" aria-controls="label-drawer-panel">
                                 <span class="drawer-trig-left">
@@ -344,5 +345,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
+    <script src="badges.js"></script>
 </body>
 </html>
