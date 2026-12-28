@@ -1,7 +1,7 @@
 // ==========================================
-// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v36)
+// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v38)
 // 12 Pixel-Art Tree Species • Continuous Growth Terrarium • 10-Tree Living Grove
-// Full 20-Tile Soundscape Mixer Integration (sleep-audio.js) • Cloud Sync
+// Real Acoustic MP3 + Special Soundscapes + Sleep Waves Mixer • Smooth Repeat
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
@@ -64,6 +64,7 @@
         const z = Object.assign({
             selectedPlant: "pine",
             volume: 0.80,
+            smoothRepeat: true,
             counts: Object.assign({}, DEFAULT_COUNTS),
             trees: [],
             plotRange: "all",
@@ -74,6 +75,7 @@
 
         if (!PLANTS.some((p) => p.id === z.selectedPlant)) z.selectedPlant = "pine";
         if (typeof z.volume !== "number" || isNaN(z.volume)) z.volume = 0.80;
+        z.smoothRepeat = z.smoothRepeat !== false;
         z.counts = Object.assign({}, DEFAULT_COUNTS, (z.counts && typeof z.counts === "object") ? z.counts : {});
         if (!Array.isArray(z.trees)) z.trees = [];
         if (!Array.isArray(z.savedMixes)) z.savedMixes = [];
@@ -106,7 +108,6 @@
     let lastSeenStageIdx = 0;
     let grovePage = 0;
 
-    // Sleep Timer state for 20-tile soundscape mixer
     let sleepTimerMins = 0;
     let sleepTimerEndAt = null;
 
@@ -207,12 +208,14 @@
     }
 
     // ==========================================
-    // 2. 20-TILE SOUNDSCAPE MIXER UI (sleep-audio.js)
+    // 2. SOUNDSCAPE MIXER UI (sleep-audio.js)
     // ==========================================
     const SA = window.FocusFlowSleepAudio || null;
 
     if (SA) {
         SA.setMasterVolume(zen.volume);
+        if (typeof SA.setSmoothRepeat === "function") SA.setSmoothRepeat(zen.smoothRepeat);
+        if (typeof SA.onChange === "function") SA.onChange(() => syncMixerUI());
     }
 
     function buildSoundscapeGroupsDOM() {
@@ -395,7 +398,7 @@
         const snap = SA.getSnapshot();
         const activeCount = snap.activeCount;
 
-        // Update dock tile badge
+        // Dock tile badge
         const dockBadge = document.getElementById("zen-music-count-badge");
         const musicTile = document.getElementById("btn-open-music");
         if (dockBadge) {
@@ -406,16 +409,25 @@
             musicTile.classList.toggle("is-music-playing", activeCount > 0 && !snap.isPaused);
         }
 
-        // Update modal header pill & master buttons
+        // Modal header pill & master buttons
         const pill = document.getElementById("mix-active-pill");
         if (pill) pill.textContent = activeCount > 0 ? `${activeCount} ACTIVE${snap.isPaused ? " • PAUSED" : ""}` : "0 ACTIVE";
 
         const playPauseBtn = document.getElementById("btn-mix-playpause");
+        const repeatBtn = document.getElementById("btn-mix-repeat");
         const saveBtn = document.getElementById("btn-mix-save");
         const clearBtn = document.getElementById("btn-mix-clear");
+
         if (playPauseBtn) {
             playPauseBtn.disabled = activeCount === 0;
             playPauseBtn.textContent = snap.isPaused ? "▶ Resume" : "⏸ Pause";
+        }
+        if (repeatBtn) {
+            const on = Boolean(zen.smoothRepeat);
+            repeatBtn.textContent = on ? "🔁 Smooth Repeat: ON" : "🔁 Smooth Repeat: OFF";
+            repeatBtn.setAttribute("aria-pressed", String(on));
+            repeatBtn.classList.toggle("btn-primary", on);
+            repeatBtn.classList.toggle("btn-mini", !on);
         }
         if (saveBtn) saveBtn.disabled = activeCount === 0;
         if (clearBtn) clearBtn.disabled = activeCount === 0;
@@ -427,7 +439,7 @@
         if (mSlider) mSlider.value = String(pctVal);
         if (mPct) mPct.textContent = `${pctVal}%`;
 
-        // Sync every tile active state & slider value
+        // Sync tiles
         document.querySelectorAll("#mix-groups-container .mix-tile").forEach((card) => {
             const id = card.getAttribute("data-tile-id");
             const isActive = Object.prototype.hasOwnProperty.call(snap.layers, id);
@@ -467,12 +479,20 @@
         syncSleepTimerUI();
     }
 
-    // Wire Soundscape Mixer buttons
+    // Wire Soundscape Mixer controls
     document.getElementById("btn-mix-playpause")?.addEventListener("click", () => {
         if (!SA) return;
         const snap = SA.getSnapshot();
         if (snap.activeCount === 0) return;
         SA.setPaused(!snap.isPaused);
+        syncMixerUI();
+    });
+
+    document.getElementById("btn-mix-repeat")?.addEventListener("click", () => {
+        if (!SA) return;
+        zen.smoothRepeat = !zen.smoothRepeat;
+        if (typeof SA.setSmoothRepeat === "function") SA.setSmoothRepeat(zen.smoothRepeat);
+        saveZen();
         syncMixerUI();
     });
 
@@ -1252,7 +1272,6 @@
         if (!el) return;
         el.classList.add("hidden");
         if (id === "zen-garden-modal" && groveCtrl) groveCtrl.stop();
-        // Note: Closing Music modal keeps your active soundscape mix playing smoothly!
     }
 
     ["zen-trees-modal", "zen-music-modal", "zen-articles-modal", "zen-garden-modal"].forEach((mid) => {
@@ -1395,7 +1414,10 @@
         window.FocusFlowCloud.onSynced((data) => {
             if (data && data.zen_state && typeof data.zen_state === "object" && Object.keys(data.zen_state).length > 0) {
                 zen = normalizeZenState(data.zen_state);
-                if (SA) SA.setMasterVolume(zen.volume);
+                if (SA) {
+                    SA.setMasterVolume(zen.volume);
+                    if (typeof SA.setSmoothRepeat === "function") SA.setSmoothRepeat(zen.smoothRepeat);
+                }
                 renderAll();
             }
         });
