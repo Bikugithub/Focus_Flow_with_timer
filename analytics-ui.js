@@ -1,7 +1,9 @@
 // ==========================================
-// FOCUSFLOW ANALYTICS INTERACTIVE UI (analytics-ui.js — v31)
+// FOCUSFLOW ANALYTICS INTERACTIVE UI (analytics-ui.js — v34)
 // Glittering Theme Streak Glow • Collapsible Staggered 7-Day Drawer
-// 7-Day/Month Day-Off Cap • Animated Session Timeline • Vertical Subject Bars
+// 7-Day/Month Day-Off Cap • Full-Height Animated Timeline
+// Vertical Subject Bars with Highlighted Bar-Hugging Time Pills
+// Zero-Flash Theme Persistence Mirror
 // ==========================================
 (function () {
     if (!document.getElementById("dwa-card")) return;
@@ -28,8 +30,11 @@
     }
 
     if (streakValEl) {
-        const streakObs = new MutationObserver(syncStreakGlow);
-        streakObs.observe(streakValEl, { childList: true, characterData: true, subtree: true });
+        new MutationObserver(syncStreakGlow).observe(streakValEl, {
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
     }
 
     // ------------------------------------------
@@ -64,7 +69,6 @@
         if (!drawer7d) return;
         if (is7dOpen) {
             drawer7d.classList.remove("hidden");
-            // Restart staggered floating pop-up animation one by one
             const items = drawer7d.querySelectorAll(".an-pop-item");
             items.forEach((el, idx) => {
                 el.classList.remove("is-popped");
@@ -72,7 +76,6 @@
                 void el.offsetWidth;
                 el.classList.add("is-popped");
             });
-            // Trigger canvas resize so script.js redraws the 7-day focus chart cleanly
             requestAnimationFrame(() => {
                 window.dispatchEvent(new Event("resize"));
             });
@@ -123,7 +126,6 @@
         dayOffQuotaEl.classList.toggle("is-full", used >= MAX_DAYOFFS_PER_MONTH);
     }
 
-    // Intercept Day Off click in capture phase BEFORE script.js toggles it
     dayOffBtn?.addEventListener("click", (e) => {
         const alreadyOff = isSelectedDayOff();
         const used = countMonthDayOffs();
@@ -150,7 +152,7 @@
     }
 
     // ------------------------------------------
-    // 4. ANIMATED FULL-HEIGHT SESSION TIMELINE
+    // 4. FULL-HEIGHT ANIMATED SESSION TIMELINE
     // ------------------------------------------
     const timelineListEl = document.getElementById("dwa-timeline-list");
     let tlAnimLock = false;
@@ -162,7 +164,7 @@
         items.forEach((el, idx) => {
             if (el.classList.contains("dwa-timeline-empty")) return;
             el.classList.add("an-tl-node");
-            el.style.setProperty("--tl-delay", `${Math.min(idx, 12) * 48}ms`);
+            el.style.setProperty("--tl-delay", `${Math.min(idx, 12) * 45}ms`);
         });
         setTimeout(() => { tlAnimLock = false; }, 30);
     }
@@ -172,8 +174,7 @@
     }
 
     // ------------------------------------------
-    // 5. VERTICAL SUBJECT BAR CHART (REPLACES FLAT HORIZONTAL BARS)
-    // Reads segments rendered by script.js into #dwa-stacked-bar
+    // 5. VERTICAL SUBJECT BAR CHART WITH HIGHLIGHTED TIME PILLS
     // ------------------------------------------
     const rawStackEl = document.getElementById("dwa-stacked-bar");
     const vBarsEl = document.getElementById("dwa-vertical-bars");
@@ -230,7 +231,6 @@
             return;
         }
 
-        // Sort highest -> lowest for clean visual rhythm
         data.sort((a, b) => b.mins - a.mins);
         const maxMins = Math.max(...data.map((d) => d.mins), 1);
         const totalMins = data.reduce((s, d) => s + d.mins, 0);
@@ -241,14 +241,17 @@
 
         vBarsEl.innerHTML = "";
         data.forEach((item, idx) => {
-            const hPct = Math.max(12, Math.round((item.mins / maxMins) * 100));
+            // Smooth visual curve so small bars remain readable next to 1h+ bars
+            const ratio = item.mins / maxMins;
+            const barPx = Math.max(16, Math.round(Math.pow(ratio, 0.65) * 98));
+
             const col = document.createElement("div");
             col.className = "an-vbar-col";
             col.style.setProperty("--vbar-delay", `${idx * 65}ms`);
             col.innerHTML = `
-                <span class="an-vbar-val">${formatMinsShort(item.mins)}</span>
                 <div class="an-vbar-track">
-                    <div class="an-vbar-fill" style="height:${hPct}%; background:${item.color};"></div>
+                    <span class="an-vbar-val">${formatMinsShort(item.mins)}</span>
+                    <div class="an-vbar-fill" style="height:${barPx}px; background:${item.color};"></div>
                 </div>
                 <span class="an-vbar-label" title="${item.name}">${item.name}</span>
             `;
@@ -264,7 +267,21 @@
         });
     }
 
-    // Initial sync after script.js finishes its first render
+    // ------------------------------------------
+    // 6. KEEP ACTIVE THEME MIRRORED FOR ZERO-FLASH REFRESH
+    // ------------------------------------------
+    const themeObs = new MutationObserver(() => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        if (cur) {
+            try {
+                localStorage.setItem("ff_theme_v4", cur);
+                localStorage.setItem("ff_theme_v3", cur);
+            } catch (e) {}
+        }
+    });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    // Initial sync
     function runAllSyncs() {
         syncStreakGlow();
         sync7dPreview();
@@ -280,15 +297,3 @@
         window.FocusFlowCloud.onSynced(() => setTimeout(runAllSyncs, 80));
     }
 })();
-
-
-    // ------------------------------------------
-    // 6. KEEP ACTIVE THEME MIRRORED FOR ZERO-FLASH REFRESH
-    // ------------------------------------------
-    const themeObs = new MutationObserver(() => {
-        const cur = document.documentElement.getAttribute("data-theme");
-        if (cur) {
-            try { localStorage.setItem("ff_theme_v3", cur); } catch (e) {}
-        }
-    });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
