@@ -1,12 +1,18 @@
 /* =========================================
-   FOCUSFLOW SOUNDSCAPE MIXER (zen-music.css — v37)
-   Fixes Now-Playing Flex-Shrink Overflow • Real MP3 + 20-Tile Mixer UI
+   FOCUSFLOW GARDEN SPACE AUDIO STUDIO (zen-music.css — v52)
+   Hierarchy: Featured Mindfulness (Breathing, Meditation) + Other Experiences
+   10 Curated Preset Cards • Calm Category Identities • Optional Breathing Guide
    ========================================= */
 
 .zen-dock-tile.is-music-playing {
     border-color: var(--accent) !important;
     background: var(--accent-soft) !important;
-    box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+    animation: zenDockGlow 4.2s ease-in-out infinite;
+}
+
+@keyframes zenDockGlow {
+    0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 18%, transparent); }
+    50%      { box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 34%, transparent); }
 }
 
 .zen-music-badge {
@@ -15,17 +21,17 @@
 }
 
 .zen-mixer-modal-card {
-    width: min(760px, 95vw) !important;
-    max-width: 760px !important;
-    max-height: 88vh;
+    position: relative;
+    width: min(860px, 96vw) !important;
+    max-width: 860px !important;
+    max-height: 90vh;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 13px;
     overflow-y: auto;
-    padding-bottom: 18px;
+    padding-bottom: 20px;
 }
 
-/* Prevents flex children (like Now Playing) from squishing and overflowing */
 .zen-mixer-modal-card > * {
     flex-shrink: 0;
 }
@@ -38,7 +44,7 @@
     justify-content: space-between;
     gap: 10px 14px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 11px;
     border: 1.5px solid var(--border);
     background: var(--surface-2);
 }
@@ -46,12 +52,12 @@
 .mix-transport-btns {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     flex-wrap: wrap;
 }
 
 .mix-ctrl-btn {
-    padding: 6px 12px !important;
+    padding: 6px 11px !important;
     font-size: 0.72rem !important;
     min-height: 32px;
 }
@@ -60,8 +66,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex: 1 1 180px;
-    max-width: 260px;
+    flex: 1 1 170px;
+    max-width: 240px;
 }
 
 .mix-vol-lbl,
@@ -69,7 +75,7 @@
 .mix-sec-kicker {
     font-family: "Silkscreen", monospace;
     font-size: 0.54rem;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.45px;
     color: var(--muted);
 }
 
@@ -84,17 +90,15 @@
     color: var(--text);
 }
 
-/* Now Playing Chips (Expands cleanly, zero overflow) */
+/* Now Playing Chips */
 .mix-now-playing {
-    height: auto;
     min-height: 42px;
-    overflow: visible;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 7px;
     padding: 9px 11px;
-    border-radius: 8px;
+    border-radius: 10px;
     border: 1.5px dashed var(--border);
     background: var(--surface);
     line-height: 1.4;
@@ -109,7 +113,7 @@
 .mix-np-chip {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     padding: 4px 9px;
     border-radius: 999px;
     border: 1.5px solid var(--accent);
@@ -119,9 +123,24 @@
     font-weight: 600;
 }
 
+.mix-np-chip::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: mixDotPulse 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+@keyframes mixDotPulse {
+    0%, 100% { opacity: 0.45; }
+    50%      { opacity: 1; }
+}
+
 .mix-np-chip b {
     font-family: "Silkscreen", monospace;
-    font-size: 0.54rem;
+    font-size: 0.52rem;
     color: var(--accent);
 }
 
@@ -139,7 +158,325 @@
     color: #d9534f;
 }
 
-/* Sleep Timer Strip */
+/* =========================================
+   GARDEN SPACE CATEGORY HIERARCHY
+   ========================================= */
+.gs-hierarchy-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.gs-cat-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+}
+
+.gs-cat-group.is-featured {
+    border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+
+.gs-cat-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.gs-featured-badge {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    letter-spacing: 0.5px;
+}
+
+.gs-cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.gs-cat-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.gs-cat-btn.is-primary-cat {
+    padding: 9px 14px;
+    font-size: 0.8rem;
+}
+
+.gs-cat-btn:hover {
+    border-color: var(--cat-accent, var(--accent));
+    transform: translateY(-1px);
+}
+
+.gs-cat-btn.active {
+    border-color: var(--cat-accent, var(--accent));
+    background: color-mix(in srgb, var(--cat-accent, var(--accent)) 18%, var(--surface));
+    color: var(--text);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--cat-accent, var(--accent)) 22%, transparent);
+}
+
+.gs-cat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cat-accent, var(--accent));
+    flex-shrink: 0;
+}
+
+/* =========================================
+   OPTIONAL MINIMAL VISUAL BREATHING GUIDE
+   ========================================= */
+.gs-breath-guide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1.5px solid color-mix(in srgb, #3fa796 55%, var(--border));
+    background: color-mix(in srgb, #3fa796 8%, var(--surface));
+}
+
+.gs-breath-guide.hidden {
+    display: none !important;
+}
+
+.gs-breath-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.gs-breath-orb-wrap {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.gs-breath-orb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in srgb, #3fa796 35%, var(--surface));
+    border: 2px solid #3fa796;
+    transition: transform 0.6s ease-in-out, opacity 0.6s ease;
+}
+
+.gs-breath-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.gs-breath-phase {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.66rem;
+    color: #3fa796;
+}
+
+.gs-breath-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.gs-breath-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.gs-rhythm-btn {
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    cursor: pointer;
+}
+
+.gs-rhythm-btn.active {
+    border-color: #3fa796;
+    background: color-mix(in srgb, #3fa796 20%, var(--surface));
+    color: var(--text);
+}
+
+/* =========================================
+   10 PREMIUM PRESET CARDS
+   ========================================= */
+.gs-presets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 11px;
+}
+
+.gs-preset-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 9px;
+    padding: 13px;
+    border-radius: 13px;
+    border: 1.5px solid var(--border);
+    border-top: 3px solid var(--cat-accent, var(--accent));
+    background: var(--surface);
+    transition: border-color 0.2s ease, transform 0.14s ease, box-shadow 0.2s ease;
+}
+
+.gs-preset-card.is-featured-card {
+    background: color-mix(in srgb, var(--cat-accent, var(--accent)) 4%, var(--surface));
+}
+
+.gs-preset-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--cat-accent, var(--accent));
+}
+
+.gs-preset-card.is-active {
+    border-color: var(--cat-accent, var(--accent));
+    background: color-mix(in srgb, var(--cat-accent, var(--accent)) 11%, var(--surface));
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--cat-accent, var(--accent)) 22%, transparent);
+}
+
+.gs-preset-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.gs-preset-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.gs-preset-cat-tag {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.46rem;
+    color: var(--cat-accent, var(--accent));
+    letter-spacing: 0.4px;
+}
+
+.gs-preset-name {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.25;
+    margin: 0;
+}
+
+.gs-preset-play-btn {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1.5px solid var(--cat-accent, var(--accent));
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.52rem;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.gs-preset-card.is-active .gs-preset-play-btn,
+.gs-preset-play-btn:hover {
+    background: var(--cat-accent, var(--accent));
+    color: #ffffff;
+}
+
+.gs-preset-purpose {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+    line-height: 1.35;
+}
+
+.gs-preset-desc {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.42;
+}
+
+.gs-preset-layers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--border);
+}
+
+.gs-layer-pill {
+    font-size: 0.64rem;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+}
+
+.gs-preset-opt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+    font-size: 0.68rem;
+    color: var(--muted);
+}
+
+.gs-opt-toggle-btn {
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.gs-opt-toggle-btn.active {
+    border-color: var(--cat-accent, var(--accent));
+    background: color-mix(in srgb, var(--cat-accent, var(--accent)) 20%, var(--surface));
+}
+
+/* Session Timer Strip & Saved Mixes */
 .mix-timer-bar {
     display: flex;
     flex-direction: column;
@@ -178,7 +515,6 @@
     font-family: "Silkscreen", monospace;
     font-size: 0.54rem;
     cursor: pointer;
-    transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .mix-timer-btn.active {
@@ -187,18 +523,11 @@
     border-color: var(--ink);
 }
 
-/* Starter & Saved Mixes */
-.mix-presets-wrap {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 10px;
-}
-
 .mix-preset-block {
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    padding: 10px 11px;
+    gap: 8px;
+    padding: 10px 12px;
     border-radius: 10px;
     border: 1.5px solid var(--border);
     background: var(--surface);
@@ -219,7 +548,6 @@
     font-size: 0.72rem;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.14s ease, background 0.14s ease;
 }
 
 .mix-preset-chip:hover {
@@ -256,11 +584,34 @@
     color: #d9534f;
 }
 
-/* Categorized Soundscape Tile Groups */
+/* Fine-Tune Mixer Accordion & Categorized Tiles */
+.gs-mixer-details {
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    padding: 10px 12px;
+}
+
+.gs-mixer-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    list-style: none;
+    font-family: "Silkscreen", monospace;
+    font-size: 0.58rem;
+    color: var(--text);
+}
+
+.gs-mixer-summary::-webkit-details-marker {
+    display: none;
+}
+
 .mix-groups-container {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    margin-top: 12px;
 }
 
 .mix-group {
@@ -274,6 +625,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .mix-group-note {
@@ -284,7 +636,7 @@
 
 .mix-tiles-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
     gap: 8px;
 }
 
@@ -299,7 +651,7 @@
     background: var(--surface-2);
     cursor: pointer;
     user-select: none;
-    transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .mix-tile:hover {
@@ -310,7 +662,6 @@
 .mix-tile.active {
     border-color: var(--accent);
     background: var(--accent-soft);
-    box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .mix-tile-top {
@@ -320,7 +671,7 @@
 }
 
 .mix-tile-ico {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     line-height: 1;
     flex-shrink: 0;
 }
@@ -363,11 +714,20 @@
     color: var(--accent);
 }
 
-@media (max-width: 520px) {
+.gs-freq-disclaimer {
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin: 4px 0 0;
+    line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+    .gs-presets-grid {
+        grid-template-columns: 1fr;
+    }
     .mix-tiles-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
     .mix-vol-row {
         max-width: 100%;
     }
