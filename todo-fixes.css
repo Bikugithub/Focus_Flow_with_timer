@@ -1,0 +1,226 @@
+/* =========================================
+   FOCUSFLOW TO-DO & HABITS POLISH (todo-fixes.css — v39)
+   1. Clean Vertical Breathing Room Below Topbar
+   2. Fixes "No Subject Tag" Dropdown Clipping
+   3. Numbered Priority Tagging Badges & Quick-Pick Popover
+   ========================================= */
+
+/* 1. Breathing room between navbar and To-Do / Habits cards */
+.td-page-shell {
+    margin-top: 16px !important;
+    gap: 16px !important;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .td-page-shell {
+        margin-top: 14px !important;
+    }
+}
+
+/* 2. Add Form Layout — Priority Selector & Non-Clipping Subject Select */
+.td-add-row-1 {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.td-add-row-1 input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.td-prio-select {
+    flex: 0 0 auto;
+    min-width: 68px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.62rem;
+    cursor: pointer;
+}
+
+.td-prio-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.td-add-row-2 {
+    display: grid !important;
+    grid-template-columns: minmax(156px, 0.44fr) minmax(0, 1fr) !important;
+    gap: 8px;
+}
+
+.td-subject-select {
+    width: 100%;
+    min-width: 156px;
+    padding-right: 26px !important;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+    .td-add-row-2 {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* 3. Priority Number Badge on Ongoing Tasks */
+.td-swipe-wrap.has-prio-open {
+    overflow: visible !important;
+    z-index: 30;
+}
+
+.td-swipe-wrap.has-prio-open .td-row {
+    overflow: visible !important;
+}
+
+.td-prio-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.td-prio-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.56rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.td-prio-badge:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* Priority #1 — Top Focus Gold/Accent */
+.td-prio-badge.prio-top {
+    border-color: #d99226;
+    background: rgba(245, 176, 65, 0.22);
+    color: #f5b041;
+    box-shadow: 0 0 8px rgba(245, 176, 65, 0.22);
+}
+
+/* Priority #2 - #3 — High Priority Accent */
+.td-prio-badge.prio-high {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Priority #4+ — Clean Ranked Tag */
+.td-prio-badge.prio-norm {
+    border-color: color-mix(in srgb, var(--text) 35%, var(--border));
+    background: var(--surface);
+    color: var(--text);
+}
+
+/* Quick-Pick Priority Number Popover */
+.td-prio-popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 60;
+    min-width: 214px;
+    padding: 9px;
+    border-radius: 10px;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.td-prio-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+}
+
+.td-prio-pop-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+}
+
+.td-prio-num-btn {
+    height: 26px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.td-prio-num-btn:hover,
+.td-prio-num-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+.td-prio-pop-custom {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.td-prio-custom-input {
+    width: 66px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.56rem;
+}
+
+.td-prio-pop-set,
+.td-prio-pop-clear {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.5rem;
+    cursor: pointer;
+}
+
+.td-prio-pop-set {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--ink);
+}
+
+.td-prio-pop-clear:hover {
+    border-color: #d9534f;
+    color: #d9534f;
+}
