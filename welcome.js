@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW WELCOME ENGINE (welcome.js — v58)
-// 16-Bit Pixel-Art Morphing Canvas • Emotional Harmonic & Tension Web Audio
-// 5-Act High-Stakes Walkthrough • Real Daily Screen-Time Reality Calculator
-// Three-Bond Parchment Charter (Study • Focus • Sleep Cycle)
+// FOCUSFLOW WELCOME ENGINE (welcome.js — v59)
+// High-Resolution 16-Bit Pixel-Art Engine (Phone Hourglass, Anatomical Brain,
+// Hexagonal Shield Deflection, 3D Stepped Pyramid + Golden Crown)
+// Emotional Filtered Web Audio • Animated Calendar Wipe • Three-Bond Charter
 // ==========================================
 (function () {
     const stageEl = document.getElementById("ob-stage");
@@ -15,7 +15,6 @@
 
     // ------------------------------------------
     // 1. EMOTIONAL RETRO PIXEL SOUND ENGINE (NON-ROBOTIC WEB AUDIO)
-    // Warm filtered harmonics + subtle tension pulse in Red Zone
     // ------------------------------------------
     const SFX = (function () {
         let ctx = null;
@@ -68,7 +67,6 @@
             if (!enabled) return;
             const beat = () => {
                 if (!enabled) return;
-                // Subtle low heartbeat thump + distant minor harmonic tension
                 playTone(68, 0.00, 0.24, "sine", 0.085, 220);
                 playTone(62, 0.22, 0.20, "sine", 0.055, 200);
                 playTone(220, 0.04, 0.72, "triangle", 0.022, 650);
@@ -93,37 +91,31 @@
                 playTone(659.25, 0.04, 0.11, "sine", 0.05, 2400);
             },
             transition() {
-                // Airy warm 3-note pixel arpeggio
                 [440, 554.37, 659.25].forEach((f, i) => {
                     playTone(f, i * 0.045, 0.16, "triangle", 0.06, 2300);
                 });
             },
             calTick(idx) {
-                // Crisp ticking pulse as each month turns crimson
                 playTone(190 + idx * 14, 0, 0.09, "triangle", 0.05, 850);
             },
             dangerShift() {
-                // Emotional low-to-minor swell when entering the Reality Check
                 playTone(146.83, 0.00, 0.65, "triangle", 0.075, 780);
                 playTone(174.61, 0.08, 0.65, "sine", 0.06, 780);
                 playTone(220.00, 0.16, 0.72, "triangle", 0.05, 880);
             },
             emeraldShift() {
-                // Uplifting warm resolution chord (relief & momentum)
                 stopTension();
                 [261.63, 329.63, 392.00, 493.88, 523.25].forEach((f, i) => {
                     playTone(f, i * 0.07, 0.85, "triangle", 0.07, 2600);
                 });
             },
             stamp(bondNumber) {
-                // Tactile wax thud + escalating harmonic chord (Bond 1 -> Bond 2 -> Bond 3 Fanfare)
                 playTone(110, 0, 0.14, "sine", 0.13, 340);
                 if (bondNumber === 1) {
                     [392.00, 493.88].forEach((f, i) => playTone(f, 0.05 + i * 0.06, 0.32, "triangle", 0.08, 2200));
                 } else if (bondNumber === 2) {
                     [440.00, 554.37, 659.25].forEach((f, i) => playTone(f, 0.05 + i * 0.06, 0.38, "triangle", 0.085, 2400));
                 } else {
-                    // All 3 Bonds Sealed — Triumphant Warm Retro Fanfare
                     [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
                         playTone(f, 0.05 + i * 0.085, i === 3 ? 0.95 : 0.36, "triangle", 0.095, 2900);
                     });
@@ -144,10 +136,10 @@
     ];
 
     const SCREENTIMES = [
-        { id: "2h", hrs: 2, label: "About 2 hours / day",   sub: "Mild drift, still costing weeks every year", ico: "📱" },
-        { id: "4h", hrs: 4, label: "4 hours / day",         sub: "Quietly stealing a full quarter of your waking year", ico: "⚠️" },
-        { id: "6h", hrs: 6, label: "6 hours / day",         sub: "Heavy trap — more time scrolling than building your future", ico: "🔥" },
-        { id: "8h", hrs: 8, label: "8+ hours / day",        sub: "Emergency zone — half your waking life is gone", ico: "🚨" }
+        { id: "2h", hrs: 2, label: "About 2 hours / day", sub: "Mild drift, still costing weeks every year", ico: "📱" },
+        { id: "4h", hrs: 4, label: "4 hours / day",       sub: "Quietly stealing a full quarter of your waking year", ico: "⚠️" },
+        { id: "6h", hrs: 6, label: "6 hours / day",       sub: "Heavy trap — more time scrolling than building your future", ico: "🔥" },
+        { id: "8h", hrs: 8, label: "8+ hours / day",      sub: "Emergency zone — half your waking life is gone", ico: "🚨" }
     ];
 
     const DISTRACTIONS = [
@@ -158,11 +150,11 @@
     ];
 
     const STRUGGLES = [
-        { id: "scores",  label: "Stuck or dropping mock scores", ico: "📉" },
-        { id: "time",    label: "Guilt of wasting hours daily",  ico: "⏰" },
-        { id: "focus",   label: "Can't hold focus for 30 mins",  ico: "🎯" },
-        { id: "sleep",   label: "Late-night scrolling & bad sleep", ico: "🌙" },
-        { id: "energy",  label: "Mental fog & zero energy",      ico: "🔋" }
+        { id: "scores", label: "Stuck or dropping mock scores", ico: "📉" },
+        { id: "time",   label: "Guilt of wasting hours daily",  ico: "⏰" },
+        { id: "focus",  label: "Can't hold focus for 30 mins",  ico: "🎯" },
+        { id: "sleep",  label: "Late-night scrolling & bad sleep", ico: "🌙" },
+        { id: "energy", label: "Mental fog & zero energy",      ico: "🔋" }
     ];
 
     const GOALS = [
@@ -213,82 +205,156 @@
     }
 
     // ------------------------------------------
-    // 3. CRISP 16-BIT PIXEL-ART SPRITE MATRICES
-    // Each character maps to a rich retro color; rendered pixel-snapped with live particles
+    // 3. HIGH-RESOLUTION 16-BIT PIXEL-ART SPRITES
+    // Crisp shading, highlights, bevels & animated inner layers
     // ------------------------------------------
     const SPRITES = {
-        // Smartphone Trap + Hourglass Drain (16x16)
-        phoneTrap: [
-            "....########....",
-            "...#11111111#...",
-            "...#12222221#...",
-            "...#12333321#...",
-            "...#12233221#...",
-            "...#12223221#...",
-            "...#12233221#...",
-            "...#12333321#...",
-            "...#12333321#...",
-            "...#12222221#...",
-            "...#11111111#...",
-            "...#11144111#...",
-            "...#11111111#...",
-            "....########....",
-            "......3333......",
-            ".......33......."
+        // High-Detail Smartphone with Beveled Frame, Glass Glint & Hourglass Inside (18x24)
+        phoneFrame: [
+            "..LLLLLLLLLLLLLL..",
+            ".LDDDDDDDDDDDDDDM.",
+            ".LDSSSSNNNNSSSSDM.",
+            ".LDSS11111111SSDM.",
+            ".LD11GGGGGGGG11DM.",
+            ".LD112222222211DM.",
+            ".LD112233332211DM.",
+            ".LD112233332211DM.",
+            ".LD112223322211DM.",
+            ".LD112222322211DM.",
+            ".LD112222322211DM.",
+            ".LD112223322211DM.",
+            ".LD112233332211DM.",
+            ".LD112233332211DM.",
+            ".LD112222222211DM.",
+            ".LD11GGGGGGGG11DM.",
+            ".LD111111111111DM.",
+            ".LD11R111111111DM.",
+            ".LD111111111111DM.",
+            ".LDSS11111111SSDM.",
+            ".LDSSSSBBBBSSSSDM.",
+            ".LDDDDDDDDDDDDDDM.",
+            "..MMMMMMMMMMMMMM..",
+            ".................."
         ],
-        // Detailed 16-Bit Pixel Brain (18x14)
+
+        // High-Resolution Anatomical 16-Bit Pixel Brain (24x18)
         brain: [
-            "....BBBB..BBBB....",
-            "..BB1111BB1111BB..",
-            ".B112211BB112211B.",
-            "B1121111BB1111211B",
-            "B1211221BB1221121B",
-            "B1112111BB1112111B",
-            "B112111BBBB111211B",
-            "B1111221BB1221111B",
-            ".B112111BB111211B.",
-            "..BB1111BB1111BB..",
-            "....BBBB..BBBB....",
-            "......BB..BB......",
-            ".......BBBB.......",
-            "........BB........"
+            ".....OOOOO..OOOOO.......",
+            "...OO11111OO11111OO.....",
+            "..O1122111OO1112211O....",
+            ".O11211121OO12111211O...",
+            "O112112211OO112211211O..",
+            "O121121111OO111121121O..",
+            "O111211221OO122112111O..",
+            "O112112111OO111211211O..",
+            "O11112111OOOO11121111O..",
+            "O12111121OOOO12111121O..",
+            ".O1122111OOOO1112211O...",
+            "..O1112111OO1112111O....",
+            "...OO11111OO11111OO.....",
+            ".....OOOOO..OOOOO.......",
+            ".......O33OO33O.........",
+            "........O3333O..........",
+            ".........O33O...........",
+            "..........OO............"
         ],
-        // Emerald Protective Shield (16x16)
-        shield: [
-            ".......GG.......",
-            "....GGGGGGGG....",
-            "..GG11111111GG..",
-            ".G112222222211G.",
-            ".G12111GG11121G.",
-            ".G1211G22G1121G.",
-            ".G121G2222G121G.",
-            ".G121G2222G121G.",
-            "..G121G22G121G..",
-            "..G1211GG1121G..",
-            "...G12111121G...",
-            "....G122221G....",
-            ".....G1221G.....",
-            "......G11G......",
-            ".......GG.......",
-            "................"
+
+        // 16-Bit Golden Crown for Pyramid Summit (13x8)
+        crown: [
+            "Y.....Y.....Y",
+            "Y1...Y1Y...1Y",
+            "Y11.Y121Y.11Y",
+            "Y12112221121Y",
+            "Y1222R2R2221Y",
+            "Y11111111111Y",
+            ".GGGGGGGGGGG.",
+            "............."
         ],
-        // Pixel Pyramid Summit (17x13)
+
+        // 3D Shaded Stepped Pixel Pyramid (29x14)
         pyramid: [
-            "........Y........",
-            ".......YYY.......",
-            "......GGGGG......",
-            ".....G11111G.....",
-            "....G1111111G....",
-            "...BBBBBBBBBBB...",
-            "..B22222222222B..",
-            ".B2222222222222B.",
-            "BBBBBBBBBBBBBBBBB",
-            "22222222222222222",
-            "22222222222222222",
-            "22222222222222222",
-            "22222222222222222"
+            ".............GGG.............",
+            "............G111D............",
+            "...........G11111D...........",
+            "..........G1111111D..........",
+            ".........LLLLLLLLDDD.........",
+            "........L2222G1G2222D........",
+            ".......L22222G1G22222D.......",
+            "......LLLLLLLLLLLLDDDDD......",
+            ".....L3333333G1G3333333D.....",
+            "....L33333333G1G33333333D....",
+            "...LLLLLLLLLLLLLLLLDDDDDDD...",
+            "..L4444444444G1G4444444444D..",
+            ".L44444444444G1G44444444444D.",
+            "LLLLLLLLLLLLLLLLLLLLDDDDDDDDD"
         ]
     };
+
+    function drawMatrix(ctx, matrix, palette, cx, cy, px, t, jitterAmp) {
+        const rows = matrix.length;
+        const cols = matrix[0].length;
+        const sx = Math.round(cx - (cols * px) / 2);
+        const sy = Math.round(cy - (rows * px) / 2);
+        const size = Math.max(1, Math.floor(px));
+        const gap = px >= 5 ? 1 : 0;
+
+        for (let r = 0; r < rows; r++) {
+            const row = matrix[r];
+            for (let c = 0; c < cols; c++) {
+                const ch = row[c];
+                if (ch === "." || !palette[ch]) continue;
+                const jx = jitterAmp ? Math.round(Math.sin(t * 15 + r * 1.6 + c) * jitterAmp) : 0;
+                const jy = jitterAmp ? Math.round(Math.cos(t * 13 + c * 1.4) * jitterAmp * 0.6) : 0;
+                ctx.fillStyle = palette[ch];
+                ctx.fillRect(sx + c * px + jx, sy + r * px + jy, size - gap, size - gap);
+            }
+        }
+    }
+
+    // Crisp Pixelated Hexagonal Energy Shield (Unmistakably a Tactical Barrier — NEVER a Heart)
+    function drawPixelHexShield(ctx, cx, cy, rad, px, t) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI / 3) * i - Math.PI / 6; // Flat vertical sides, sharp top & bottom armor points
+            pts.push({
+                x: cx + Math.cos(ang) * rad,
+                y: cy + Math.sin(ang) * rad * 0.96
+            });
+        }
+
+        // Draw crisp pixel-snapped edges along the hexagon
+        const pulse = 0.65 + 0.35 * Math.sin(t * 3.8);
+        for (let i = 0; i < 6; i++) {
+            const a = pts[i];
+            const b = pts[(i + 1) % 6];
+            const steps = Math.max(10, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / px));
+            for (let s = 0; s <= steps; s++) {
+                const frac = s / steps;
+                const gx = Math.round((a.x + (b.x - a.x) * frac) / px) * px;
+                const gy = Math.round((a.y + (b.y - a.y) * frac) / px) * px;
+                const isCorner = s <= 1 || s >= steps - 1;
+                ctx.fillStyle = isCorner ? "#a8fae0" : `rgba(78, 196, 160, ${pulse.toFixed(2)})`;
+                ctx.fillRect(gx, gy, px - 1, px - 1);
+            }
+        }
+
+        // Inner thin barrier ring
+        const innerRad = rad * 0.86;
+        ctx.save();
+        ctx.strokeStyle = "rgba(168, 250, 224, 0.22)";
+        ctx.lineWidth = Math.max(1.5, px * 0.35);
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI / 3) * i - Math.PI / 6;
+            const x = cx + Math.cos(ang) * innerRad;
+            const y = cy + Math.sin(ang) * innerRad * 0.96;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+    }
 
     function startPixelScene(mode) {
         clearTimersAndCanvas();
@@ -296,43 +362,16 @@
         if (!cv) return;
         const ctx = cv.getContext("2d");
 
-        // Ambient particles (draining embers, red attack bolts, or rising sage sparks)
-        const fx = Array.from({ length: 42 }, (_, i) => ({
+        const particles = Array.from({ length: 48 }, (_, i) => ({
             x: Math.random(),
             y: Math.random(),
-            vx: (Math.random() - 0.5) * 0.45,
-            vy: 0.25 + Math.random() * 0.55,
-            ph: i * 0.61,
+            ph: i * 0.57,
+            sp: 0.38 + (i % 5) * 0.11,
+            side: i % 2 === 0 ? -1 : 1,
             sz: i % 3 === 0 ? 4 : 3
         }));
 
         let startTs = 0;
-
-        function drawBitmap(matrix, palette, cx, cy, pxSize, jitterAmp, t, alpha) {
-            const rows = matrix.length;
-            const cols = matrix[0].length;
-            const startX = cx - (cols * pxSize) / 2;
-            const startY = cy - (rows * pxSize) / 2;
-            ctx.save();
-            ctx.globalAlpha = alpha !== undefined ? alpha : 1;
-            for (let r = 0; r < rows; r++) {
-                const row = matrix[r];
-                for (let c = 0; c < cols; c++) {
-                    const ch = row[c];
-                    if (ch === "." || !palette[ch]) continue;
-                    const jx = jitterAmp ? Math.sin(t * 14 + r * 1.7 + c) * jitterAmp : 0;
-                    const jy = jitterAmp ? Math.cos(t * 12 + c * 1.3) * jitterAmp * 0.6 : 0;
-                    ctx.fillStyle = palette[ch];
-                    ctx.fillRect(
-                        Math.round(startX + c * pxSize + jx),
-                        Math.round(startY + r * pxSize + jy),
-                        Math.ceil(pxSize - 1),
-                        Math.ceil(pxSize - 1)
-                    );
-                }
-            }
-            ctx.restore();
-        }
 
         function frame(ts) {
             if (!document.getElementById("ob-pixel-canvas")) {
@@ -345,7 +384,7 @@
             const dpr = Math.min(2, window.devicePixelRatio || 1);
             const rect = cv.getBoundingClientRect();
             const w = Math.max(280, Math.round(rect.width * dpr));
-            const h = Math.max(200, Math.round(rect.height * dpr));
+            const h = Math.max(210, Math.round(rect.height * dpr));
             if (cv.width !== w || cv.height !== h) {
                 cv.width = w;
                 cv.height = h;
@@ -354,152 +393,194 @@
             ctx.imageSmoothingEnabled = false;
             ctx.clearRect(0, 0, w, h);
 
-            // Retro scanlines
-            ctx.fillStyle = "rgba(255, 255, 255, 0.02)";
+            // Subtle retro CRT scanlines
+            ctx.fillStyle = "rgba(255, 255, 255, 0.022)";
             for (let sy = 0; sy < h; sy += Math.round(4 * dpr)) {
                 ctx.fillRect(0, sy, w, Math.round(1 * dpr));
             }
 
             const cx = w * 0.5;
             const cy = h * 0.54;
-            const unit = Math.max(6, Math.floor(Math.min(w, h) / 22));
+            const px = Math.max(4, Math.floor(Math.min(w, h) / 30));
 
+            // ------------------------------------------
+            // SCENE 1: HIGH-RES SMARTPHONE TRAP + LIVE SAND DRAIN
+            // ------------------------------------------
             if (mode === "phoneTrap") {
-                // Red vignette glow behind phone
-                const g = ctx.createRadialGradient(cx, cy, unit, cx, cy, unit * 11);
+                const g = ctx.createRadialGradient(cx, cy, px * 2, cx, cy, px * 15);
                 g.addColorStop(0, "rgba(232, 88, 69, 0.34)");
                 g.addColorStop(1, "rgba(232, 88, 69, 0)");
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
-                // Draining golden-to-red pixels pulled into the phone screen
-                fx.forEach((p, idx) => {
-                    const cycle = (t * 0.55 + p.ph) % 1;
-                    const ang = idx * 1.9 + t * 0.6;
-                    const dist = (1 - cycle) * Math.min(w, h) * 0.44;
-                    const pxX = cx + Math.cos(ang) * dist;
-                    const pxY = cy + Math.sin(ang) * dist * 0.72;
-                    ctx.fillStyle = cycle < 0.45 ? "#f5c95d" : "#e85845";
-                    ctx.globalAlpha = Math.sin(cycle * Math.PI);
-                    const s = p.sz * dpr;
-                    ctx.fillRect(Math.round(pxX), Math.round(pxY), Math.round(s), Math.round(s));
+                // Golden focus hours getting sucked into the smartphone from both sides
+                particles.forEach((p, idx) => {
+                    const cyc = (t * p.sp + p.ph) % 1;
+                    const ang = idx * 1.7 + t * 0.45;
+                    const dist = (1 - cyc) * Math.min(w, h) * 0.45;
+                    const x = cx + Math.cos(ang) * dist;
+                    const y = cy + Math.sin(ang) * dist * 0.72;
+                    ctx.fillStyle = cyc < 0.45 ? "#f5c95d" : "#e85845";
+                    ctx.globalAlpha = Math.sin(cyc * Math.PI);
+                    const s = Math.round(p.sz * dpr);
+                    ctx.fillRect(Math.round(x), Math.round(y), s, s);
                 });
                 ctx.globalAlpha = 1;
 
-                const pal = {
-                    "#": "#4b5563",
-                    "1": "#111827",
-                    "2": "#3b1719",
-                    "3": Math.sin(t * 7) > 0 ? "#ff6b57" : "#e85845",
-                    "4": "#9ca3af"
+                const bob = Math.round(Math.sin(t * 2.4) * px * 0.45);
+                const phonePal = {
+                    "L": "#8a99ad",
+                    "M": "#384152",
+                    "D": "#1e2430",
+                    "S": "#111622",
+                    "N": "#4b5563",
+                    "B": "#6b7280",
+                    "1": "#0d111a",
+                    "G": "#d9a441",
+                    "2": "#2b161b",
+                    "3": Math.sin(t * 6) > 0 ? "#ff6b57" : "#e85845",
+                    "R": Math.sin(t * 5) > 0 ? "#ff4733" : "#991b1b"
                 };
-                drawBitmap(SPRITES.phoneTrap, pal, cx, cy + Math.sin(t * 2.5) * 3 * dpr, unit, 0, t, 1);
-            } else if (mode === "brainAttack") {
-                // Flickering crimson aura
-                const g = ctx.createRadialGradient(cx, cy, unit, cx, cy, unit * 11);
-                g.addColorStop(0, "rgba(232, 88, 69, 0.30)");
+                drawMatrix(ctx, SPRITES.phoneFrame, phonePal, cx, cy + bob, px, t, 0);
+
+                // Animated dripping sand grain falling inside the hourglass center
+                const dripY = cy + bob - px * 2 + ((t * 2.8) % 1) * (px * 4.5);
+                ctx.fillStyle = "#ffe58f";
+                ctx.fillRect(Math.round(cx - px * 0.4), Math.round(dripY), Math.max(2, px - 1), Math.max(2, px - 1));
+            }
+
+            // ------------------------------------------
+            // SCENE 2: HIGH-RES ANATOMICAL PIXEL BRAIN UNDER ATTACK
+            // ------------------------------------------
+            else if (mode === "brainAttack") {
+                const g = ctx.createRadialGradient(cx, cy, px * 2, cx, cy, px * 15);
+                g.addColorStop(0, "rgba(232, 88, 69, 0.34)");
                 g.addColorStop(1, "rgba(232, 88, 69, 0)");
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
                 const brainPal = {
-                    "B": "#52252a",
-                    "1": "#e8a598",
-                    "2": Math.sin(t * 9) > 0.2 ? "#ff6b57" : "#d9756c"
+                    "O": "#4d1f24",
+                    "1": "#f0a89b",
+                    "2": Math.sin(t * 10) > 0.1 ? "#ff5c47" : "#c95950",
+                    "3": "#b86b63"
                 };
-                drawBitmap(SPRITES.brain, brainPal, cx, cy - unit * 0.6, unit * 0.96, 1.3 * dpr, t, 1);
+                drawMatrix(ctx, SPRITES.brain, brainPal, cx, cy - px * 0.5, px, t, 0.8 * dpr);
 
-                // Red distraction bolts striking & leaking down
-                fx.forEach((p, idx) => {
-                    const cyc = (t * 0.65 + p.ph) % 1;
-                    if (idx < 20) {
-                        const side = idx % 2 === 0 ? -1 : 1;
-                        const bx = cx + side * (w * 0.44 * (1 - cyc));
-                        const by = cy - unit * 3 + (idx % 6) * unit * 1.1;
-                        ctx.fillStyle = "#ff5c47";
-                        ctx.fillRect(Math.round(bx), Math.round(by), Math.round(8 * dpr), Math.round(3 * dpr));
+                // Incoming red distraction bolts & draining crimson pixels
+                particles.forEach((p, idx) => {
+                    const cyc = (t * 0.72 + p.ph) % 1;
+                    if (idx < 22) {
+                        const bx = cx + p.side * (w * 0.46 * (1 - cyc));
+                        const by = cy - px * 5 + (idx % 7) * px * 1.5;
+                        ctx.fillStyle = idx % 2 === 0 ? "#ff5c47" : "#ff9b8a";
+                        ctx.fillRect(Math.round(bx), Math.round(by), Math.round(9 * dpr), Math.round(3 * dpr));
                     } else {
-                        const dx = cx + Math.sin(p.ph * 4) * unit * 6.5;
-                        const dy = cy + unit * 2 + cyc * h * 0.34;
+                        const dx = cx + Math.sin(p.ph * 5) * px * 8.5;
+                        const dy = cy + px * 3 + cyc * h * 0.34;
                         ctx.fillStyle = `rgba(232, 88, 69, ${(1 - cyc).toFixed(2)})`;
                         ctx.fillRect(Math.round(dx), Math.round(dy), Math.round(4 * dpr), Math.round(4 * dpr));
                     }
                 });
-            } else if (mode === "emeraldShield") {
-                // Warm sage/emerald glow
-                const g = ctx.createRadialGradient(cx, cy, unit, cx, cy, unit * 12);
+            }
+
+            // ------------------------------------------
+            // SCENE 3: PROTECTED PIXEL BRAIN INSIDE HEXAGONAL SHIELD
+            // ------------------------------------------
+            else if (mode === "emeraldShield") {
+                const g = ctx.createRadialGradient(cx, cy, px * 2, cx, cy, px * 16);
                 g.addColorStop(0, "rgba(78, 196, 160, 0.38)");
+                g.addColorStop(0.65, "rgba(78, 196, 160, 0.10)");
                 g.addColorStop(1, "rgba(78, 196, 160, 0)");
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
-                // Rotating pixel-dashed shield aura
-                ctx.save();
-                ctx.translate(cx, cy);
-                ctx.rotate(t * 0.55);
-                ctx.strokeStyle = "#4ec4a0";
-                ctx.lineWidth = 2.5 * dpr;
-                ctx.setLineDash([7 * dpr, 6 * dpr]);
-                ctx.beginPath();
-                ctx.arc(0, 0, unit * 8.6, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.restore();
+                // 1. Tactical Hexagonal Pixel Shield Barrier
+                const shieldRad = px * 12.2;
+                drawPixelHexShield(ctx, cx, cy, shieldRad, px, t);
 
-                const shieldPal = {
-                    "G": "#217a5e",
+                // 2. Restored Healthy Emerald & Gold Pixel Brain Inside the Shield
+                const healthyBrainPal = {
+                    "O": "#124d3b",
                     "1": "#4ec4a0",
-                    "2": Math.sin(t * 4) > 0 ? "#a8fae0" : "#7ee6c6"
+                    "2": Math.sin(t * 4.2) > 0 ? "#fff3b0" : "#98f7d9",
+                    "3": "#2a8c6e"
                 };
-                drawBitmap(SPRITES.shield, shieldPal, cx, cy + Math.sin(t * 2.4) * 3 * dpr, unit * 0.96, 0, t, 1);
+                const brainBob = Math.round(Math.sin(t * 2.2) * px * 0.35);
+                drawMatrix(ctx, SPRITES.brain, healthyBrainPal, cx + px * 0.4, cy + brainBob, Math.max(3, Math.floor(px * 0.78)), t, 0);
 
-                // Rising emerald focus sparks + shattered red bolts bouncing away
-                fx.forEach((p, idx) => {
-                    const cyc = (t * 0.5 + p.ph) % 1;
-                    if (idx < 24) {
-                        const sx = cx + Math.sin(p.ph * 5) * unit * 7;
-                        const sy = cy + unit * 6 - cyc * unit * 13;
-                        ctx.fillStyle = idx % 2 === 0 ? "#a8fae0" : "#4ec4a0";
-                        ctx.globalAlpha = Math.sin(cyc * Math.PI);
-                        ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(3.5 * dpr), Math.round(3.5 * dpr));
+                // 3. Red Distraction Bolts Physically Hitting Outer Shield & Shattering + Rising Emerald Sparks
+                particles.forEach((p, idx) => {
+                    const cyc = (t * 0.68 + p.ph) % 1;
+                    if (idx < 20) {
+                        const ang = (idx / 20) * Math.PI * 2;
+                        const hitDist = shieldRad * 1.06;
+                        if (cyc < 0.65) {
+                            // Approaching red bolt
+                            const frac = cyc / 0.65;
+                            const dist = hitDist + (1 - frac) * (px * 10);
+                            const bx = cx + Math.cos(ang) * dist;
+                            const by = cy + Math.sin(ang) * dist * 0.9;
+                            ctx.fillStyle = "#ff5c47";
+                            ctx.fillRect(Math.round(bx), Math.round(by), Math.round(4 * dpr), Math.round(4 * dpr));
+                        } else {
+                            // Deflected spark burst on shield wall
+                            const sp = (cyc - 0.65) / 0.35;
+                            const sx = cx + Math.cos(ang) * (hitDist + sp * px * 2.5);
+                            const sy = cy + Math.sin(ang) * (hitDist + sp * px * 2.5) * 0.9;
+                            ctx.fillStyle = `rgba(168, 250, 224, ${(1 - sp).toFixed(2)})`;
+                            ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(4 * dpr), Math.round(4 * dpr));
+                        }
                     } else {
-                        const ang = p.ph + t * 0.35;
-                        const rad = unit * (9.5 + Math.abs(Math.sin(t * 3 + p.ph)) * 2.6);
-                        ctx.fillStyle = "rgba(232, 88, 69, 0.5)";
-                        ctx.globalAlpha = 0.7;
-                        ctx.fillRect(Math.round(cx + Math.cos(ang) * rad), Math.round(cy + Math.sin(ang) * rad), Math.round(3.5 * dpr), Math.round(3.5 * dpr));
+                        // Calm rising emerald sparks inside/around barrier
+                        const sx = cx + Math.sin(p.ph * 6) * shieldRad * 0.65;
+                        const sy = cy + shieldRad * 0.55 - cyc * shieldRad * 1.1;
+                        ctx.fillStyle = idx % 2 === 0 ? "#a8fae0" : "#f5c95d";
+                        ctx.globalAlpha = Math.sin(cyc * Math.PI) * 0.8;
+                        ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(3 * dpr), Math.round(3 * dpr));
                     }
                 });
                 ctx.globalAlpha = 1;
-            } else if (mode === "pyramid") {
-                const g = ctx.createRadialGradient(cx, cy - unit * 4, unit, cx, cy, unit * 12);
-                g.addColorStop(0, "rgba(245, 201, 93, 0.34)");
+            }
+
+            // ------------------------------------------
+            // SCENE 4: 3D STEPPED PIXEL PYRAMID + FLOATING 16-BIT GOLDEN CROWN
+            // ------------------------------------------
+            else if (mode === "pyramid") {
+                const g = ctx.createRadialGradient(cx, cy - px * 6, px, cx, cy, px * 16);
+                g.addColorStop(0, "rgba(245, 201, 93, 0.36)");
                 g.addColorStop(0.5, "rgba(78, 196, 160, 0.16)");
                 g.addColorStop(1, "rgba(78, 196, 160, 0)");
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
                 const pyrPal = {
-                    "Y": Math.sin(t * 6) > 0 ? "#fff3b0" : "#f5c95d",
-                    "G": "#2b9473",
-                    "1": "#4ec4a0",
-                    "B": "#2b3d39",
-                    "2": "#1c2826"
+                    "G": "#4ec4a0",
+                    "1": Math.sin(t * 5) > 0 ? "#a8fae0" : "#6ee7c0",
+                    "L": "#364f4a",
+                    "D": "#15211f",
+                    "2": "#253834",
+                    "3": "#1d2c29",
+                    "4": "#16211f"
                 };
-                drawBitmap(SPRITES.pyramid, pyrPal, cx, cy + unit * 0.5, unit * 0.96, 0, t, 1);
+                drawMatrix(ctx, SPRITES.pyramid, pyrPal, cx, cy + px * 3.8, px, t, 0);
 
-                // Golden beacon pulse around the 1% apex
-                const apexY = cy - unit * 5.2;
-                ctx.strokeStyle = "rgba(245, 201, 93, 0.85)";
-                ctx.lineWidth = 2 * dpr;
-                ctx.beginPath();
-                ctx.arc(cx, apexY, (10 + Math.sin(t * 4.5) * 4) * dpr, 0, Math.PI * 2);
-                ctx.stroke();
+                // Floating 16-Bit Golden Crown at the Top 1% Apex
+                const crownY = cy - px * 6.4 + Math.round(Math.sin(t * 3.2) * px * 0.5);
+                const crownPal = {
+                    "Y": "#f5c95d",
+                    "1": "#ffe787",
+                    "2": "#fff8d6",
+                    "R": "#4ec4a0",
+                    "G": "#c28b22"
+                };
+                drawMatrix(ctx, SPRITES.crown, crownPal, cx, crownY, Math.max(3, Math.floor(px * 0.9)), t, 0);
 
-                // Rising golden stardust
-                fx.slice(0, 22).forEach((p, idx) => {
+                // Rising golden stardust around summit
+                particles.slice(0, 26).forEach((p, idx) => {
                     const cyc = (t * 0.45 + p.ph) % 1;
-                    const sx = cx + Math.sin(p.ph * 6) * unit * 8;
-                    const sy = h * 0.88 - cyc * h * 0.72;
+                    const sx = cx + Math.sin(p.ph * 6) * px * 11;
+                    const sy = h * 0.90 - cyc * h * 0.78;
                     ctx.fillStyle = idx % 2 === 0 ? "#fff3b0" : "#4ec4a0";
                     ctx.globalAlpha = Math.sin(cyc * Math.PI);
                     ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(3.5 * dpr), Math.round(3.5 * dpr));
@@ -759,7 +840,7 @@
             return;
         }
 
-        // STEP 5 — ACT 3A (RED ZONE): PIXEL PHONE TRAP
+        // STEP 5 — ACT 3A (RED ZONE): HIGH-RES PIXEL PHONE TRAP
         if (ob.step === 5) {
             stageEl.innerHTML = `
                 <div class="ob-viz-card">
@@ -799,7 +880,6 @@
                 </div>
             `;
 
-            // Animate months turning crimson one by one with crisp ticks
             for (let i = 0; i < lostMonths; i++) {
                 const tid = setTimeout(() => {
                     const cell = stageEl.querySelector(`.ob-cal-mo[data-mo-idx="${i}"]`);
@@ -815,7 +895,7 @@
             return;
         }
 
-        // STEP 7 — ACT 3C (RED ZONE): PIXEL BRAIN UNDER ATTACK
+        // STEP 7 — ACT 3C (RED ZONE): HIGH-RES PIXEL BRAIN UNDER ATTACK
         if (ob.step === 7) {
             stageEl.innerHTML = `
                 <div class="ob-viz-card">
@@ -842,7 +922,7 @@
             return;
         }
 
-        // STEP 8 — ACT 4A (EMERALD SHIFT): PIXEL SHIELD SHATTERING DISTRACTIONS
+        // STEP 8 — ACT 4A (EMERALD SHIFT): PROTECTED BRAIN INSIDE HEXAGONAL SHIELD
         if (ob.step === 8) {
             stageEl.innerHTML = `
                 <div class="ob-viz-card">
@@ -862,7 +942,7 @@
                 <div class="ob-viz-copy">
                     <span class="ob-kicker">THE TURNING POINT</span>
                     <h2 class="ob-title">FocusFlow takes back your <span class="ob-highlight">lost hours</span>.</h2>
-                    <p class="ob-lead">Willpower alone fails when you're tired. FocusFlow replaces fragile willpower with a locked-in system that protects your study blocks, habits, and sleep automatically.</p>
+                    <p class="ob-lead">Willpower alone fails when you're tired. FocusFlow replaces fragile willpower with a locked-in system that shields your brain, habits, and sleep automatically.</p>
                 </div>
             `;
             startPixelScene("emeraldShield");
@@ -870,7 +950,7 @@
             return;
         }
 
-        // STEP 9 — ACT 4B (EMERALD SHIFT): APP POV + TOP 1% PIXEL PYRAMID
+        // STEP 9 — ACT 4B (EMERALD SHIFT): APP POV + 3D PIXEL PYRAMID & GOLDEN CROWN
         if (ob.step === 9) {
             stageEl.innerHTML = `
                 <div class="ob-viz-card">
