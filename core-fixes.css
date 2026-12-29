@@ -1,9 +1,12 @@
 /* =========================================
-   FOCUSFLOW CORE FIXES & STUDY TIMER FX (core-fixes.css — v35)
-   1. Mobile Sidebar / Backdrop Stacking Fix (Unblocks Mobile Tab Switching)
-   2. Animated Sidebar Motto Box
-   3. Study Timer Clock Block Continuous 6-Color Single Traveling Border (Every 2h -> 12h+)
-   4. Soft Distraction-Free Colored Ambient Washes for Lower 4 Dock Cards
+   FOCUSFLOW CORE FIXES & STUDY TIMER FX (core-fixes.css — v58)
+   1. Mobile Sidebar / Backdrop Stacking Fix (Unblocks Mobile Tab Switching on ALL Pages)
+   2. Mobile Topbar Brand Fix (Stops "FOCUSFLOW" Clipping to "FOCU")
+   3. Strict Mode (!) Button & Session Mode Mobile Fit Fix
+   4. Analytics Timeline Subject Wrapping Fix
+   5. Animated Sidebar Motto Box
+   6. Study Timer Clock Block Continuous 6-Color Single Traveling Border
+   7. Soft Distraction-Free Colored Ambient Washes for Lower 4 Dock Cards
    ========================================= */
 
 @property --clock-angle {
@@ -13,9 +16,9 @@
 }
 
 /* -----------------------------------------
-   1. MOBILE SIDEBAR STACKING FIX
+   1. MOBILE SIDEBAR STACKING FIX (ALL PAGES)
    Removes stacking trap on .app-frame so #app-sidebar
-   always layers cleanly ABOVE .sidebar-backdrop
+   always layers cleanly ABOVE .sidebar-backdrop (no blur!)
    ----------------------------------------- */
 .app-frame {
     z-index: auto !important;
@@ -35,7 +38,6 @@
     z-index: 1500 !important;
 }
 
-/* Tuck floating Biku avatar behind backdrop while mobile menu is open */
 body.ff-drawer-open .guide-fab,
 body.ff-drawer-open #guide-fab,
 body.ff-drawer-open .guide-launcher,
@@ -48,7 +50,143 @@ body.ff-drawer-open .ff-guide-trigger {
 }
 
 /* -----------------------------------------
-   2. ANIMATED SIDEBAR MOTTO BOX
+   2. MOBILE TOPBAR BRAND FIT (STOPS "FOCU" CLIPPING)
+   ----------------------------------------- */
+.workspace-topbar {
+    gap: 6px 8px !important;
+}
+
+.topbar-left {
+    gap: 7px !important;
+    flex-shrink: 0;
+}
+
+.topbar-brand {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    overflow: visible !important;
+}
+
+.nav-actions {
+    flex-shrink: 0;
+}
+
+@media (max-width: 540px) {
+    .workspace-topbar {
+        padding: 7px 8px !important;
+    }
+
+    .topbar-brand {
+        font-size: 0.76rem !important;
+        letter-spacing: 0.25px !important;
+    }
+
+    .workspace-topbar .hamburger-btn,
+    .workspace-topbar .icon-btn {
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    .workspace-topbar .nav-install-btn {
+        height: 32px !important;
+        padding: 0 7px !important;
+        font-size: 0.48rem !important;
+    }
+
+    .workspace-topbar .biku-nav-btn {
+        height: 32px !important;
+        padding: 0 6px 0 3px !important;
+        gap: 4px !important;
+        font-size: 0.48rem !important;
+    }
+
+    .workspace-topbar .biku-nav-avatar {
+        width: 22px !important;
+        height: 22px !important;
+    }
+
+    .workspace-topbar .nav-actions {
+        gap: 4px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .topbar-brand {
+        font-size: 0.68rem !important;
+    }
+
+    .workspace-topbar .biku-nav-label {
+        display: none;
+    }
+
+    .workspace-topbar .biku-nav-btn {
+        padding: 0 5px 0 3px !important;
+    }
+}
+
+/* -----------------------------------------
+   3. STRICT MODE (!) INFO BUTTON & SESSION MODE FIT
+   ----------------------------------------- */
+.strict-toggle-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) !important;
+    gap: 5px !important;
+}
+
+.strict-seg-wrap {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) 26px !important;
+    gap: 4px !important;
+}
+
+.strict-seg-btn {
+    min-width: 0;
+    padding: 6px 5px !important;
+    font-size: 0.68rem !important;
+    white-space: nowrap;
+}
+
+.strict-info-btn {
+    width: 26px !important;
+    min-width: 26px !important;
+    flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+    .study-controls-trio {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* -----------------------------------------
+   4. ANALYTICS TIMELINE SUBJECT WRAPPING FIX
+   ----------------------------------------- */
+.dwa-tl-item {
+    grid-template-columns: 10px minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+}
+
+.dwa-tl-top {
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-width: 0;
+}
+
+.dwa-tl-top > span:first-child {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dwa-tl-time,
+.dwa-tl-min {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* -----------------------------------------
+   5. ANIMATED SIDEBAR MOTTO BOX
    ----------------------------------------- */
 .sidebar-motto-box {
     position: relative;
@@ -85,9 +223,8 @@ body.ff-drawer-open .ff-guide-trigger {
 }
 
 /* -----------------------------------------
-   3. STUDY TIMER CLOCK BLOCK:
+   6. STUDY TIMER CLOCK BLOCK:
    SINGLE TRAVELING BORDER LINE (6 COLORS, EVERY 2H -> 12H+)
-   Runs continuously from 0-2h (no timer-running pause)
    ----------------------------------------- */
 .master-hero {
     --clock-stage-color: #2fbf8f;
@@ -112,7 +249,6 @@ body.ff-drawer-open .ff-guide-trigger {
     transition: box-shadow 0.45s ease;
 }
 
-/* 6 Stage Colors (0-2h, 2-4h, 4-6h, 6-8h, 8-10h, 10-12h+) */
 .master-hero[data-clock-stage="1"] {
     --clock-stage-color: #2fbf8f;
     --clock-stage-glow: rgba(47, 191, 143, 0.22);
@@ -143,7 +279,6 @@ body.ff-drawer-open .ff-guide-trigger {
     --clock-stage-glow: rgba(250, 204, 21, 0.32);
 }
 
-/* Sync Stage Pill with Active Traveling Border Color */
 .master-hero #home-milestone-badge {
     border-color: var(--clock-stage-color) !important;
     color: var(--clock-stage-color) !important;
@@ -157,7 +292,7 @@ body.ff-drawer-open .ff-guide-trigger {
 }
 
 /* -----------------------------------------
-   4. LOWER 4 DOCK CARDS:
+   7. LOWER 4 DOCK CARDS:
    SOFT, DISTRACTION-FREE COLORED AMBIENT WASHES
    ----------------------------------------- */
 .study-dock-card {
@@ -173,7 +308,6 @@ body.ff-drawer-open .ff-guide-trigger {
     z-index: 2;
 }
 
-/* Signature Muted Hues per Card */
 .dock-tint-reports,
 #dock-card-reports {
     --dock-hue: #e09f3e;
@@ -194,7 +328,6 @@ body.ff-drawer-open .ff-guide-trigger {
     --dock-hue: #8b5cf6;
 }
 
-/* Soft Breathing Corner Ambient Wash */
 .study-dock-card::before {
     content: "";
     position: absolute;
@@ -211,7 +344,6 @@ body.ff-drawer-open .ff-guide-trigger {
     animation: ffDockBreath 7.2s ease-in-out infinite;
 }
 
-/* Thin Softly Breathing Top Accent Edge */
 .study-dock-card::after {
     content: "";
     position: absolute;
@@ -231,7 +363,6 @@ body.ff-drawer-open .ff-guide-trigger {
     animation: ffDockEdgeBreath 7.2s ease-in-out infinite;
 }
 
-/* Stagger each card's breathing phase gently */
 #dock-card-todo::before,
 #dock-card-todo::after {
     animation-delay: -1.8s;
@@ -264,12 +395,10 @@ body.ff-drawer-open .ff-guide-trigger {
     color: var(--dock-hue);
 }
 
-/* Smooth ticker fade when card text cycles */
 .study-dock-ticker.is-tick-fade {
     animation: ffTickerFade 0.42s ease;
 }
 
-/* Freeze lower-dock ambient washes when timer is running (Strict Mode zero distraction) */
 body.timer-running .study-dock-card::before,
 body.timer-running .study-dock-card::after,
 body.timer-running .sidebar-motto-box::before {
