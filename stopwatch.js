@@ -1,7 +1,8 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE (stopwatch.js — v48)
+// FOCUSFLOW STAGE ENGINE (stopwatch.js — v56)
 // Normal & Strict Modes (Strict Pomo 50/10 • Strict Flow Min 60m Lock)
 // Timed To-Do Task Credit (Auto-logs Study Minutes to Armed Task via Focus ▶)
+// Biku Co-Pilot Integration (launchFromBiku • Custom Sprint Durations)
 // Tab-Safe Overlay Boot • 6-Stage Home Badge Sync • 4 Study Worlds
 // ==========================================
 (function () {
@@ -150,6 +151,7 @@
         pomoRunning: false,
         pomoLocked: false,
         pomoEndTime: null,
+        customFocusMins: null,
         flowRunning: false,
         flowStartedAt: null,
         flowAccumSec: 0,
@@ -187,6 +189,7 @@
         const cfg = getSettingsSafe();
         if (phase === "short") return (Number(cfg.short) || 5) * 60;
         if (phase === "long") return (Number(cfg.long) || 15) * 60;
+        if (engine.customFocusMins) return Math.max(1, Number(engine.customFocusMins)) * 60;
         return (Number(cfg.focus) || 25) * 60;
     }
 
@@ -1741,6 +1744,7 @@
         const elapsed = getPhaseFullSec(engine.pomoPhase) - getPomoRemainingSec();
         if (!skipConfirm && engine.pomoLocked && elapsed >= 60 && !confirm("Reset this Pomodoro session?")) return;
         engine.pomoRunning = false; engine.pomoLocked = false; engine.pomoEndTime = null;
+        engine.customFocusMins = null;
         engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
         saveEngine(); syncZeroDistractionState(); syncStageAudio(false); syncAllUI();
     }
@@ -1752,7 +1756,8 @@
         engine.pomoRunning = false; engine.pomoLocked = false; engine.pomoEndTime = null;
         if (typeof playChime === "function") playChime();
         if (completedPhase === "focus") {
-            const focusMins = wasStrict ? 50 : (Number(cfg.focus) || 25);
+            const focusMins = wasStrict ? 50 : (Number(engine.customFocusMins) || Number(cfg.focus) || 25);
+            engine.customFocusMins = null;
             await logSessionEntry(focusMins, wasStrict ? "Strict Pomodoro (50m)" : "Pomodoro Session");
             engine.pomoPhase = "short";
         } else {
@@ -2053,6 +2058,7 @@
             engine.strictMode = btn.getAttribute("data-strict-mode") === "strict";
             if (!engine.pomoLocked && !engine.pomoRunning) {
                 engine.pomoPhase = "focus";
+                engine.customFocusMins = null;
                 engine.pomoRemaining = getPhaseFullSec("focus");
             }
             saveEngine(); syncAllUI();
@@ -2075,6 +2081,7 @@
             if (isAnySessionLocked()) return;
             engine.mode = btn.getAttribute("data-launch-mode") === "flow" ? "flow" : "pomodoro";
             if (engine.mode === "pomodoro" && !engine.pomoLocked && !engine.pomoRunning) {
+                engine.customFocusMins = null;
                 engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
             }
             saveEngine(); syncAllUI();
@@ -2147,7 +2154,9 @@
             if (isAnySessionLocked() || engine.strictMode) return;
             const shift = btn.getAttribute("data-shift");
             if (!["focus", "short", "long"].includes(shift)) return;
-            engine.pomoPhase = shift; engine.pomoRemaining = getPhaseFullSec(shift);
+            engine.pomoPhase = shift;
+            engine.customFocusMins = null;
+            engine.pomoRemaining = getPhaseFullSec(shift);
             saveEngine(); syncAllUI();
         });
     });
@@ -2220,6 +2229,44 @@
             if (taskInput) taskInput.value = engine.task;
             saveEngine();
         },
-        onSettingsChanged: () => { if (!engine.pomoRunning && !engine.pomoLocked) { engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase); saveEngine(); } syncAllUI(); }
+        launchFromBiku: (opts) => {
+            const o = opts || {};
+            if (isStrictScreenLocked()) {
+                openStageOverlay();
+                return { ok: false, message: "Strict Mode is currently locked." };
+            }
+            if (isAnySessionLocked()) {
+                openStageOverlay();
+                return { ok: true, message: "Opened your active study session." };
+            }
+            engine.mode = o.mode === "flow" ? "flow" : "pomodoro";
+            engine.strictMode = Boolean(o.strictMode);
+            if (o.task && o.task.title) {
+                engine.task = String(o.task.title).slice(0, 80);
+                engine.taskId = o.task.id != null ? o.task.id : null;
+                if (o.task.label && getLabelsList().includes(o.task.label)) engine.label = o.task.label;
+            } else if (o.fallbackTitle) {
+                engine.task = String(o.fallbackTitle).slice(0, 80);
+                engine.taskId = null;
+            }
+            if (taskInput) taskInput.value = engine.task || "";
+
+            if (engine.mode === "flow") {
+                engine.customFocusMins = null;
+                saveEngine();
+                startFlow();
+            } else {
+                engine.pomoPhase = "focus";
+                const mins = engine.strictMode ? 50 : (parseInt(o.minutes, 10) || (Number(getSettingsSafe().focus) || 25));
+                engine.customFocusMins = engine.strictMode ? null : mins;
+                engine.pomoRemaining = mins * 60;
+                engine.pomoLocked = true;
+                saveEngine();
+                startPomo();
+            }
+            openStageOverlay();
+            return { ok: true, message: engine.strictMode ? "Strict Mode session started." : "Focus session started." };
+        },
+        onSettingsChanged: () => { if (!engine.pomoRunning && !engine.pomoLocked) { engine.customFocusMins = null; engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase); saveEngine(); } syncAllUI(); }
     };
 })();
