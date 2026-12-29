@@ -1,11 +1,26 @@
 // ==========================================
-// FOCUSFLOW ANIMATED TO-DO ENGINE (todo.js — v39)
-// Numbered Priority Tagging (#1, #2, #3...) with FLIP Auto-Rank
-// Soft Non-Overlapping Micro-SFX • Swipe Spring Physics • Focus ▶ Launch
+// FOCUSFLOW TIMED TO-DO ENGINE (todo.js — v48)
+// Redesigned Horizontal Card • 6-Color Numbered Priorities (#1-#6)
+// Today/Tomorrow Deadline Manager (Green >12h -> Yellow <=12h -> Orange <=6h -> Red <=3h)
+// Timed Task Progress (Logged vs Estimated Hours) • Inline Task Editor
 // ==========================================
 (function () {
     const todoCard = document.getElementById("todo");
     if (!todoCard) return;
+
+    const EST_OPTIONS = [
+        { val: 0,   label: "⏱ No Time Est." },
+        { val: 30,  label: "⏱ 30m" },
+        { val: 60,  label: "⏱ 1h" },
+        { val: 90,  label: "⏱ 1h 30m" },
+        { val: 120, label: "⏱ 2h" },
+        { val: 150, label: "⏱ 2h 30m" },
+        { val: 180, label: "⏱ 3h" },
+        { val: 240, label: "⏱ 4h" },
+        { val: 300, label: "⏱ 5h" },
+        { val: 360, label: "⏱ 6h" },
+        { val: 480, label: "⏱ 8h" }
+    ];
 
     function readJSON(key, fb) {
         try {
@@ -25,6 +40,30 @@
             .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    function pad2(n) { return String(Math.floor(Math.max(0, n))).padStart(2, "0"); }
+
+    function dateKeyFromDate(d) {
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function getTodayDateKey() {
+        return dateKeyFromDate(new Date());
+    }
+
+    function getTomorrowDateKey() {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        return dateKeyFromDate(d);
+    }
+
+    function formatMinsShort(mins) {
+        const m = Math.max(0, Math.floor(Number(mins) || 0));
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        if (h === 0) return `${r}m`;
+        return r === 0 ? `${h}h` : `${h}h ${r}m`;
+    }
+
     function getLabelsList() {
         if (typeof sessionLabels !== "undefined" && Array.isArray(sessionLabels) && sessionLabels.length) return sessionLabels;
         return readJSON("ff_custom_labels", ["Study", "Coding", "Reading", "Work", "General"]);
@@ -42,9 +81,7 @@
     }
 
     function haptic(ms) {
-        try {
-            if (navigator.vibrate) navigator.vibrate(ms || 12);
-        } catch (e) {}
+        try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {}
     }
 
     function normalizePriority(val) {
@@ -53,7 +90,64 @@
         return Math.min(99, n);
     }
 
-    // Soft, Clean Web Audio Micro-SFX (Zero Overlap with Global Tap Clicks)
+    // Build ISO-like timestamp from dayChoice ("today"|"tomorrow") + "HH:MM"
+    function buildDeadlineMs(dayChoice, timeStr) {
+        if (dayChoice !== "today" && dayChoice !== "tomorrow") return null;
+        const parts = String(timeStr || "21:00").split(":").map(Number);
+        const hh = isNaN(parts[0]) ? 21 : Math.min(23, Math.max(0, parts[0]));
+        const mm = isNaN(parts[1]) ? 0 : Math.min(59, Math.max(0, parts[1]));
+        const d = new Date();
+        if (dayChoice === "tomorrow") d.setDate(d.getDate() + 1);
+        d.setHours(hh, mm, 0, 0);
+        return d.getTime();
+    }
+
+    function extractDeadlineFormParts(deadlineAt) {
+        if (!deadlineAt) return { dayChoice: "", timeStr: "21:00" };
+        const d = new Date(Number(deadlineAt));
+        if (isNaN(d.getTime())) return { dayChoice: "", timeStr: "21:00" };
+        const dk = dateKeyFromDate(d);
+        const dayChoice = dk === getTomorrowDateKey() ? "tomorrow" : "today";
+        const timeStr = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        return { dayChoice, timeStr };
+    }
+
+    function formatDeadlineDisplay(deadlineAt) {
+        if (!deadlineAt) return null;
+        const d = new Date(Number(deadlineAt));
+        if (isNaN(d.getTime())) return null;
+
+        const nowMs = Date.now();
+        const diffMs = d.getTime() - nowMs;
+        const diffHrs = diffMs / 3600000;
+
+        let tierClass = "dl-green";
+        if (diffHrs <= 3) tierClass = "dl-red";
+        else if (diffHrs <= 6) tierClass = "dl-orange";
+        else if (diffHrs <= 12) tierClass = "dl-yellow";
+
+        const dk = dateKeyFromDate(d);
+        const dayTag = dk === getTodayDateKey() ? "Today" : (dk === getTomorrowDateKey() ? "Tmrw" : `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`);
+        const timeLabel = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+        let remText = "";
+        if (diffMs <= 0) {
+            remText = "Overdue";
+        } else {
+            const totalMins = Math.ceil(diffMs / 60000);
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            remText = h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+        }
+
+        return {
+            tierClass,
+            clockLine: `${dayTag} • ${timeLabel}`,
+            remLine: remText
+        };
+    }
+
+    // Soft Web Audio Micro-SFX
     let tdAudioCtx = null;
     function playSFX(kind) {
         if (!isSoundEnabled()) return;
@@ -77,50 +171,27 @@
             osc.stop(now + offset + dur + 0.04);
         }
 
-        if (kind === "tick") {
-            tone(480, 0, 0.038, 0.03);
-        } else if (kind === "add") {
-            tone(440, 0, 0.065, 0.05);
-            tone(659.25, 0.045, 0.10, 0.055);
-        } else if (kind === "check") {
-            tone(523.25, 0, 0.09, 0.075);
-            tone(783.99, 0.055, 0.16, 0.075);
-        } else if (kind === "uncheck") {
-            tone(340, 0, 0.065, 0.035);
-        } else if (kind === "delete") {
-            tone(260, 0, 0.075, 0.04);
-            tone(196, 0.045, 0.085, 0.032);
-        } else if (kind === "allclear") {
-            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-                tone(f, i * 0.085, i === 3 ? 0.42 : 0.16, 0.08);
-            });
+        if (kind === "tick") tone(480, 0, 0.038, 0.03);
+        else if (kind === "add") { tone(440, 0, 0.065, 0.05); tone(659.25, 0.045, 0.10, 0.055); }
+        else if (kind === "check") { tone(523.25, 0, 0.09, 0.075); tone(783.99, 0.055, 0.16, 0.075); }
+        else if (kind === "uncheck") tone(340, 0, 0.065, 0.035);
+        else if (kind === "delete") { tone(260, 0, 0.075, 0.04); tone(196, 0.045, 0.085, 0.032); }
+        else if (kind === "allclear") {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.085, i === 3 ? 0.42 : 0.16, 0.08));
         }
     }
 
-    // Load or Migrate Existing Tasks Safely
+    // Load & Normalize Tasks
     let tasks = readJSON("ff_todo_tasks_v1", null);
     if (!Array.isArray(tasks)) {
         tasks = [];
-        const fromForest = readJSON("ff_forest_v1", null);
-        const fromGarden = readJSON("ff_garden_v1", null);
-        const legacyList = (fromForest && Array.isArray(fromForest.tasks) && fromForest.tasks.length)
-            ? fromForest.tasks
-            : ((fromGarden && Array.isArray(fromGarden.items) && fromGarden.items.length) ? fromGarden.items : []);
-
-        if (legacyList.length) {
-            tasks = legacyList.map((t, i) => ({
-                id: t.id || (Date.now() + i),
-                title: String(t.title || "Study Task").slice(0, 72),
-                label: t.label || "",
-                note: t.note || "",
-                priority: normalizePriority(t.priority),
-                done: Boolean(t.done)
-            }));
-        }
         writeJSON("ff_todo_tasks_v1", tasks);
     } else {
         tasks.forEach((t) => {
             t.priority = normalizePriority(t.priority);
+            t.estMins = Math.max(0, parseInt(t.estMins, 10) || 0);
+            t.loggedMins = Math.max(0, parseInt(t.loggedMins, 10) || 0);
+            t.deadlineAt = t.deadlineAt ? Number(t.deadlineAt) : null;
         });
     }
 
@@ -141,8 +212,9 @@
 
     sortTasksByPriority();
 
-    let activeStatusFilter = "all"; // all | active | done
+    let activeStatusFilter = "all";
     let openPrioTaskId = null;
+    let editingTaskId = null;
     let undoPayload = null;
     let undoTimer = null;
     let bannerTimer = null;
@@ -163,9 +235,6 @@
         bannerTimer = setTimeout(() => el.classList.add("hidden"), 4500);
     }
 
-    // ==========================================
-    // VISUAL EFFECTS (SPARKLES, FLOATING TAG, CONFETTI)
-    // ==========================================
     function getAccentColor() {
         return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c85a3a";
     }
@@ -267,9 +336,6 @@
         lastPct = pct;
     }
 
-    // ==========================================
-    // FLIP ANIMATION HELPER
-    // ==========================================
     function captureRowPositions(listEl) {
         const map = new Map();
         listEl.querySelectorAll(".td-swipe-wrap[data-task-id]").forEach((el) => {
@@ -291,7 +357,7 @@
             el.style.transition = "none";
             el.style.transform = `translate3d(0, ${dy}px, 0)`;
             void el.offsetHeight;
-            el.style.transition = "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)";
+            el.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
             el.style.transform = "translate3d(0, 0, 0)";
 
             const cleanup = () => {
@@ -304,10 +370,7 @@
     }
 
     function collapseAndRemoveRow(wrapEl, onRemoved) {
-        if (!wrapEl) {
-            if (onRemoved) onRemoved();
-            return;
-        }
+        if (!wrapEl) { if (onRemoved) onRemoved(); return; }
         const h = wrapEl.getBoundingClientRect().height;
         wrapEl.style.maxHeight = `${h}px`;
         wrapEl.style.overflow = "hidden";
@@ -320,13 +383,10 @@
         }, 240);
     }
 
-    // ==========================================
-    // NUMBERED PRIORITY PICKER HELPERS
-    // ==========================================
-    function getPriorityTierClass(prio) {
-        if (prio === 1) return "prio-top";
-        if (prio === 2 || prio === 3) return "prio-high";
-        if (prio != null) return "prio-norm";
+    // 6-Color Priority Badge Helper
+    function getPriorityColorClass(prio) {
+        if (prio >= 1 && prio <= 6) return `prio-${prio}`;
+        if (prio != null) return "prio-other";
         return "";
     }
 
@@ -352,7 +412,7 @@
             const badge = listEl.querySelector(`.td-swipe-wrap[data-task-id="${task.id}"] .td-prio-badge`);
             if (badge) {
                 badge.textContent = clean != null ? `#${clean}` : "#";
-                badge.className = `td-prio-badge ${getPriorityTierClass(clean)}`;
+                badge.className = `td-prio-badge ${getPriorityColorClass(clean)}`;
                 badge.title = clean != null ? `Priority #${clean} (tap to change)` : "Tag priority number";
             }
             syncDOMOrder(listEl);
@@ -391,43 +451,29 @@
         `;
 
         pop.addEventListener("click", (e) => e.stopPropagation());
-
         pop.querySelectorAll(".td-prio-num-btn").forEach((b) => {
-            b.addEventListener("click", () => {
-                applyTaskPriority(task, b.getAttribute("data-pnum"));
-            });
+            b.addEventListener("click", () => applyTaskPriority(task, b.getAttribute("data-pnum")));
         });
-
         const customInp = pop.querySelector(".td-prio-custom-input");
-        pop.querySelector(".td-prio-pop-set").addEventListener("click", () => {
-            applyTaskPriority(task, customInp.value);
-        });
+        pop.querySelector(".td-prio-pop-set").addEventListener("click", () => applyTaskPriority(task, customInp.value));
         customInp.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-                e.preventDefault();
-                applyTaskPriority(task, customInp.value);
-            } else if (e.key === "Escape") {
-                closeAnyPriorityPopover();
-            }
+            if (e.key === "Enter") { e.preventDefault(); applyTaskPriority(task, customInp.value); }
+            else if (e.key === "Escape") closeAnyPriorityPopover();
         });
-        pop.querySelector(".td-prio-pop-clear").addEventListener("click", () => {
-            applyTaskPriority(task, null);
-        });
-
+        pop.querySelector(".td-prio-pop-clear").addEventListener("click", () => applyTaskPriority(task, null));
         anchorEl.appendChild(pop);
     }
 
     document.addEventListener("click", (e) => {
-        if (openPrioTaskId != null && !e.target.closest(".td-prio-anchor")) {
-            closeAnyPriorityPopover();
-        }
+        if (openPrioTaskId != null && !e.target.closest(".td-prio-anchor")) closeAnyPriorityPopover();
     });
 
     // ==========================================
-    // TASK ACTIONS (TOGGLE + AUTO-SINK, DELETE, FOCUS ▶)
+    // TASK ACTIONS
     // ==========================================
     function toggleTask(task, wrapEl, checkBtnEl) {
         closeAnyPriorityPopover();
+        if (editingTaskId === task.id) editingTaskId = null;
         if (pendingSinkTimers.has(task.id)) {
             clearTimeout(pendingSinkTimers.get(task.id));
             pendingSinkTimers.delete(task.id);
@@ -449,7 +495,7 @@
                 setTimeout(() => btn.classList.remove("is-popping"), 360);
             }
             if (front) front.classList.add("is-done");
-            wrapEl?.querySelector(".td-focus-btn")?.classList.add("hidden");
+            wrapEl?.querySelector(".td-focus-col")?.classList.add("hidden");
             wrapEl?.querySelector(".td-prio-anchor")?.classList.add("hidden");
             spawnCheckBurst(btn || front);
             renderSummary(true);
@@ -472,53 +518,20 @@
                 const firstRects = captureRowPositions(listEl);
                 syncDOMOrder(listEl);
                 playFLIP(listEl, firstRects);
-            }, 320);
+            }, 300);
             pendingSinkTimers.set(task.id, timerId);
         } else {
             playSFX("uncheck");
-            if (btn) {
-                btn.classList.remove("checked", "is-popping");
-                btn.setAttribute("aria-pressed", "false");
-                btn.innerHTML = "";
-            }
-            if (front) front.classList.remove("is-done");
-            wrapEl?.querySelector(".td-prio-anchor")?.classList.remove("hidden");
-            renderSummary(false);
-
-            const listEl = document.getElementById("td-task-list");
-            if (!listEl) return;
-
             sortTasksByPriority();
             saveTasks();
-
-            if (activeStatusFilter === "done") {
-                collapseAndRemoveRow(wrapEl, () => {
-                    if (!listEl.querySelector(".td-swipe-wrap")) renderList(false);
-                });
-                return;
-            }
-
-            const firstRects = captureRowPositions(listEl);
-            const actions = wrapEl?.querySelector(".td-row-actions");
-            if (actions && !actions.querySelector(".td-focus-btn")) {
-                const fBtn = document.createElement("button");
-                fBtn.type = "button";
-                fBtn.className = "td-focus-btn";
-                fBtn.setAttribute("data-no-tap-sfx", "1");
-                fBtn.title = "Launch Animated Timer with this task";
-                fBtn.textContent = "Focus ▶";
-                fBtn.addEventListener("click", () => launchFocusForTask(task));
-                actions.prepend(fBtn);
-            } else {
-                wrapEl?.querySelector(".td-focus-btn")?.classList.remove("hidden");
-            }
-            syncDOMOrder(listEl);
-            playFLIP(listEl, firstRects);
+            renderSummary(false);
+            renderList(false);
         }
     }
 
     function deleteTaskWithUndo(task, wrapEl) {
         closeAnyPriorityPopover();
+        if (editingTaskId === task.id) editingTaskId = null;
         const idx = tasks.findIndex((x) => x.id === task.id);
         if (idx === -1) return;
         if (pendingSinkTimers.has(task.id)) {
@@ -558,90 +571,46 @@
             return;
         }
         writeJSON("ff_armed_focus_task", {
+            taskId: task.id,
             title: task.title,
-            label: task.label || ""
+            label: task.label || "",
+            estMins: task.estMins || 0
         });
         window.location.href = "index.html";
     }
 
     // ==========================================
-    // SWIPE PHYSICS WITH THRESHOLD POP
+    // ROW BUILDER (NORMAL CARD + INLINE ✎ EDITOR)
     // ==========================================
-    function wireSwipeRow(wrapEl, frontEl, task) {
-        let startX = 0, startY = 0, dx = 0, swiping = false, decided = false;
-        const bgDone = wrapEl.querySelector(".td-bg-complete span");
-        const bgDel = wrapEl.querySelector(".td-bg-delete span");
-
-        frontEl.addEventListener("pointerdown", (e) => {
-            if (e.target.closest("button, input, .td-prio-popover")) return;
-            startX = e.clientX;
-            startY = e.clientY;
-            dx = 0;
-            swiping = false;
-            decided = false;
-            frontEl.style.transition = "none";
-        });
-
-        frontEl.addEventListener("pointermove", (e) => {
-            if (startX === 0 && startY === 0) return;
-            const curDx = e.clientX - startX;
-            const curDy = e.clientY - startY;
-
-            if (!decided) {
-                if (Math.hypot(curDx, curDy) < 10) return;
-                if (Math.abs(curDx) > Math.abs(curDy) * 1.25) {
-                    swiping = true;
-                    decided = true;
-                    try { frontEl.setPointerCapture(e.pointerId); } catch (err) {}
-                } else {
-                    decided = true;
-                    startX = 0; startY = 0;
-                    return;
-                }
-            }
-
-            if (!swiping) return;
-            dx = Math.max(-118, Math.min(118, curDx));
-            frontEl.style.transform = `translate3d(${dx}px, 0, 0)`;
-            wrapEl.classList.toggle("swipe-right", dx > 20);
-            wrapEl.classList.toggle("swipe-left", dx < -20);
-
-            const scaleR = dx > 68 ? 1.15 : 0.92 + Math.min(1, Math.max(0, dx / 68)) * 0.16;
-            const scaleL = dx < -68 ? 1.15 : 0.92 + Math.min(1, Math.max(0, -dx / 68)) * 0.16;
-            if (bgDone) bgDone.style.transform = `scale(${scaleR.toFixed(2)})`;
-            if (bgDel) bgDel.style.transform = `scale(${scaleL.toFixed(2)})`;
-        });
-
-        function finishSwipe(e) {
-            if (!swiping) {
-                startX = 0; startY = 0;
-                return;
-            }
-            try { frontEl.releasePointerCapture(e.pointerId); } catch (err) {}
-            frontEl.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
-
-            if (dx >= 68) {
-                frontEl.style.transform = "translate3d(0, 0, 0)";
-                wrapEl.classList.remove("swipe-right", "swipe-left");
-                toggleTask(task, wrapEl, wrapEl.querySelector(".td-retro-check"));
-            } else if (dx <= -68) {
-                frontEl.style.transform = "translate3d(-115%, 0, 0)";
-                setTimeout(() => deleteTaskWithUndo(task, wrapEl), 160);
-            } else {
-                frontEl.style.transform = "translate3d(0, 0, 0)";
-                wrapEl.classList.remove("swipe-right", "swipe-left");
-            }
-            swiping = false;
-            startX = 0; startY = 0; dx = 0;
+    function buildTimeChipHTML(task) {
+        const est = Number(task.estMins) || 0;
+        const logged = Number(task.loggedMins) || 0;
+        if (est <= 0 && logged <= 0) return "";
+        if (est > 0) {
+            const pct = Math.min(100, Math.round((logged / est) * 100));
+            const met = logged >= est;
+            return `
+                <span class="td-time-chip ${met ? "is-met" : ""}" title="Logged ${formatMinsShort(logged)} of ${formatMinsShort(est)} estimated">
+                    <span>⏱ ${formatMinsShort(logged)} / ${formatMinsShort(est)}</span>
+                    <span class="td-time-mini-bar"><span class="td-time-mini-fill" style="width:${pct}%"></span></span>
+                </span>
+            `;
         }
-
-        frontEl.addEventListener("pointerup", finishSwipe);
-        frontEl.addEventListener("pointercancel", finishSwipe);
+        return `<span class="td-time-chip" title="Logged study time">⏱ ${formatMinsShort(logged)}</span>`;
     }
 
-    // ==========================================
-    // ROW BUILDER & SMOOTH DOM SYNC
-    // ==========================================
+    function buildDeadlineBadgeHTML(task) {
+        if (!task.deadlineAt || task.done) return "";
+        const info = formatDeadlineDisplay(task.deadlineAt);
+        if (!info) return "";
+        return `
+            <div class="td-deadline-badge ${info.tierClass}" data-deadline-at="${task.deadlineAt}" title="Deadline: ${info.clockLine} (${info.remLine})">
+                <span class="td-dl-clock">${info.clockLine}</span>
+                <span class="td-dl-rem">${info.remLine}</span>
+            </div>
+        `;
+    }
+
     function createTaskRowEl(task, staggerIdx, isNew) {
         const col = task.label ? getLblColor(task.label) : "";
         const wrap = document.createElement("div");
@@ -651,34 +620,129 @@
             wrap.style.setProperty("--td-stagger", String(Math.min(staggerIdx, 10)));
         }
 
+        // INLINE EDIT MODE
+        if (editingTaskId === task.id) {
+            const labels = getLabelsList();
+            const dlParts = extractDeadlineFormParts(task.deadlineAt);
+            const prioOpts = [`<option value=""># —</option>`].concat(
+                Array.from({ length: 10 }, (_, i) => {
+                    const n = i + 1;
+                    return `<option value="${n}" ${task.priority === n ? "selected" : ""}>#${n}</option>`;
+                })
+            ).join("");
+            const lblOpts = [`<option value="">No Subject Tag</option>`].concat(
+                labels.map((l) => `<option value="${esc(l)}" ${task.label === l ? "selected" : ""}>${esc(l)}</option>`)
+            ).join("");
+            const estOpts = EST_OPTIONS.map((o) =>
+                `<option value="${o.val}" ${(task.estMins || 0) === o.val ? "selected" : ""}>${o.label}</option>`
+            ).join("");
+
+            wrap.innerHTML = `
+                <div class="td-row is-editing">
+                    <form class="td-edit-form">
+                        <div class="td-edit-row-1">
+                            <input type="text" class="td-edit-input" value="${esc(task.title)}" maxlength="72" required aria-label="Edit task title">
+                            <select class="td-edit-select td-edit-prio" aria-label="Edit priority" data-no-tap-sfx="1">${prioOpts}</select>
+                        </div>
+                        <div class="td-edit-row-2">
+                            <select class="td-edit-select td-edit-label" aria-label="Edit subject" data-no-tap-sfx="1">${lblOpts}</select>
+                            <select class="td-edit-select td-edit-est" aria-label="Edit estimated hours" data-no-tap-sfx="1">${estOpts}</select>
+                        </div>
+                        <div class="td-edit-row-3">
+                            <select class="td-edit-select td-edit-dl-day" aria-label="Edit deadline day" data-no-tap-sfx="1">
+                                <option value="" ${dlParts.dayChoice === "" ? "selected" : ""}>📅 No Deadline</option>
+                                <option value="today" ${dlParts.dayChoice === "today" ? "selected" : ""}>📅 Today</option>
+                                <option value="tomorrow" ${dlParts.dayChoice === "tomorrow" ? "selected" : ""}>📅 Tomorrow</option>
+                            </select>
+                            <input type="time" class="td-edit-time" value="${dlParts.timeStr}" aria-label="Edit deadline time" ${dlParts.dayChoice === "" ? "disabled" : ""}>
+                        </div>
+                        <div class="td-edit-actions">
+                            <button type="button" class="btn-mini td-edit-cancel" data-no-tap-sfx="1">Cancel</button>
+                            <button type="submit" class="btn-primary" style="padding: 4px 12px; font-size: 0.72rem;" data-no-tap-sfx="1">Save</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            const form = wrap.querySelector(".td-edit-form");
+            const dlDaySel = wrap.querySelector(".td-edit-dl-day");
+            const dlTimeInp = wrap.querySelector(".td-edit-time");
+
+            dlDaySel.addEventListener("change", () => {
+                dlTimeInp.disabled = dlDaySel.value === "";
+            });
+
+            wrap.querySelector(".td-edit-cancel").addEventListener("click", () => {
+                editingTaskId = null;
+                renderList(false);
+            });
+
+            form.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const nextTitle = wrap.querySelector(".td-edit-input").value.trim().slice(0, 72);
+                if (!nextTitle) return;
+
+                const dlDay = dlDaySel.value;
+                let nextDeadline = null;
+                if (dlDay === "today" || dlDay === "tomorrow") {
+                    nextDeadline = buildDeadlineMs(dlDay, dlTimeInp.value);
+                    if (dlDay === "today" && nextDeadline <= Date.now()) {
+                        showBanner("PAST TIME BLOCKED", "Pick a future time for Today, or assign the deadline to Tomorrow.");
+                        return;
+                    }
+                }
+
+                task.title = nextTitle;
+                task.priority = normalizePriority(wrap.querySelector(".td-edit-prio").value);
+                task.label = wrap.querySelector(".td-edit-label").value || "";
+                task.estMins = Math.max(0, parseInt(wrap.querySelector(".td-edit-est").value, 10) || 0);
+                task.deadlineAt = nextDeadline;
+
+                editingTaskId = null;
+                playSFX("tick");
+                sortTasksByPriority();
+                saveTasks();
+                renderList(false);
+            });
+
+            return wrap;
+        }
+
+        // NORMAL HORIZONTAL CARD
         const prioText = task.priority != null ? `#${task.priority}` : "#";
-        const prioTier = getPriorityTierClass(task.priority);
+        const prioClass = getPriorityColorClass(task.priority);
 
         wrap.innerHTML = `
-            <div class="td-swipe-bg td-bg-complete"><span>✓ Done</span></div>
-            <div class="td-swipe-bg td-bg-delete"><span>Delete ✕</span></div>
             <div class="td-row ${task.done ? "is-done" : ""}">
                 <button type="button" class="td-retro-check ${task.done ? "checked" : ""}" aria-pressed="${task.done}" aria-label="Toggle ${esc(task.title)}" data-no-tap-sfx="1">
                     ${task.done ? `<span class="td-check-mark">✓</span>` : ""}
                 </button>
-                <div class="td-prio-anchor ${task.done ? "hidden" : ""}">
-                    <button type="button" class="td-prio-badge ${prioTier}" title="${task.priority != null ? `Priority #${task.priority} (tap to change)` : "Tag priority number"}" aria-label="Set priority number" data-no-tap-sfx="1">${prioText}</button>
-                </div>
+
                 <div class="td-row-body">
                     <div class="td-row-top">
+                        <div class="td-prio-anchor ${task.done ? "hidden" : ""}">
+                            <button type="button" class="td-prio-badge ${prioClass}" title="${task.priority != null ? `Priority #${task.priority} (tap to change)` : "Tag priority number"}" aria-label="Set priority number" data-no-tap-sfx="1">${prioText}</button>
+                        </div>
                         <span class="td-row-title">${esc(task.title)}</span>
-                        ${task.label ? `<span class="td-subject-chip" style="--chip-col:${col}">${esc(task.label)}</span>` : ""}
                     </div>
-                    ${task.note ? `<span class="td-row-note">${esc(task.note)}</span>` : ""}
+                    <div class="td-row-meta">
+                        ${task.label ? `<span class="td-subject-chip" style="--chip-col:${col}">${esc(task.label)}</span>` : ""}
+                        ${buildTimeChipHTML(task)}
+                    </div>
                 </div>
-                <div class="td-row-actions">
-                    ${!task.done ? `<button type="button" class="td-focus-btn" title="Launch Animated Timer with this task" data-no-tap-sfx="1">Focus ▶</button>` : ""}
-                    <button type="button" class="garden-del-btn" aria-label="Delete task" data-no-tap-sfx="1">✕</button>
+
+                <div class="td-focus-col ${task.done ? "hidden" : ""}">
+                    <button type="button" class="td-focus-btn" title="Launch Study Timer for this task" data-no-tap-sfx="1">Focus ▶</button>
+                    ${buildDeadlineBadgeHTML(task)}
+                </div>
+
+                <div class="td-util-col">
+                    <button type="button" class="td-util-btn td-edit-btn" title="Edit task, priority, or deadline" aria-label="Edit task" data-no-tap-sfx="1">✎</button>
+                    <button type="button" class="td-util-btn td-del-btn" title="Delete task" aria-label="Delete task" data-no-tap-sfx="1">✕</button>
                 </div>
             </div>
         `;
 
-        const front = wrap.querySelector(".td-row");
         const checkBtn = wrap.querySelector(".td-retro-check");
         const prioAnchor = wrap.querySelector(".td-prio-anchor");
         const prioBtn = wrap.querySelector(".td-prio-badge");
@@ -690,13 +754,15 @@
             openPriorityPopover(task, wrap, prioAnchor);
         });
         wrap.querySelector(".td-focus-btn")?.addEventListener("click", () => launchFocusForTask(task));
-        wrap.querySelector(".garden-del-btn").addEventListener("click", () => deleteTaskWithUndo(task, wrap));
+        wrap.querySelector(".td-edit-btn")?.addEventListener("click", () => {
+            closeAnyPriorityPopover();
+            playSFX("tick");
+            editingTaskId = task.id;
+            renderList(false);
+        });
+        wrap.querySelector(".td-del-btn")?.addEventListener("click", () => deleteTaskWithUndo(task, wrap));
 
-        wireSwipeRow(wrap, front, task);
-
-        if (isNew) {
-            setTimeout(() => wrap.classList.remove("is-entering"), 480);
-        }
+        if (isNew) setTimeout(() => wrap.classList.remove("is-entering"), 480);
         return wrap;
     }
 
@@ -734,17 +800,49 @@
         });
     }
 
+    // Live Deadline Urgency Ticker (updates colors & remaining time every 30s)
+    function refreshDeadlineBadges() {
+        if (editingTaskId !== null) return;
+        document.querySelectorAll(".td-deadline-badge[data-deadline-at]").forEach((el) => {
+            const ts = Number(el.getAttribute("data-deadline-at"));
+            const info = formatDeadlineDisplay(ts);
+            if (!info) return;
+            el.className = `td-deadline-badge ${info.tierClass}`;
+            const cEl = el.querySelector(".td-dl-clock");
+            const rEl = el.querySelector(".td-dl-rem");
+            if (cEl) cEl.textContent = info.clockLine;
+            if (rEl) rEl.textContent = info.remLine;
+        });
+    }
+
     // ==========================================
-    // EVENT WIRING
+    // ADD FORM & FILTER WIRING
     // ==========================================
+    const dlDaySelect = document.getElementById("td-input-dl-day");
+    const dlTimeInput = document.getElementById("td-input-dl-time");
+    dlDaySelect?.addEventListener("change", () => {
+        if (!dlTimeInput) return;
+        dlTimeInput.disabled = dlDaySelect.value === "";
+    });
+
     document.getElementById("td-add-form")?.addEventListener("submit", (e) => {
         e.preventDefault();
         const titleEl = document.getElementById("td-input-title");
         const prioEl = document.getElementById("td-input-priority");
         const labelEl = document.getElementById("td-input-label");
-        const noteEl = document.getElementById("td-input-note");
+        const estEl = document.getElementById("td-input-est");
         const title = (titleEl && titleEl.value || "").trim();
         if (!title) return;
+
+        const dlDay = dlDaySelect ? dlDaySelect.value : "";
+        let deadlineAt = null;
+        if (dlDay === "today" || dlDay === "tomorrow") {
+            deadlineAt = buildDeadlineMs(dlDay, dlTimeInput ? dlTimeInput.value : "21:00");
+            if (dlDay === "today" && deadlineAt <= Date.now()) {
+                showBanner("PAST TIME BLOCKED", "Pick a future time for Today, or switch the deadline to Tomorrow.");
+                return;
+            }
+        }
 
         playSFX("add");
         const newTask = {
@@ -752,15 +850,21 @@
             title,
             priority: normalizePriority(prioEl && prioEl.value),
             label: (labelEl && labelEl.value) || "",
-            note: (noteEl && noteEl.value || "").trim(),
+            estMins: Math.max(0, parseInt(estEl && estEl.value, 10) || 0),
+            loggedMins: 0,
+            deadlineAt,
             done: false
         };
+
         tasks.unshift(newTask);
         sortTasksByPriority();
 
         titleEl.value = "";
         if (prioEl) prioEl.value = "";
-        if (noteEl) noteEl.value = "";
+        if (estEl) estEl.value = "0";
+        if (dlDaySelect) dlDaySelect.value = "";
+        if (dlTimeInput) dlTimeInput.disabled = true;
+
         saveTasks();
         renderSummary(false);
 
@@ -780,6 +884,7 @@
     document.querySelectorAll("#td-status-pills .todo-mini-filter").forEach((btn) => {
         btn.addEventListener("click", () => {
             playSFX("tick");
+            editingTaskId = null;
             activeStatusFilter = btn.getAttribute("data-status") || "all";
             document.querySelectorAll("#td-status-pills .todo-mini-filter").forEach((b) =>
                 b.classList.toggle("active", b === btn)
@@ -835,6 +940,7 @@
     populateLabelSelector();
     renderSummary(false);
     renderList(true);
+    setInterval(refreshDeadlineBadges, 30000);
 
     if (typeof authReady !== "undefined" && authReady && typeof authReady.then === "function") {
         authReady.then(() => {
