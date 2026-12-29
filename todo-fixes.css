@@ -1,12 +1,11 @@
 /* =========================================
-   FOCUSFLOW TO-DO & HABITS POLISH (todo-fixes.css — v43)
-   1. Clean Vertical Breathing Room Below Topbar
-   2. Strict 3-Column Add Bar (Fixes Squished Input, Oversized # Dropdown & Hidden Add Button)
-   3. Non-Clipping Subject Dropdown
-   4. Compact Numbered Priority Badges & Quick-Pick Popover
+   FOCUSFLOW TO-DO REDESIGN & TIMED TASK MANAGER (todo-fixes.css — v48)
+   1. Clean Horizontal Card Layout (Checkbox | # + Title + Subject/Time | Focus + Deadline | ✎/✕)
+   2. 6-Color Numbered Priority Badges (#1 Red -> #6 Blue)
+   3. Calm Breathing Urgency Deadline Animations (Green >12h, Yellow <=12h, Orange <=6h, Red <=3h)
+   4. Inline Task Editor & Clean Filter Spacing
    ========================================= */
 
-/* 1. Breathing room between navbar and To-Do / Habits cards */
 .td-page-shell {
     margin-top: 16px !important;
     gap: 16px !important;
@@ -25,14 +24,13 @@
     }
 }
 
-/* 2. Add Form Row 1 — Strict 3-Column Grid (Overrides Global select { width: 100% }) */
+/* --- ADD TASK FORM (3 CLEAN ROWS) --- */
 .td-add-row-1 {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) 72px auto !important;
     align-items: stretch !important;
     gap: 8px !important;
     width: 100% !important;
-    max-width: 100% !important;
     box-sizing: border-box !important;
 }
 
@@ -40,7 +38,6 @@
 .td-add-row-1 input[type="text"] {
     width: 100% !important;
     min-width: 0 !important;
-    max-width: 100% !important;
     box-sizing: border-box !important;
 }
 
@@ -49,7 +46,6 @@
     width: 72px !important;
     min-width: 72px !important;
     max-width: 72px !important;
-    height: auto !important;
     padding: 0 6px !important;
     border-radius: 8px;
     border: 1.5px solid var(--border);
@@ -62,77 +58,156 @@
     box-sizing: border-box !important;
 }
 
-.td-prio-select:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
 .td-add-row-1 .td-add-submit {
     width: auto !important;
     min-width: 64px !important;
     padding: 0 14px !important;
     white-space: nowrap !important;
-    flex-shrink: 0 !important;
     box-sizing: border-box !important;
 }
 
-/* 3. Add Form Row 2 — Non-Clipping Subject Select & Note Input */
-.td-add-row-2 {
+.td-add-row-2,
+.td-add-row-3 {
     display: grid !important;
-    grid-template-columns: minmax(150px, 0.44fr) minmax(0, 1fr) !important;
+    grid-template-columns: 1fr 1fr !important;
     gap: 8px !important;
     width: 100% !important;
     box-sizing: border-box !important;
 }
 
-.td-subject-select {
+.td-subject-select,
+.td-est-select,
+.td-dl-day-select,
+.td-dl-time-input {
     width: 100% !important;
     min-width: 0 !important;
-    padding-right: 24px !important;
-    text-overflow: ellipsis;
+    height: 36px;
+    padding: 0 10px !important;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.76rem;
     box-sizing: border-box !important;
 }
 
-.td-add-row-2 input[type="text"] {
-    width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
+.td-dl-time-input:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
 }
 
-@media (max-width: 520px) {
-    .td-add-row-1 {
-        grid-template-columns: minmax(0, 1fr) 64px auto !important;
-        gap: 6px !important;
-    }
-
-    .td-add-row-1 #td-input-priority,
-    .td-prio-select {
-        width: 64px !important;
-        min-width: 64px !important;
-        max-width: 64px !important;
-        font-size: 0.54rem;
-    }
-
-    .td-add-row-1 .td-add-submit {
-        min-width: 56px !important;
-        padding: 0 10px !important;
-    }
-
-    .td-add-row-2 {
-        grid-template-columns: 1fr !important;
-    }
+/* Filter Bar Breathing Room */
+.td-filter-spaced {
+    margin-top: 6px !important;
+    margin-bottom: 14px !important;
+    padding-bottom: 4px;
 }
 
-/* 4. Priority Number Badge on Ongoing Tasks */
+/* --- REDESIGNED HORIZONTAL TASK CARD --- */
+.td-clean-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.td-swipe-wrap {
+    overflow: visible;
+    border-radius: 12px;
+}
+
 .td-swipe-wrap.has-prio-open {
-    overflow: visible !important;
-    z-index: 30;
+    z-index: 35;
 }
 
-.td-swipe-wrap.has-prio-open .td-row {
-    overflow: visible !important;
+.td-row {
+    display: grid !important;
+    grid-template-columns: 28px minmax(0, 1fr) auto 28px !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 11px 11px !important;
+    border-radius: 12px;
+    box-sizing: border-box;
 }
 
+.td-row.is-editing {
+    display: block !important;
+    padding: 12px !important;
+}
+
+/* Center Column: (# + Title) on top, (Subject + Time Progress) below */
+.td-row-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.td-row-top {
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.td-row-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    min-width: 0;
+}
+
+.td-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Timed Study Progress Pill (e.g. 45m / 2h) */
+.td-time-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    line-height: 1.2;
+}
+
+.td-time-chip.is-met {
+    border-color: #2fbf8f;
+    color: #2fbf8f;
+    background: rgba(47, 191, 143, 0.14);
+}
+
+.td-time-mini-bar {
+    width: 34px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--surface-2);
+    overflow: hidden;
+    display: inline-block;
+}
+
+.td-time-mini-fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+}
+
+.td-time-chip.is-met .td-time-mini-fill {
+    background: #2fbf8f;
+}
+
+/* --- 6-COLOR CIRCULAR/PILL PRIORITY BADGES --- */
 .td-prio-anchor {
     position: relative;
     display: inline-flex;
@@ -147,47 +222,255 @@
     min-width: 28px;
     height: 24px;
     padding: 0 6px;
-    border-radius: 6px;
+    border-radius: 999px;
     border: 1.5px solid var(--border);
     background: var(--surface-2);
     color: var(--muted);
     font-family: "Silkscreen", monospace;
-    font-size: 0.54rem;
+    font-size: 0.52rem;
     line-height: 1;
     cursor: pointer;
     flex-shrink: 0;
-    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
 }
 
 .td-prio-badge:hover {
-    border-color: var(--accent);
-    color: var(--text);
     transform: translateY(-1px);
 }
 
-/* Priority #1 — Top Focus Gold */
-.td-prio-badge.prio-top {
-    border-color: #d99226;
-    background: rgba(245, 176, 65, 0.22);
-    color: #f5b041;
-    box-shadow: 0 0 8px rgba(245, 176, 65, 0.22);
+/* #1 Red • #2 Green • #3 Sky Blue • #4 Purple • #5 Orange • #6 Deep Blue */
+.td-prio-badge.prio-1 {
+    border-color: #e74c3c;
+    background: rgba(231, 76, 60, 0.22);
+    color: #ff6b5c;
+    box-shadow: 0 0 8px rgba(231, 76, 60, 0.25);
 }
-
-/* Priority #2 - #3 — High Priority Accent */
-.td-prio-badge.prio-high {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
+.td-prio-badge.prio-2 {
+    border-color: #2ecc71;
+    background: rgba(46, 204, 113, 0.20);
+    color: #4be38a;
 }
-
-/* Priority #4+ — Clean Ranked Tag */
-.td-prio-badge.prio-norm {
-    border-color: color-mix(in srgb, var(--text) 35%, var(--border));
+.td-prio-badge.prio-3 {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.20);
+    color: #67d2ff;
+}
+.td-prio-badge.prio-4 {
+    border-color: #a855f7;
+    background: rgba(168, 85, 247, 0.20);
+    color: #c78aff;
+}
+.td-prio-badge.prio-5 {
+    border-color: #f97316;
+    background: rgba(249, 115, 22, 0.22);
+    color: #ff984f;
+}
+.td-prio-badge.prio-6 {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.22);
+    color: #70a8ff;
+}
+.td-prio-badge.prio-other {
+    border-color: var(--text);
     background: var(--surface);
     color: var(--text);
 }
 
-/* Quick-Pick Priority Number Popover */
+/* --- RIGHT-CENTER COLUMN: FOCUS ▶ + DEADLINE BADGE BELOW IT --- */
+.td-focus-col {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 5px;
+    min-width: 84px;
+    flex-shrink: 0;
+}
+
+.td-focus-col .td-focus-btn {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+    padding: 7px 10px !important;
+    font-size: 0.68rem !important;
+    white-space: nowrap;
+}
+
+/* Calm Breathing Deadline Badge */
+.td-deadline-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 4px 7px;
+    border-radius: 7px;
+    border: 1.5px solid transparent;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.td-dl-clock {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.48rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
+.td-dl-rem {
+    font-size: 0.6rem;
+    font-weight: 700;
+    opacity: 0.92;
+    white-space: nowrap;
+}
+
+/* > 12h remaining: Calm Green */
+.td-deadline-badge.dl-green {
+    border-color: rgba(46, 204, 113, 0.75);
+    background: rgba(46, 204, 113, 0.14);
+    color: #46e388;
+    animation: dlCalmGreen 4.2s ease-in-out infinite;
+}
+
+/* <= 12h remaining: Calm Yellow */
+.td-deadline-badge.dl-yellow {
+    border-color: rgba(241, 196, 15, 0.85);
+    background: rgba(241, 196, 15, 0.16);
+    color: #ffd84d;
+    animation: dlCalmYellow 3.8s ease-in-out infinite;
+}
+
+/* <= 6h remaining: Calm Orange */
+.td-deadline-badge.dl-orange {
+    border-color: rgba(249, 115, 22, 0.9);
+    background: rgba(249, 115, 22, 0.18);
+    color: #ffa257;
+    animation: dlCalmOrange 3.4s ease-in-out infinite;
+}
+
+/* <= 3h remaining or Overdue: Calm Red */
+.td-deadline-badge.dl-red {
+    border-color: rgba(231, 76, 60, 0.95);
+    background: rgba(231, 76, 60, 0.20);
+    color: #ff7a6b;
+    animation: dlCalmRed 2.8s ease-in-out infinite;
+}
+
+@keyframes dlCalmGreen {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.08); }
+    50%      { box-shadow: 0 0 9px 1px rgba(46, 204, 113, 0.28); }
+}
+@keyframes dlCalmYellow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(241, 196, 15, 0.10); }
+    50%      { box-shadow: 0 0 10px 1px rgba(241, 196, 15, 0.34); }
+}
+@keyframes dlCalmOrange {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.12); }
+    50%      { box-shadow: 0 0 11px 1px rgba(249, 115, 22, 0.38); }
+}
+@keyframes dlCalmRed {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.14); }
+    50%      { box-shadow: 0 0 12px 2px rgba(231, 76, 60, 0.44); }
+}
+
+/* Light-theme readability boost for deadline badges */
+[data-theme="retro-sage"] .td-deadline-badge.dl-green,
+[data-theme="mocha-journal"] .td-deadline-badge.dl-green { color: #167a42; }
+[data-theme="retro-sage"] .td-deadline-badge.dl-yellow,
+[data-theme="mocha-journal"] .td-deadline-badge.dl-yellow { color: #8c6a00; }
+[data-theme="retro-sage"] .td-deadline-badge.dl-orange,
+[data-theme="mocha-journal"] .td-deadline-badge.dl-orange { color: #b84b06; }
+[data-theme="retro-sage"] .td-deadline-badge.dl-red,
+[data-theme="mocha-journal"] .td-deadline-badge.dl-red { color: #b82518; }
+
+/* --- FAR RIGHT COLUMN: ✎ EDIT ABOVE ✕ DELETE --- */
+.td-util-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.td-util-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.td-util-btn.td-edit-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.td-util-btn.td-del-btn:hover {
+    border-color: #e74c3c;
+    color: #e74c3c;
+    background: rgba(231, 76, 60, 0.14);
+}
+
+/* --- INLINE TASK EDITOR --- */
+.td-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.td-edit-row-1 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 68px;
+    gap: 7px;
+}
+
+.td-edit-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+}
+
+.td-edit-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+}
+
+.td-edit-input,
+.td-edit-select,
+.td-edit-time {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.75rem;
+    box-sizing: border-box;
+}
+
+.td-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-top: 2px;
+}
+
+/* --- QUICK PRIORITY POPOVER --- */
 .td-prio-popover {
     position: absolute;
     top: calc(100% + 6px);
@@ -211,7 +494,6 @@
     font-family: "Silkscreen", monospace;
     font-size: 0.5rem;
     color: var(--muted);
-    letter-spacing: 0.4px;
 }
 
 .td-prio-pop-grid {
@@ -229,7 +511,6 @@
     font-family: "Silkscreen", monospace;
     font-size: 0.54rem;
     cursor: pointer;
-    transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .td-prio-num-btn:hover,
@@ -277,7 +558,27 @@
     border-color: var(--ink);
 }
 
-.td-prio-pop-clear:hover {
-    border-color: #d9534f;
-    color: #d9534f;
+@media (max-width: 480px) {
+    .td-add-row-1 {
+        grid-template-columns: minmax(0, 1fr) 64px auto !important;
+        gap: 6px !important;
+    }
+
+    .td-add-row-1 #td-input-priority,
+    .td-prio-select {
+        width: 64px !important;
+        min-width: 64px !important;
+        max-width: 64px !important;
+        font-size: 0.54rem;
+    }
+
+    .td-row {
+        grid-template-columns: 24px minmax(0, 1fr) auto 26px !important;
+        gap: 7px !important;
+        padding: 10px 8px !important;
+    }
+
+    .td-focus-col {
+        min-width: 74px;
+    }
 }
