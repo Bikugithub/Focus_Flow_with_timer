@@ -31,7 +31,8 @@
         })();
     </script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="analytics.css?v=34">
+    <link rel="stylesheet" href="core-fixes.css?v=55">
+    <link rel="stylesheet" href="analytics.css?v=55">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -56,6 +57,7 @@
                 <a href="index.html" class="nav-link">Study Timer</a>
                 <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
                 <a href="zen.html" class="nav-link">Mindfulness</a>
+                <a href="sleep-space.html" class="nav-link">Sleep Space</a>
                 <a href="analytics.html" class="nav-link active">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="achievements.html" class="nav-link">Achievements</a>
@@ -89,7 +91,7 @@
             </header>
 
             <main class="stack-layout an-dashboard-shell">
-                <!-- 1. TOP ROW: STUDY STREAK (GLITTERING GLOW) + COLLAPSIBLE LAST 7 DAYS -->
+                <!-- 1. TOP ROW: STUDY STREAK + COLLAPSIBLE LAST 7 DAYS -->
                 <section class="an-top-row">
                     <div class="card metric-card an-streak-card" id="an-streak-card">
                         <div class="an-streak-head">
@@ -205,7 +207,7 @@
                             <div class="dwa-timeline-card an-timeline-full">
                                 <div class="dwa-timeline-head">
                                     <div class="an-tl-title-group">
-                                        <span class="dwa-timeline-title">TODAY'S TIMELINE</span>
+                                        <span id="dwa-timeline-heading" class="dwa-timeline-title">TODAY'S TIMELINE</span>
                                         <span class="an-tl-day-pill"><b id="dwa-day-mins">0m</b> • <span id="dwa-day-count">0 sessions</span></span>
                                     </div>
                                     <span class="dwa-timeline-sub">Tap ✕ to delete</span>
@@ -217,7 +219,7 @@
                         </div>
                     </div>
 
-                    <!-- Hidden Compatibility Shim for Removed Summary Box IDs -->
+                    <!-- Hidden Compatibility Shim -->
                     <div class="hidden" aria-hidden="true">
                         <span id="dwa-trend-pill"></span>
                         <span id="dwa-top-label-dot"></span>
@@ -226,17 +228,15 @@
                         <div id="dwa-goal-fill"></div>
                     </div>
 
-                    <!-- Vertical Subject Bar Chart with Highlighted Time Badges -->
+                    <!-- Vertical Subject Bar Chart -->
                     <div class="dwa-fullwidth-stack-wrap an-vbar-section">
                         <div class="dwa-stack-head">
                             <span class="dwa-timeline-title">DAY SUBJECT MIX</span>
                             <span id="dwa-stack-caption" class="dwa-timeline-sub">Vertical breakdown</span>
                         </div>
 
-                        <!-- Hidden raw container populated by script.js -->
                         <div id="dwa-stacked-bar" class="hidden" aria-hidden="true"></div>
 
-                        <!-- Visible Animated Vertical Column Chart -->
                         <div id="dwa-vertical-bars" class="an-vbar-chart" role="img" aria-label="Selected day subject breakdown bar chart">
                             <div class="an-vbar-empty">No sessions logged on this day.</div>
                         </div>
@@ -277,6 +277,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
-    <script src="analytics-ui.js?v=34"></script>
+    <script src="analytics-ui.js?v=55"></script>
 </body>
 </html>
