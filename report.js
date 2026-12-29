@@ -1,3 +1,8 @@
+// ==========================================
+// FOCUSFLOW RETRO REPORT STUDIO (report.js — v55)
+// Exact Total Alignment with Analytics • Fast Slide 2 Receipt Reveal
+// Cloud Sync Refresh Listener • 9 Animated Scenes + Web Audio Export
+// ==========================================
 (function () {
     const canvas = document.getElementById("report-canvas");
     if (!canvas) return;
@@ -33,10 +38,10 @@
     }));
 
     const state = {
-        period: "yearly", // weekly | monthly | yearly
+        period: "yearly",
         anchorDate: new Date(),
         useSample: false,
-        audioTrack: "musicbox", // musicbox | rainchimes | synthpad | silent
+        audioTrack: "musicbox",
         isAudioPreviewing: false,
         sceneIndex: 0,
         sceneTime: 0,
@@ -154,7 +159,6 @@
 
     // ==========================================
     // PROCEDURAL RETRO CALMING AUDIO ENGINE
-    // (100% Web Audio — Works for Live Preview & .webm Export)
     // ==========================================
     let activeAudioSession = null;
 
@@ -216,7 +220,6 @@
             osc.stop(now + dur + 0.06);
         }
 
-        // TRACK 1: Lo-Fi Music Box (Pentatonic 8-bit/Celesta Arpeggio)
         if (trackId === "musicbox") {
             const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
             const pattern = [0, 2, 4, 5, 4, 2, 3, 5, 7, 5, 3, 1, 2, 4, 6, 4];
@@ -235,10 +238,7 @@
             }
             tickBox();
             timers.push(setInterval(tickBox, 460));
-        }
-
-        // TRACK 2: Cozy Rain & Chimes (Filtered Rain Bed + Harmonic Bells)
-        else if (trackId === "rainchimes") {
+        } else if (trackId === "rainchimes") {
             const bufSize = aCtx.sampleRate * 3;
             const buf = aCtx.createBuffer(1, bufSize, aCtx.sampleRate);
             const data = buf.getChannelData(0);
@@ -276,15 +276,12 @@
             }
             tickChime();
             timers.push(setInterval(tickChime, 1650));
-        }
-
-        // TRACK 3: Dreamy Synth Pad (Slow-Breathing Retro Chords)
-        else if (trackId === "synthpad") {
+        } else if (trackId === "synthpad") {
             const chords = [
-                [261.63, 329.63, 392.0, 493.88], // Cmaj7
-                [220.0,  261.63, 329.63, 392.0], // Am7
-                [174.61, 220.0,  261.63, 329.63],// Fmaj7
-                [196.0,  246.94, 293.66, 392.0]  // G6
+                [261.63, 329.63, 392.0, 493.88],
+                [220.0,  261.63, 329.63, 392.0],
+                [174.61, 220.0,  261.63, 329.63],
+                [196.0,  246.94, 293.66, 392.0]
             ];
             let cStep = 0;
             function tickPad() {
@@ -358,7 +355,7 @@
     }
 
     // ==========================================
-    // METRICS ENGINE (WEEKLY / MONTHLY / YEARLY)
+    // METRICS ENGINE (ALIGNED WITH ANALYTICS)
     // ==========================================
     function getRangeInfo() {
         const a = state.anchorDate;
@@ -395,12 +392,19 @@
         const range = getRangeInfo();
         const startKey = toDateKey(range.start);
         const endKey = toDateKey(range.end);
+        const todayStr = toDateKey(new Date());
 
         const rawLogs = state.useSample
             ? generateSampleLogs(range.start, range.end)
             : getSourceLogs();
 
-        const logs = rawLogs.filter((item) => item && item.date >= startKey && item.date <= endKey);
+        const logs = rawLogs.filter((item) => {
+            if (!item || !item.date) return false;
+            const m = Number(item.minutes) || 0;
+            if (m <= 0) return false;
+            if (!state.useSample && item.date > todayStr) return false;
+            return item.date >= startKey && item.date <= endKey;
+        });
 
         let totalMins = 0;
         const dayMap = {};
@@ -411,7 +415,7 @@
         const weekdayActiveDays = Array.from({ length: 7 }, () => new Set());
 
         logs.forEach((item) => {
-            const mins = Math.max(1, Number(item.minutes) || 0);
+            const mins = Number(item.minutes) || 0;
             totalMins += mins;
 
             const dKey = item.date;
@@ -638,7 +642,7 @@
             return;
         }
 
-        // SCENE 2: RETRO PURPLE CALCULATOR + PRINTING RECEIPT
+        // SCENE 2: RETRO PURPLE CALCULATOR + PRINTING RECEIPT (FAST REVEAL)
         if (sceneIdx === 1) {
             drawGraphPaper("#ece6fa", "rgba(75,55,130,0.08)");
             drawBadge("TOTAL FOCUS TIME", 58, "#ffd166", "#1f1d2b");
@@ -646,7 +650,7 @@
             drawRetroBox(46, 118, 448, 224, "#8b72cf", "#1f1d2b", 26, 8);
             drawRetroBox(72, 146, 396, 118, "#d4e6b5", "#1f1d2b", 14, 0);
 
-            const animMins = st.totalMins * easeOutCubic(Math.min(1, p * 1.9));
+            const animMins = st.totalMins * easeOutCubic(Math.min(1, p * 2.2));
             ctx.fillStyle = "#1f2e1c";
             ctx.font = "800 14px 'Space Mono', 'Courier New', monospace";
             ctx.textAlign = "left";
@@ -663,9 +667,9 @@
             ctx.roundRect(76, 294, 388, 18, 9);
             ctx.fill();
 
-            const printProgress = easeOutCubic(Math.min(1, p * 1.55));
+            const printProgress = easeOutCubic(Math.min(1, 0.38 + p * 2.1));
             const maxReceiptH = 540;
-            const curH = Math.max(60, maxReceiptH * printProgress);
+            const curH = Math.max(210, maxReceiptH * printProgress);
 
             ctx.save();
             ctx.beginPath();
@@ -705,7 +709,7 @@
                 ctx.fillRect(156, ry + 3, barMaxW, 14);
                 if (fillW > 0) {
                     ctx.fillStyle = "#7c67c4";
-                    ctx.fillRect(156, ry + 3, fillW, 14);
+                    ctx.fillRect(156, ry + 3, Math.max(4, fillW), 14);
                 }
 
                 ctx.fillStyle = "#1f1d2b";
@@ -1020,7 +1024,7 @@
             return;
         }
 
-        // SCENE 7: TOP 5 SUBJECTS / LABELS (WITH AUTO CONTRAST INK)
+        // SCENE 7: TOP 5 SUBJECTS / LABELS
         if (sceneIdx === 6) {
             drawGraphPaper("#eaf4fb", "rgba(46,125,184,0.08)");
             drawBadge("TOP 5 FOCUS LABELS", 64, "#65a7d6", "#ffffff");
@@ -1047,7 +1051,6 @@
 
                 drawRetroBox(46 + xOff, y, 448, 98, "#fffdf6", "#1f1d2b", 18, 7);
 
-                // Rank sticker with automatic contrast text color
                 drawRetroBox(64 + xOff, y + 19, 60, 60, item.color, "#1f1d2b", 14, 3);
                 ctx.fillStyle = getContrastInk(item.color);
                 ctx.textAlign = "center";
@@ -1079,7 +1082,7 @@
             return;
         }
 
-        // SCENE 8: MY DAY SNOWGLOBE (WITH TWINKLING PIXEL STARS)
+        // SCENE 8: MY DAY SNOWGLOBE
         if (sceneIdx === 7) {
             const isNight = p >= 0.72;
             const grad = ctx.createLinearGradient(0, 0, 0, H);
@@ -1096,7 +1099,6 @@
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, W, H);
 
-            // Twinkling pixel stars in night phase
             if (isNight) {
                 NIGHT_STARS.forEach((s) => {
                     const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 3.2 + s.phase));
@@ -1121,7 +1123,6 @@
             ctx.stroke();
             ctx.clip();
 
-            // Mini stars inside dome at night
             if (p >= 0.55) {
                 NIGHT_STARS.slice(0, 14).forEach((s, i) => {
                     const sx = gx - 130 + ((i * 53) % 260);
@@ -1580,8 +1581,8 @@
         if (state.isRecording) return;
         const d = state.anchorDate;
         if (state.period === "weekly") d.setDate(d.getDate() + 7);
-        else if (state.period === "monthly") d.setMonth(d.getMonth() + 1);
-        else d.setFullYear(d.getFullYear() + 1);
+        else if (state.period === "monthly") d.setMonth(d.getMonth() - 1);
+        else d.setFullYear(d.getFullYear() - 1);
         rebuildStats(true);
     });
 
@@ -1591,7 +1592,6 @@
         rebuildStats(true);
     });
 
-    // Audio selector & preview toggle
     document.querySelectorAll("#report-audio-group .report-audio-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             if (state.isRecording) return;
@@ -1654,9 +1654,13 @@
     dlVideoBtn?.addEventListener("click", downloadReportVideo);
     document.getElementById("btn-download-receipt")?.addEventListener("click", downloadReceiptPNG);
 
-    // Boot
+    // Boot & sync listeners
     rebuildStats(true);
     requestAnimationFrame(tick);
+
+    if (window.FocusFlowCloud && typeof window.FocusFlowCloud.onSynced === "function") {
+        window.FocusFlowCloud.onSynced(() => rebuildStats(false));
+    }
 
     if (typeof authReady !== "undefined" && authReady && typeof syncLogsFromCloud === "function") {
         authReady.then(() => syncLogsFromCloud().then(() => rebuildStats(false)));
