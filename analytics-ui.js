@@ -1,18 +1,42 @@
 // ==========================================
-// FOCUSFLOW ANALYTICS INTERACTIVE UI (analytics-ui.js — v34)
-// Glittering Theme Streak Glow • Collapsible Staggered 7-Day Drawer
-// 7-Day/Month Day-Off Cap • Full-Height Animated Timeline
-// Vertical Subject Bars with Highlighted Bar-Hugging Time Pills
-// Zero-Flash Theme Persistence Mirror
+// FOCUSFLOW ANALYTICS INTERACTIVE UI (analytics-ui.js — v55)
+// Instant Zero-Flash Sync • Glittering Theme Streak Glow
+// Collapsible Staggered 7-Day Drawer • 7-Day/Month Day-Off Cap
+// Dynamic Date Timeline Header • Crisp Vertical Subject Bars (No Cutoff)
 // ==========================================
 (function () {
     if (!document.getElementById("dwa-card")) return;
 
     const MAX_DAYOFFS_PER_MONTH = 7;
 
+    // Inject lightweight polish overrides so vertical bars stay visible and labels never truncate unnecessarily
+    (function injectAnalyticsOverrides() {
+        if (document.getElementById("an-v55-overrides")) return;
+        const style = document.createElement("style");
+        style.id = "an-v55-overrides";
+        style.textContent = `
+            .an-vbar-fill {
+                min-height: 20px !important;
+                min-width: 28px;
+                border: 1.5px solid rgba(255, 255, 255, 0.22);
+                box-sizing: border-box;
+            }
+            .an-vbar-label {
+                white-space: normal !important;
+                overflow: visible !important;
+                text-overflow: clip !important;
+                word-break: normal !important;
+                overflow-wrap: break-word;
+                text-align: center;
+                line-height: 1.25;
+                max-width: 112px !important;
+            }
+        `;
+        document.head.appendChild(style);
+    })();
+
     // ------------------------------------------
     // 1. GLITTERING CURRENT STREAK CONTROLLER
-    // Glows when streak >= 1, turns completely OFF at 0
     // ------------------------------------------
     const streakCard = document.getElementById("an-streak-card");
     const streakValEl = document.getElementById("metric-streak");
@@ -38,7 +62,7 @@
     }
 
     // ------------------------------------------
-    // 2. COLLAPSIBLE LAST 7 DAYS DRAWER (STAGGERED FLOATING POP-UP)
+    // 2. COLLAPSIBLE LAST 7 DAYS DRAWER
     // ------------------------------------------
     const btn7d = document.getElementById("btn-toggle-7days");
     const drawer7d = document.getElementById("an-7days-drawer");
@@ -113,8 +137,9 @@
     function isSelectedDayOff() {
         if (dayOffBanner && !dayOffBanner.classList.contains("hidden")) return true;
         if (dayOffBtn) {
+            if (dayOffBtn.classList.contains("is-active")) return true;
             const t = (dayOffBtn.textContent || "").toLowerCase();
-            if (t.includes("clear") || t.includes("remove") || t.includes("unmark")) return true;
+            if (t.includes("(on)") || t.includes("clear") || t.includes("remove") || t.includes("unmark")) return true;
         }
         return false;
     }
@@ -152,10 +177,38 @@
     }
 
     // ------------------------------------------
-    // 4. FULL-HEIGHT ANIMATED SESSION TIMELINE
+    // 4. DYNAMIC TIMELINE HEADER & ANIMATED SESSION TIMELINE
     // ------------------------------------------
     const timelineListEl = document.getElementById("dwa-timeline-list");
+    const selectedBadgeEl = document.getElementById("dwa-selected-badge");
+    const timelineHeadingEl = document.getElementById("dwa-timeline-heading") || document.querySelector(".an-tl-title-group .dwa-timeline-title");
+    const MONTHS_SHORT = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
     let tlAnimLock = false;
+
+    function syncTimelineHeading() {
+        if (!timelineHeadingEl || !selectedBadgeEl) return;
+        const raw = (selectedBadgeEl.textContent || "").trim();
+        if (!raw || raw.toLowerCase() === "today") {
+            timelineHeadingEl.textContent = "TODAY'S TIMELINE";
+            return;
+        }
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) {
+            const mo = MONTHS_SHORT[Math.max(0, Math.min(11, parseInt(m[2], 10) - 1))];
+            const dy = parseInt(m[3], 10);
+            timelineHeadingEl.textContent = `${mo} ${dy} TIMELINE`;
+        } else {
+            timelineHeadingEl.textContent = `${raw.toUpperCase()} TIMELINE`;
+        }
+    }
+
+    if (selectedBadgeEl) {
+        new MutationObserver(syncTimelineHeading).observe(selectedBadgeEl, {
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
+    }
 
     function animateTimelineItems() {
         if (!timelineListEl || tlAnimLock) return;
@@ -174,7 +227,7 @@
     }
 
     // ------------------------------------------
-    // 5. VERTICAL SUBJECT BAR CHART WITH HIGHLIGHTED TIME PILLS
+    // 5. VERTICAL SUBJECT BAR CHART WITH VISIBLE BARS & FULL LABELS
     // ------------------------------------------
     const rawStackEl = document.getElementById("dwa-stacked-bar");
     const vBarsEl = document.getElementById("dwa-vertical-bars");
@@ -203,6 +256,14 @@
         return `${m}m`;
     }
 
+    function resolveBarColor(el) {
+        const inlineBg = (el.style.backgroundColor || el.style.background || "").trim();
+        if (inlineBg && inlineBg !== "transparent" && inlineBg !== "rgba(0, 0, 0, 0)") return inlineBg;
+        const compBg = (window.getComputedStyle(el).backgroundColor || "").trim();
+        if (compBg && compBg !== "transparent" && compBg !== "rgba(0, 0, 0, 0)") return compBg;
+        return "var(--accent)";
+    }
+
     function renderVerticalSubjectBars() {
         if (!rawStackEl || !vBarsEl) return;
 
@@ -218,16 +279,17 @@
 
         const data = children.map((el, idx) => {
             const rawText = (el.textContent || "").trim();
-            const parts = rawText.split(/[•·—-]/);
-            const name = (parts[0] || `Subject ${idx + 1}`).trim();
-            const mins = parseMinutesFromText(parts[1] || rawText);
-            const cs = window.getComputedStyle(el);
-            const color = el.style.backgroundColor || el.style.background || cs.backgroundColor || "var(--accent)";
+            const bulletIdx = rawText.lastIndexOf("•");
+            const name = (bulletIdx >= 0 ? rawText.slice(0, bulletIdx) : rawText).trim() || `Subject ${idx + 1}`;
+            const minsPart = bulletIdx >= 0 ? rawText.slice(bulletIdx + 1) : rawText;
+            const mins = parseMinutesFromText(minsPart);
+            const color = resolveBarColor(el);
             return { name, mins, color };
         }).filter((d) => d.mins > 0);
 
         if (!data.length) {
             vBarsEl.innerHTML = `<div class="an-vbar-empty">No sessions logged on this day.</div>`;
+            if (stackCaptionEl) stackCaptionEl.textContent = "Vertical breakdown";
             return;
         }
 
@@ -241,9 +303,8 @@
 
         vBarsEl.innerHTML = "";
         data.forEach((item, idx) => {
-            // Smooth visual curve so small bars remain readable next to 1h+ bars
             const ratio = item.mins / maxMins;
-            const barPx = Math.max(16, Math.round(Math.pow(ratio, 0.65) * 98));
+            const barPx = Math.max(22, Math.round(Math.pow(ratio, 0.65) * 98));
 
             const col = document.createElement("div");
             col.className = "an-vbar-col";
@@ -281,19 +342,23 @@
     });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-    // Initial sync
+    // Immediate synchronous sync + post-auth/cloud sync (prevents reload zero-out)
     function runAllSyncs() {
         syncStreakGlow();
         sync7dPreview();
         syncDayOffQuota();
+        syncTimelineHeading();
         animateTimelineItems();
         renderVerticalSubjectBars();
     }
 
-    setTimeout(runAllSyncs, 60);
-    setTimeout(runAllSyncs, 350);
+    runAllSyncs();
+    requestAnimationFrame(runAllSyncs);
 
+    if (typeof authReady !== "undefined" && authReady && typeof authReady.then === "function") {
+        authReady.then(() => setTimeout(runAllSyncs, 50));
+    }
     if (window.FocusFlowCloud && typeof window.FocusFlowCloud.onSynced === "function") {
-        window.FocusFlowCloud.onSynced(() => setTimeout(runAllSyncs, 80));
+        window.FocusFlowCloud.onSynced(() => setTimeout(runAllSyncs, 50));
     }
 })();
