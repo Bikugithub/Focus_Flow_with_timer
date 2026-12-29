@@ -1,6 +1,7 @@
 // ==========================================
-// FOCUSFLOW DAILY HABITS ENGINE (habits.js)
+// FOCUSFLOW DAILY HABITS ENGINE (habits.js — v39)
 // Individual Dot Sheets • Color-Matched Animated Flames
+// Soft Non-Overlapping Micro-SFX (Zero Collision with Global Clicks)
 // Inline Habit Name & Color Editing (Preserves Full History)
 // ==========================================
 (function () {
@@ -64,7 +65,7 @@
         return s.sound !== false;
     }
 
-    // Pure Web Audio Micro-SFX
+    // Soft, Clean Web Audio Micro-SFX (No Harsh Triangle Pops or Overlaps)
     let hbAudioCtx = null;
     function playSFX(kind) {
         if (!isSoundEnabled()) return;
@@ -74,13 +75,13 @@
         if (hbAudioCtx.state === "suspended") hbAudioCtx.resume().catch(() => {});
         const now = hbAudioCtx.currentTime;
 
-        function tone(freq, offset, dur, wave, peak) {
+        function tone(freq, offset, dur, peak) {
             const osc = hbAudioCtx.createOscillator();
             const g = hbAudioCtx.createGain();
-            osc.type = wave || "sine";
+            osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now + offset);
             g.gain.setValueAtTime(0.0001, now + offset);
-            g.gain.exponentialRampToValueAtTime(peak || 0.1, now + offset + 0.015);
+            g.gain.exponentialRampToValueAtTime(peak || 0.06, now + offset + 0.014);
             g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
             osc.connect(g);
             g.connect(hbAudioCtx.destination);
@@ -88,20 +89,22 @@
             osc.stop(now + offset + dur + 0.04);
         }
 
-        if (kind === "click") {
-            tone(520, 0, 0.05, "triangle", 0.045);
+        if (kind === "swatch") {
+            tone(460, 0, 0.032, 0.022);
+        } else if (kind === "click") {
+            tone(500, 0, 0.04, 0.03);
         } else if (kind === "check") {
-            tone(587.33, 0, 0.11, "triangle", 0.11);
-            tone(880.0, 0.055, 0.17, "sine", 0.10);
+            tone(523.25, 0, 0.095, 0.075);
+            tone(783.99, 0.055, 0.16, 0.075);
         } else if (kind === "uncheck") {
-            tone(340, 0, 0.09, "sine", 0.06);
+            tone(330, 0, 0.065, 0.035);
         } else if (kind === "delete") {
-            tone(270, 0, 0.08, "triangle", 0.055);
-            tone(205, 0.045, 0.09, "sine", 0.045);
+            tone(260, 0, 0.075, 0.04);
+            tone(196, 0.045, 0.085, 0.032);
         } else if (kind === "perfect") {
-            tone(523.25, 0.00, 0.22, "triangle", 0.12);
-            tone(659.25, 0.10, 0.24, "triangle", 0.12);
-            tone(783.99, 0.20, 0.38, "sine", 0.14);
+            tone(523.25, 0.00, 0.20, 0.08);
+            tone(659.25, 0.09, 0.22, 0.08);
+            tone(783.99, 0.18, 0.36, 0.095);
         }
     }
 
@@ -223,8 +226,9 @@
             btn.setAttribute("role", "radio");
             btn.setAttribute("aria-label", col.name);
             btn.setAttribute("aria-checked", String(store.selectedColor === col.hex));
+            btn.setAttribute("data-no-tap-sfx", "1");
             btn.addEventListener("click", () => {
-                playSFX("click");
+                playSFX("swatch");
                 store.selectedColor = col.hex;
                 saveStore();
                 renderColorSwatches();
@@ -364,20 +368,20 @@
                 const isDone = Boolean(habit.history && habit.history[k]);
                 const isToday = k === today;
                 const label = `${formatShortDate(k)} • ${isDone ? "Done" : "Pending"}`;
-                return `<span class="hb-dot ${isDone ? "is-filled" : ""} ${isToday ? "is-today" : ""}" data-dot-today="${isToday ? "1" : "0"}" title="${label}"></span>`;
+                return `<span class="hb-dot ${isDone ? "is-filled" : ""} ${isToday ? "is-today" : ""}" data-dot-today="${isToday ? "1" : "0"}" data-no-tap-sfx="1" title="${label}"></span>`;
             }).join("");
 
             if (isEditing) {
                 const editSwatches = HABIT_COLORS.map((c) =>
-                    `<button type="button" class="hb-swatch-btn hb-edit-swatch ${colObj.hex === c.hex ? "active" : ""}" data-edit-col="${c.hex}" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
+                    `<button type="button" class="hb-swatch-btn hb-edit-swatch ${colObj.hex === c.hex ? "active" : ""}" data-edit-col="${c.hex}" data-no-tap-sfx="1" style="background:${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
                 ).join("");
 
                 card.innerHTML = `
                     <form class="hb-edit-form">
                         <div class="hb-edit-row">
                             <input type="text" class="hb-edit-input" value="${esc(habit.title)}" maxlength="56" required aria-label="Edit habit name">
-                            <button type="submit" class="btn-mini hb-edit-save">Save</button>
-                            <button type="button" class="btn-mini hb-edit-cancel">Cancel</button>
+                            <button type="submit" class="btn-mini hb-edit-save" data-no-tap-sfx="1">Save</button>
+                            <button type="button" class="btn-mini hb-edit-cancel" data-no-tap-sfx="1">Cancel</button>
                         </div>
                         <div class="hb-swatch-bar">
                             <span class="hb-swatch-label">COLOR</span>
@@ -401,7 +405,7 @@
                 });
                 card.querySelectorAll(".hb-edit-swatch").forEach((sw) => {
                     sw.addEventListener("click", () => {
-                        playSFX("click");
+                        playSFX("swatch");
                         editingDraftColor = sw.getAttribute("data-edit-col");
                         const liveVal = inputEl.value;
                         renderHabitCards();
@@ -412,7 +416,7 @@
             } else {
                 card.innerHTML = `
                     <div class="hb-item-top">
-                        <button type="button" class="hb-check-btn ${doneToday ? "checked" : ""}" aria-pressed="${doneToday}" aria-label="Toggle ${esc(habit.title)}">
+                        <button type="button" class="hb-check-btn ${doneToday ? "checked" : ""}" aria-pressed="${doneToday}" aria-label="Toggle ${esc(habit.title)}" data-no-tap-sfx="1">
                             ${doneToday ? "✓" : ""}
                         </button>
                         <span class="hb-item-title">${esc(habit.title)}</span>
@@ -421,8 +425,8 @@
                                 ${buildFlameSVG(colObj, doneToday)}
                                 <span class="hb-flame-num">${indStreak}d</span>
                             </span>
-                            <button type="button" class="garden-del-btn hb-edit-btn" title="Rename habit or change color" aria-label="Edit ${esc(habit.title)}">✎</button>
-                            <button type="button" class="garden-del-btn hb-del-btn" title="Delete habit" aria-label="Delete ${esc(habit.title)}">✕</button>
+                            <button type="button" class="garden-del-btn hb-edit-btn" title="Rename habit or change color" aria-label="Edit ${esc(habit.title)}" data-no-tap-sfx="1">✎</button>
+                            <button type="button" class="garden-del-btn hb-del-btn" title="Delete habit" aria-label="Delete ${esc(habit.title)}" data-no-tap-sfx="1">✕</button>
                         </div>
                     </div>
                     <div class="hb-dots-wrap">
