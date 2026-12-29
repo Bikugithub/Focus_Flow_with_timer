@@ -80,7 +80,7 @@
             position: relative;
             z-index: 2;
             width: 100%;
-            max-width: 540px;
+            max-width: 560px;
             min-height: 100dvh;
             margin: 0 auto;
             padding: max(12px, env(safe-area-inset-top)) 15px max(16px, env(safe-area-inset-bottom));
@@ -99,7 +99,7 @@
 
         .ob-brand {
             font-family: "Silkscreen", monospace;
-            font-size: 0.84rem;
+            font-size: 0.86rem;
             color: var(--ob-accent);
             letter-spacing: 0.8px;
         }
@@ -116,7 +116,7 @@
             color: var(--ob-muted);
             font-family: "Silkscreen", monospace;
             font-size: 0.52rem;
-            padding: 6px 9px;
+            padding: 6px 10px;
             border-radius: 7px;
             cursor: pointer;
             transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
@@ -152,7 +152,7 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 13px;
+            gap: 14px;
             animation: obStepIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
@@ -161,13 +161,36 @@
             to   { opacity: 1; transform: translateY(0); }
         }
 
+        /* Responsive Scene Split Wrapper (1-col Mobile -> 2-col Desktop) */
+        .ob-scene-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .ob-scene-visual,
+        .ob-scene-content {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            min-width: 0;
+        }
+
         /* ACT 1: MEET BIKU */
         .ob-hero-wrap {
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 13px;
+            gap: 14px;
+        }
+
+        .ob-hero-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 11px;
         }
 
         .ob-radar-stage {
@@ -177,6 +200,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
         }
 
         .ob-radar-ring {
@@ -235,7 +259,7 @@
 
         .ob-title {
             font-family: "Silkscreen", monospace;
-            font-size: clamp(1.02rem, 4.4vw, 1.34rem);
+            font-size: clamp(1.04rem, 4.2vw, 1.44rem);
             line-height: 1.32;
             color: var(--ob-text);
         }
@@ -246,10 +270,10 @@
         }
 
         .ob-lead {
-            font-size: 0.79rem;
+            font-size: 0.81rem;
             color: var(--ob-muted);
-            line-height: 1.56;
-            max-width: 440px;
+            line-height: 1.58;
+            max-width: 480px;
         }
 
         .ob-highlight {
@@ -260,37 +284,36 @@
         .ob-bullets {
             list-style: none;
             width: 100%;
-            max-width: 450px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 7px;
             text-align: left;
             margin-top: 2px;
         }
 
         .ob-bullets li {
             position: relative;
-            padding: 7px 10px 7px 24px;
+            padding: 8px 11px 8px 25px;
             border-radius: 8px;
             border: 1.5px solid var(--ob-border);
             background: rgba(255, 255, 255, 0.03);
-            font-size: 0.74rem;
-            line-height: 1.44;
+            font-size: 0.75rem;
+            line-height: 1.46;
             color: var(--ob-text);
         }
 
         .ob-bullets li::before {
             content: "▸";
             position: absolute;
-            left: 9px;
-            top: 7px;
+            left: 10px;
+            top: 8px;
             color: var(--ob-accent);
             font-weight: 700;
         }
 
         .ob-name-box {
             width: 100%;
-            max-width: 340px;
+            max-width: 360px;
             display: flex;
             flex-direction: column;
             gap: 6px;
@@ -321,7 +344,7 @@
             box-shadow: 0 0 0 3px var(--ob-accent-glow);
         }
 
-        /* ACT 2: SPEECH BUBBLE & OPTIONS */
+        /* ACT 2: SPEECH BUBBLE & RESPONSIVE OPTIONS */
         .ob-speech-row {
             display: flex;
             align-items: flex-start;
@@ -329,8 +352,8 @@
         }
 
         .ob-face-badge {
-            width: 46px;
-            height: 46px;
+            width: 48px;
+            height: 48px;
             border-radius: 11px;
             background: #ffffff;
             border: 2.5px solid var(--ob-accent);
@@ -353,33 +376,33 @@
             background: var(--ob-surface);
             border: 2px solid var(--ob-border);
             border-radius: 12px;
-            padding: 11px 13px;
+            padding: 12px 14px;
             box-shadow: 3px 3px 0 var(--ob-ink);
         }
 
         .ob-bubble-q {
             font-family: "Silkscreen", monospace;
-            font-size: 0.78rem;
-            line-height: 1.4;
+            font-size: 0.8rem;
+            line-height: 1.42;
             color: var(--ob-text);
         }
 
         .ob-bubble-sub {
             margin-top: 4px;
-            font-size: 0.71rem;
+            font-size: 0.72rem;
             color: var(--ob-muted);
         }
 
         .ob-options {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 9px;
         }
 
         .ob-opt-btn {
             width: 100%;
             text-align: left;
-            padding: 12px 13px;
+            padding: 13px 14px;
             border-radius: 10px;
             border: 2px solid var(--ob-border);
             background: var(--ob-surface);
@@ -414,6 +437,7 @@
             font-size: 1.15rem;
             width: 24px;
             text-align: center;
+            flex-shrink: 0;
         }
 
         .ob-opt-copy {
@@ -423,12 +447,12 @@
         }
 
         .ob-opt-copy strong {
-            font-size: 0.8rem;
+            font-size: 0.81rem;
             line-height: 1.25;
         }
 
         .ob-opt-copy span {
-            font-size: 0.67rem;
+            font-size: 0.68rem;
             color: var(--ob-muted);
         }
 
@@ -524,7 +548,7 @@
             color: #93f5d7;
             background: rgba(78, 196, 160, 0.16);
             animation: obTagRiseUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            animation-delay: calc(var(--tag-i, 0) * 240ms + 120ms);
+            animation-delay: calc(var(--tag-i, 0) * 220ms + 1050ms);
         }
 
         @keyframes obTagDropDown {
@@ -544,7 +568,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 7px;
+            gap: 8px;
         }
 
         /* Animated 12-Month Calendar Wipe */
@@ -603,6 +627,62 @@
             box-shadow: 0 0 5px rgba(232, 88, 69, 0.55);
         }
 
+        /* HIGHLIGHTED "DAYS LOST" REALITY STAT CALLOUT */
+        .ob-lost-callout {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            padding: 10px 10px;
+            border-radius: 10px;
+            border: 2px solid #e85845;
+            background: linear-gradient(135deg, rgba(232, 88, 69, 0.22) 0%, rgba(36, 14, 14, 0.92) 100%);
+            box-shadow: 0 0 18px rgba(232, 88, 69, 0.30), 3px 3px 0 var(--ob-ink);
+            opacity: 0.22;
+            transform: translateY(8px) scale(0.98);
+            transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease;
+        }
+
+        .ob-lost-callout.is-revealed {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            box-shadow: 0 0 24px rgba(232, 88, 69, 0.46), 3px 3px 0 var(--ob-ink);
+        }
+
+        .ob-lost-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 4px 2px;
+            border-right: 1px dashed rgba(255, 156, 143, 0.28);
+        }
+
+        .ob-lost-stat:last-child {
+            border-right: none;
+        }
+
+        .ob-lost-num {
+            font-family: "Silkscreen", monospace;
+            font-size: clamp(0.86rem, 3.2vw, 1.12rem);
+            color: #ff9c8f;
+            line-height: 1.1;
+        }
+
+        .ob-lost-stat.is-peak .ob-lost-num {
+            color: #ffe08a;
+            text-shadow: 0 0 10px rgba(232, 88, 69, 0.7);
+        }
+
+        .ob-lost-lbl {
+            font-family: "Silkscreen", monospace;
+            font-size: 0.42rem;
+            color: rgba(244, 240, 230, 0.78);
+            letter-spacing: 0.4px;
+            text-align: center;
+        }
+
         /* PYRAMID SCENE: 4 CARDS RISE FROM BOTTOM, SPOTLIGHT LARGE, THEN SETTLE */
         .ob-pillars-grid {
             display: grid;
@@ -615,14 +695,14 @@
         .ob-pillar {
             position: relative;
             z-index: 1;
-            padding: 9px 10px;
+            padding: 10px 11px;
             border-radius: 9px;
             border: 1.5px solid var(--ob-border);
             background: var(--ob-surface);
             text-align: left;
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 4px;
             opacity: 0;
             transform: translateY(42px) scale(0.92);
             animation: obPillarSpotlight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -667,12 +747,11 @@
         }
 
         .ob-pillar span {
-            font-size: 0.67rem;
+            font-size: 0.68rem;
             color: var(--ob-muted);
-            line-height: 1.38;
+            line-height: 1.4;
         }
 
-        /* Final Punchline Sliding In From Right Side After All 4 Cards Settle */
         .ob-slide-right-last {
             opacity: 0;
             transform: translateX(76px);
@@ -686,6 +765,19 @@
         }
 
         /* ACT 5: GOAL PICKER + THREE-BOND PARCHMENT CHARTER */
+        .ob-charter-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .ob-charter-side {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
         .ob-goal-grid {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -733,7 +825,7 @@
             border: 3px solid #593e2b;
             outline: 2px solid #080b0a;
             border-radius: 12px;
-            padding: 14px 13px;
+            padding: 15px 14px;
             box-shadow: 5px 5px 0 #080b0a;
             display: flex;
             flex-direction: column;
@@ -779,7 +871,6 @@
             transition: border-color 0.2s ease, background-color 0.2s ease;
         }
 
-        /* Staggered slide-in from right side (first time entering Step 10) */
         .ob-bond-row.is-entering {
             opacity: 0;
             transform: translateX(84px);
@@ -814,9 +905,9 @@
         }
 
         .ob-bond-text {
-            font-size: 0.7rem;
+            font-size: 0.71rem;
             font-weight: 700;
-            line-height: 1.38;
+            line-height: 1.4;
             color: #241b14;
         }
 
@@ -851,7 +942,7 @@
             display: flex;
             align-items: center;
             gap: 11px;
-            padding: 10px 11px;
+            padding: 11px 12px;
             border-radius: 11px;
             border: 2px solid var(--ob-sage);
             background: rgba(78, 196, 160, 0.14);
@@ -886,13 +977,13 @@
         .ob-footer {
             display: flex;
             align-items: center;
-            gap: 9px;
-            padding-top: 2px;
+            gap: 10px;
+            padding-top: 4px;
         }
 
         .ob-back-btn {
             height: 46px;
-            padding: 0 14px;
+            padding: 0 16px;
             border-radius: 10px;
             border: 2px solid var(--ob-border);
             background: var(--ob-surface);
@@ -929,6 +1020,129 @@
         }
 
         .hidden { display: none !important; }
+
+        /* ==========================================
+           TABLET RESPONSIVENESS (>= 720px)
+           ========================================== */
+        @media (min-width: 720px) {
+            .ob-shell {
+                max-width: 740px;
+                padding: 20px 26px 24px;
+                gap: 16px;
+            }
+
+            .ob-brand { font-size: 0.96rem; }
+            .ob-top-btn { font-size: 0.58rem; padding: 7px 12px; }
+
+            .ob-options {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 11px;
+            }
+
+            .ob-options .ob-opt-btn:last-child:nth-child(odd) {
+                grid-column: 1 / -1;
+            }
+
+            #ob-pixel-canvas {
+                height: 300px;
+            }
+
+            .ob-cal-grid {
+                gap: 9px;
+                padding: 16px;
+            }
+
+            .ob-footer {
+                max-width: 520px;
+                width: 100%;
+                margin: 0 auto;
+            }
+        }
+
+        /* ==========================================
+           LAPTOP & DESKTOP RESPONSIVENESS (>= 920px)
+           Full balanced 2-column viewport utilization
+           ========================================== */
+        @media (min-width: 920px) {
+            .ob-shell {
+                max-width: 960px;
+                padding: 24px 34px 28px;
+                gap: 18px;
+            }
+
+            .ob-hero-wrap {
+                flex-direction: row;
+                justify-content: center;
+                text-align: left;
+                gap: 38px;
+                padding: 12px 10px;
+            }
+
+            .ob-hero-copy {
+                align-items: flex-start;
+                max-width: 480px;
+            }
+
+            .ob-radar-stage {
+                width: 264px;
+                height: 264px;
+            }
+            .ob-radar-ring.r1 { width: 204px; height: 204px; }
+            .ob-radar-ring.r2 { width: 256px; height: 256px; }
+            .ob-biku-frame { width: 176px; height: 204px; }
+
+            /* 2-Column Editorial Split for All Pixel Canvas & Calendar Scenes */
+            .ob-scene-layout {
+                display: grid;
+                grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+                align-items: center;
+                gap: 28px;
+            }
+
+            .ob-scene-content .ob-viz-copy {
+                text-align: left;
+                align-items: flex-start;
+            }
+
+            .ob-scene-content .ob-tags-row {
+                justify-content: flex-start;
+            }
+
+            #ob-pixel-canvas {
+                height: 350px;
+            }
+
+            /* 2-Column Charter Layout (Goal + Biku left, Parchment right) */
+            .ob-charter-layout {
+                display: grid;
+                grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
+                align-items: start;
+                gap: 22px;
+            }
+
+            .ob-goal-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 9px;
+            }
+
+            .ob-goal-card {
+                padding: 14px 8px;
+            }
+
+            .ob-bond-text {
+                font-size: 0.76rem;
+            }
+
+            .ob-wax-btn {
+                width: 64px;
+                height: 64px;
+                font-size: 0.46rem;
+            }
+
+            .ob-footer {
+                max-width: 560px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -955,6 +1169,6 @@
         </footer>
     </div>
 
-    <script src="welcome.js?v=60"></script>
+    <script src="welcome.js?v=61"></script>
 </body>
 </html>
