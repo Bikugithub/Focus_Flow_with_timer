@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Mindfulness</title>
+    <title>FocusFlow | Garden Space</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <meta name="theme-color" content="#c85a3a">
@@ -31,8 +31,8 @@
         })();
     </script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="core-fixes.css?v=38">
-    <link rel="stylesheet" href="zen-music.css?v=38">
+    <link rel="stylesheet" href="core-fixes.css?v=52">
+    <link rel="stylesheet" href="zen-music.css?v=52">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -57,6 +57,7 @@
                 <a href="index.html" class="nav-link">Study Timer</a>
                 <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
                 <a href="zen.html" class="nav-link active">Mindfulness</a>
+                <a href="sleep-space.html" class="nav-link">Sleep Space</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="achievements.html" class="nav-link">Achievements</a>
@@ -96,7 +97,7 @@
                 <button type="button" id="btn-zen-banner-close" class="icon-btn-sm" aria-label="Dismiss">✕</button>
             </div>
 
-            <!-- FULL-WIDTH RESPONSIVE MINDFULNESS STUDIO -->
+            <!-- FULL-WIDTH RESPONSIVE GARDEN SPACE STUDIO -->
             <main class="zen-wide-shell">
                 <section class="card zen-wide-card" id="zen-dial-card">
                     <div class="zen-wide-top-bar">
@@ -208,7 +209,7 @@
                             </div>
 
                             <!-- 4-Tile Utility Dock -->
-                            <div class="zen-dock-4" aria-label="Mindfulness Tools">
+                            <div class="zen-dock-4" aria-label="Garden Space Tools">
                                 <button type="button" id="btn-open-trees" class="zen-dock-tile">
                                     <span class="zen-dock-ico" aria-hidden="true">🌳</span>
                                     <span class="zen-dock-lbl">Trees</span>
@@ -216,7 +217,7 @@
                                 <button type="button" id="btn-open-music" class="zen-dock-tile">
                                     <span id="zen-music-count-badge" class="zen-dock-badge zen-music-badge hidden">0</span>
                                     <span class="zen-dock-ico" aria-hidden="true">🎵</span>
-                                    <span class="zen-dock-lbl">Music</span>
+                                    <span class="zen-dock-lbl">Garden Audio</span>
                                 </button>
                                 <button type="button" id="btn-open-articles" class="zen-dock-tile">
                                     <span class="zen-dock-ico" aria-hidden="true">📖</span>
@@ -234,7 +235,7 @@
                     <!-- Mindful Tip Strip -->
                     <div class="zen-tip-strip" id="zen-daily-tip">
                         <span class="zen-tip-dot" aria-hidden="true"></span>
-                        <span>Layer real acoustic MP3s, special soundscapes, or sleep waves in Music—Smooth Repeat keeps tracks flowing seamlessly.</span>
+                        <span>Open Garden Audio for 10 curated soundscapes across Breathing, Meditation, Mindful Escape, Light Relaxation, Focus, and Concentration.</span>
                     </div>
                 </section>
             </main>
@@ -253,67 +254,109 @@
         </div>
     </div>
 
-    <!-- MODAL 2: SOUNDSCAPE MIXER (MP3 + SPECIAL + SLEEP WAVES) -->
+    <!-- MODAL 2: GARDEN SPACE AUDIO EXPERIENCE -->
     <div id="zen-music-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="zen-music-title">
         <div class="modal-card zen-mixer-modal-card">
             <div class="modal-header">
                 <div class="garden-title-wrap">
-                    <h2 id="zen-music-title">SOUNDSCAPE MIXER</h2>
+                    <h2 id="zen-music-title">GARDEN SPACE AUDIO</h2>
                     <span id="mix-active-pill" class="dwa-sub-pill">0 ACTIVE</span>
                 </div>
                 <button type="button" id="btn-close-music" class="icon-btn-sm" aria-label="Close">✕</button>
             </div>
 
-            <!-- Master Transport, Smooth Repeat & Volume -->
+            <!-- Master Transport, Seamless Loop & Volume -->
             <div class="mix-master-bar">
                 <div class="mix-transport-btns">
                     <button type="button" id="btn-mix-playpause" class="btn-primary mix-ctrl-btn" disabled>⏸ Pause</button>
-                    <button type="button" id="btn-mix-repeat" class="btn-primary mix-ctrl-btn" aria-pressed="true" title="Crossfade tracks seamlessly for never-ending playback">🔁 Smooth Repeat: ON</button>
+                    <button type="button" id="btn-mix-repeat" class="btn-primary mix-ctrl-btn" aria-pressed="true" title="Crossfade tracks seamlessly for continuous ambience">🔁 Seamless Loop: ON</button>
                     <button type="button" id="btn-mix-save" class="btn-secondary mix-ctrl-btn" disabled>+ Save Mix</button>
-                    <button type="button" id="btn-mix-clear" class="btn-mini mix-ctrl-btn" disabled>Clear All</button>
+                    <button type="button" id="btn-mix-clear" class="btn-mini mix-ctrl-btn" disabled>Stop All</button>
                 </div>
                 <div class="mix-vol-row">
                     <span class="mix-vol-lbl">MASTER</span>
-                    <input type="range" id="mix-master-vol" min="0" max="100" value="80" aria-label="Master Soundscape Volume" data-no-tap-sfx="1">
+                    <input type="range" id="mix-master-vol" min="0" max="100" value="80" aria-label="Master Garden Audio Volume" data-no-tap-sfx="1">
                     <span id="mix-master-vol-pct" class="mix-vol-pct">80%</span>
                 </div>
             </div>
 
-            <!-- Now Playing Active Chips -->
+            <!-- Active Layers Strip -->
             <div id="mix-now-playing" class="mix-now-playing">
-                <span class="mix-empty-note">Tap any soundscape tile below to layer your custom mix.</span>
+                <span class="mix-empty-note">Select a curated Garden Space preset below or fine-tune individual layers.</span>
             </div>
 
-            <!-- Sleep Timer Strip (with 30s Smooth Fade-Out) -->
+            <!-- CATEGORY HIERARCHY: FEATURED MINDFULNESS FIRST, OTHER EXPERIENCES BELOW -->
+            <div id="gs-hierarchy-wrap" class="gs-hierarchy-wrap">
+                <div class="gs-cat-group is-featured">
+                    <div class="gs-cat-group-head">
+                        <span class="gs-featured-badge">FEATURED: MINDFULNESS</span>
+                        <button type="button" id="gs-btn-all-presets" class="gs-rhythm-btn active" data-no-tap-sfx="1">All 10 Presets</button>
+                    </div>
+                    <div id="gs-mindfulness-cats" class="gs-cat-pills" role="tablist" aria-label="Featured Mindfulness Categories"></div>
+                </div>
+
+                <div class="gs-cat-group">
+                    <div class="gs-cat-group-head">
+                        <span class="mix-sec-kicker">OTHER EXPERIENCES</span>
+                    </div>
+                    <div id="gs-other-cats" class="gs-cat-pills" role="tablist" aria-label="Other Garden Space Categories"></div>
+                </div>
+            </div>
+
+            <!-- OPTIONAL MINIMAL VISUAL BREATHING GUIDE (Silent, OFF by default) -->
+            <div id="gs-breath-guide" class="gs-breath-guide hidden" aria-live="polite">
+                <div class="gs-breath-left">
+                    <div class="gs-breath-orb-wrap" aria-hidden="true">
+                        <div id="gs-breath-orb" class="gs-breath-orb"></div>
+                    </div>
+                    <div class="gs-breath-copy">
+                        <span id="gs-breath-phase" class="gs-breath-phase">VISUAL GUIDE OFF</span>
+                        <span id="gs-breath-sub" class="gs-breath-sub">Optional silent visual pace for breathing awareness.</span>
+                    </div>
+                </div>
+                <div id="gs-breath-rhythms" class="gs-breath-controls" role="group" aria-label="Optional Breathing Guide Rhythm">
+                    <button type="button" class="gs-rhythm-btn active" data-rhythm="off" data-no-tap-sfx="1">Off</button>
+                    <button type="button" class="gs-rhythm-btn" data-rhythm="4-4" data-no-tap-sfx="1">4–4 Calm</button>
+                    <button type="button" class="gs-rhythm-btn" data-rhythm="4-6" data-no-tap-sfx="1">4–6 Gentle</button>
+                    <button type="button" class="gs-rhythm-btn" data-rhythm="4-4-4-4" data-no-tap-sfx="1">4–4–4–4 Box</button>
+                </div>
+            </div>
+
+            <!-- 10 CURATED PRESET CARDS -->
+            <div id="gs-presets-grid" class="gs-presets-grid"></div>
+
+            <!-- Session Fade-Out Timer -->
             <div class="mix-timer-bar">
                 <div class="mix-timer-head">
-                    <span class="mix-sec-kicker">SLEEP TIMER (30s FADE-OUT)</span>
+                    <span class="mix-sec-kicker">SESSION FADE-OUT TIMER (30s GENTLE FADE)</span>
                     <span id="mix-timer-status" class="mix-timer-status">Off</span>
                 </div>
-                <div id="mix-sleep-timer-group" class="mix-timer-pills" role="group" aria-label="Sleep Timer Duration">
+                <div id="mix-sleep-timer-group" class="mix-timer-pills" role="group" aria-label="Session Fade-Out Timer">
                     <button type="button" class="mix-timer-btn active" data-sleep-mins="0">∞ Off</button>
                     <button type="button" class="mix-timer-btn" data-sleep-mins="15">15m</button>
                     <button type="button" class="mix-timer-btn" data-sleep-mins="30">30m</button>
                     <button type="button" class="mix-timer-btn" data-sleep-mins="45">45m</button>
                     <button type="button" class="mix-timer-btn" data-sleep-mins="60">60m</button>
-                    <button type="button" class="mix-timer-btn" data-sleep-mins="90">90m</button>
                 </div>
             </div>
 
-            <!-- One-Tap Starter Mixes & Saved Custom Mixes -->
-            <div class="mix-presets-wrap">
-                <div class="mix-preset-block">
-                    <span class="mix-sec-kicker">STARTER MIXES</span>
-                    <div id="mix-starter-list" class="mix-preset-row"></div>
-                </div>
-                <div class="mix-preset-block" id="mix-saved-block">
-                    <span class="mix-sec-kicker">YOUR SAVED MIXES</span>
-                    <div id="mix-saved-list" class="mix-preset-row"></div>
-                </div>
+            <!-- Your Saved Mixes -->
+            <div class="mix-preset-block" id="mix-saved-block">
+                <span class="mix-sec-kicker">YOUR SAVED MIXES</span>
+                <div id="mix-saved-list" class="mix-preset-row"></div>
             </div>
 
-            <!-- 3 Categorized Groups (Real Acoustic MP3s, Special Soundscapes, Sleep Waves & Pads) -->
-            <div id="mix-groups-container" class="mix-groups-container"></div>
+            <!-- Fine-Tune Audio Mixer & Optional Tonal / Frequency Controls -->
+            <details class="gs-mixer-details" id="gs-mixer-details">
+                <summary class="gs-mixer-summary">
+                    <span>FINE-TUNE AUDIO LAYERS, TONAL &amp; FREQUENCY CONTROLS</span>
+                    <span class="mix-sec-kicker">EXPAND ▾</span>
+                </summary>
+                <div id="mix-groups-container" class="mix-groups-container"></div>
+                <p class="gs-freq-disclaimer">
+                    432 Hz is a tonal layer and Distant Singing Bowl is an atmospheric layer (not brainwaves). Optional frequency generators are mutually exclusive with explicit OFF switches and make no medical or cognitive claims.
+                </p>
+            </details>
         </div>
     </div>
 
@@ -391,9 +434,9 @@
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
     <script src="articles.js"></script>
-    <script src="sleep-audio.js?v=38"></script>
+    <script src="sleep-audio.js?v=52"></script>
     <script src="zen-garden.js"></script>
-    <script src="zen.js?v=38"></script>
-    <script src="timer-fx.js?v=38"></script>
+    <script src="zen.js?v=52"></script>
+    <script src="timer-fx.js?v=52"></script>
 </body>
 </html>
