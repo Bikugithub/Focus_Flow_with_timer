@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="retro-sage">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,13 @@
     <script>
         (function () {
             try {
-                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
+                var raw =
+                    localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme_v3") ||
+                    localStorage.getItem("ff_theme") ||
+                    (s && s.theme) ||
+                    "retro-sage";
                 var map = {
                     "sage-mist": "retro-sage",
                     "gameboy-pocket": "retro-sage",
@@ -19,12 +25,16 @@
                     "lofi-twilight": "charcoal-desk"
                 };
                 document.documentElement.setAttribute("data-theme", map[raw] || raw);
-            } catch (e) {}
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "retro-sage");
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="core-fixes.css?v=39">
+    <link rel="stylesheet" href="todo-fixes.css?v=39">
 </head>
-<body>
+<body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
         <svg class="float-icon f-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <svg class="float-icon f-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3c-4 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-2-7-6-11z"/></svg>
@@ -34,10 +44,16 @@
         <svg class="float-icon f-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </div>
 
-    <div class="app-shell">
-        <header class="navbar">
-            <a href="index.html" class="brand">FOCUSFLOW</a>
-            <nav class="nav-links" aria-label="Primary Navigation">
+    <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <div class="app-frame">
+        <!-- LEFT SIDEBAR -->
+        <aside class="app-sidebar" id="app-sidebar" aria-label="Main Navigation">
+            <div class="sidebar-top">
+                <a href="index.html" class="brand sidebar-brand">FOCUSFLOW</a>
+                <button type="button" id="btn-close-sidebar" class="icon-btn-sm sidebar-close-btn" aria-label="Close Menu">✕</button>
+            </div>
+            <nav class="nav-links sidebar-nav" aria-label="Primary Navigation">
                 <a href="index.html" class="nav-link">Study Timer</a>
                 <a href="todo.html" class="nav-link active">To-Do &amp; Habits</a>
                 <a href="zen.html" class="nav-link">Mindfulness</a>
@@ -45,132 +61,167 @@
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="achievements.html" class="nav-link">Achievements</a>
             </nav>
-            <div class="nav-actions">
-                <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
-                <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-                </button>
+            <div class="sidebar-footer">
+                <div class="sidebar-motto-box" aria-label="App Motto">
+                    <span class="sidebar-motto-kicker">FOCUSFLOW</span>
+                    <p id="sidebar-motto-text" class="sidebar-motto-text">Deep focus. Zero noise.</p>
+                </div>
             </div>
-        </header>
+        </aside>
 
-        <!-- Status / Notice Banner -->
-        <div id="td-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
-            <span id="td-banner-tag" class="dwa-sub-pill">NOTICE</span>
-            <p id="td-banner-text" class="todo-celeb-text"></p>
-            <button type="button" id="btn-td-banner-close" class="icon-btn-sm" aria-label="Dismiss">✕</button>
-        </div>
-
-        <main class="todo-habit-split">
-            <!-- LEFT COLUMN: Animated To-Do List -->
-            <section class="card td-clean-card" id="todo">
-                <div class="habits-head">
-                    <div class="garden-title-wrap">
-                        <h1 class="card-title" style="margin-bottom: 0;">TODAY'S TO-DO</h1>
-                        <span id="td-count-pill" class="dwa-sub-pill">0 / 0 DONE</span>
-                    </div>
-                    <button type="button" id="btn-td-clear-done" class="btn-mini hidden" title="Remove completed tasks">Clear Done</button>
+        <!-- MAIN WORKSPACE -->
+        <div class="app-main-wrap">
+            <header class="navbar workspace-topbar">
+                <div class="topbar-left">
+                    <button type="button" id="btn-mobile-menu" class="icon-btn hamburger-btn" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="app-sidebar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <a href="index.html" class="brand topbar-brand">FOCUSFLOW</a>
                 </div>
-
-                <div class="td-prog-box">
-                    <div class="garden-meter-row">
-                        <span id="td-prog-label">DAILY COMPLETION</span>
-                        <span id="td-prog-text">0%</span>
-                    </div>
-                    <div id="td-prog-track" class="garden-track td-prog-track">
-                        <div id="td-prog-fill" class="garden-fill td-prog-fill" style="width: 0%;"></div>
-                    </div>
+                <div class="nav-actions">
+                    <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
+                    <a href="settings.html" id="btn-nav-settings" class="icon-btn" title="Settings &amp; Sync" aria-label="Settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </a>
+                    <button type="button" id="theme-toggle" class="icon-btn" title="Choose Theme" aria-label="Choose Theme">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                    </button>
                 </div>
+            </header>
 
-                <div id="td-all-done-badge" class="garden-bloom-banner hidden" role="status" aria-live="polite">
-                    ALL TASKS CLEARED! Great momentum today.
-                </div>
+            <!-- Status / Notice Banner -->
+            <div id="td-banner" class="card todo-celeb-banner hidden" role="status" aria-live="polite">
+                <span id="td-banner-tag" class="dwa-sub-pill">NOTICE</span>
+                <p id="td-banner-text" class="todo-celeb-text"></p>
+                <button type="button" id="btn-td-banner-close" class="icon-btn-sm" aria-label="Dismiss" data-no-tap-sfx="1">✕</button>
+            </div>
 
-                <form id="td-add-form" class="td-add-form">
-                    <div class="td-add-row-1">
-                        <input type="text" id="td-input-title" placeholder="Add a study task..." maxlength="72" required>
-                        <button type="submit" class="btn-primary td-add-submit">Add</button>
+            <main class="todo-habit-split td-page-shell">
+                <!-- LEFT COLUMN: Animated To-Do List with Numbered Priorities -->
+                <section class="card td-clean-card" id="todo">
+                    <div class="habits-head">
+                        <div class="garden-title-wrap">
+                            <h1 class="card-title" style="margin-bottom: 0;">TODAY'S TO-DO</h1>
+                            <span id="td-count-pill" class="dwa-sub-pill">0 / 0 DONE</span>
+                        </div>
+                        <button type="button" id="btn-td-clear-done" class="btn-mini hidden" title="Remove completed tasks" data-no-tap-sfx="1">Clear Done</button>
                     </div>
-                    <div class="td-add-row-2">
-                        <select id="td-input-label" aria-label="Subject Label">
-                            <option value="">No Subject Tag</option>
-                        </select>
-                        <input type="text" id="td-input-note" placeholder="Optional note (e.g. Ch. 4, 25 Qs)..." maxlength="60">
+
+                    <div class="td-prog-box">
+                        <div class="garden-meter-row">
+                            <span id="td-prog-label">DAILY COMPLETION</span>
+                            <span id="td-prog-text">0%</span>
+                        </div>
+                        <div id="td-prog-track" class="garden-track td-prog-track">
+                            <div id="td-prog-fill" class="garden-fill td-prog-fill" style="width: 0%;"></div>
+                        </div>
                     </div>
-                </form>
 
-                <div class="todo-filter-bar todo-filter-compact">
-                    <span class="todo-gesture-hint" style="text-align: left;">Swipe right ✓ • Swipe left ✕ • Tap <strong>Focus ▶</strong></span>
-                    <div class="todo-status-pills" id="td-status-pills" role="group" aria-label="Filter status">
-                        <button type="button" class="todo-mini-filter active" data-status="all">All</button>
-                        <button type="button" class="todo-mini-filter" data-status="active">Active</button>
-                        <button type="button" class="todo-mini-filter" data-status="done">Done</button>
+                    <div id="td-all-done-badge" class="garden-bloom-banner hidden" role="status" aria-live="polite">
+                        ALL TASKS CLEARED! Great momentum today.
                     </div>
-                </div>
 
-                <div id="td-task-list" class="td-clean-list"></div>
-            </section>
+                    <form id="td-add-form" class="td-add-form">
+                        <div class="td-add-row-1">
+                            <input type="text" id="td-input-title" placeholder="Add a study task..." maxlength="72" required>
+                            <select id="td-input-priority" class="td-prio-select" aria-label="Task Priority Number" title="Tag priority number" data-no-tap-sfx="1">
+                                <option value=""># —</option>
+                                <option value="1">#1</option>
+                                <option value="2">#2</option>
+                                <option value="3">#3</option>
+                                <option value="4">#4</option>
+                                <option value="5">#5</option>
+                                <option value="6">#6</option>
+                                <option value="7">#7</option>
+                                <option value="8">#8</option>
+                                <option value="9">#9</option>
+                                <option value="10">#10</option>
+                            </select>
+                            <button type="submit" class="btn-primary td-add-submit" data-no-tap-sfx="1">Add</button>
+                        </div>
+                        <div class="td-add-row-2">
+                            <select id="td-input-label" class="td-subject-select" aria-label="Subject Label" data-no-tap-sfx="1">
+                                <option value="">No Subject Tag</option>
+                            </select>
+                            <input type="text" id="td-input-note" placeholder="Optional note (e.g. Ch. 4, 25 Qs)..." maxlength="60">
+                        </div>
+                    </form>
 
-            <!-- RIGHT COLUMN: Daily Habits, Individual Dot Sheets & Color Flames -->
-            <section class="card habits-studio-card" id="habits-card">
-                <div id="habits" class="habits-head">
-                    <div class="garden-title-wrap">
-                        <h2 class="card-title" style="margin-bottom: 0;">DAILY HABITS</h2>
-                        <span id="hb-today-pill" class="dwa-sub-pill">0 / 0 DONE</span>
+                    <div class="todo-filter-bar todo-filter-compact">
+                        <span class="todo-gesture-hint" style="text-align: left;">Tap <strong>#</strong> to rank • Swipe ✓/✕ • <strong>Focus ▶</strong></span>
+                        <div class="todo-status-pills" id="td-status-pills" role="group" aria-label="Filter status">
+                            <button type="button" class="todo-mini-filter active" data-status="all" data-no-tap-sfx="1">All</button>
+                            <button type="button" class="todo-mini-filter" data-status="active" data-no-tap-sfx="1">Active</button>
+                            <button type="button" class="todo-mini-filter" data-status="done" data-no-tap-sfx="1">Done</button>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Compact Perfect Day Streak Strip -->
-                <div class="hb-ach-highlight" id="hb-ach-highlight">
-                    <div class="hb-ach-top">
-                        <div class="hb-ach-streak-group">
-                            <span class="hb-master-flame" id="hb-master-flame" aria-hidden="true"></span>
-                            <div class="hb-ach-nums">
-                                <span class="hb-kicker">PERFECT DAY STREAK</span>
-                                <div class="hb-streak-line">
-                                    <strong id="hb-perfect-streak" class="hb-big-streak">0d</strong>
-                                    <span class="hb-best-chip">BEST <b id="hb-best-streak">0d</b></span>
+                    <div id="td-task-list" class="td-clean-list"></div>
+                </section>
+
+                <!-- RIGHT COLUMN: Daily Habits, Individual Dot Sheets & Color Flames -->
+                <section class="card habits-studio-card" id="habits-card">
+                    <div id="habits" class="habits-head">
+                        <div class="garden-title-wrap">
+                            <h2 class="card-title" style="margin-bottom: 0;">DAILY HABITS</h2>
+                            <span id="hb-today-pill" class="dwa-sub-pill">0 / 0 DONE</span>
+                        </div>
+                    </div>
+
+                    <!-- Compact Perfect Day Streak Strip -->
+                    <div class="hb-ach-highlight" id="hb-ach-highlight">
+                        <div class="hb-ach-top">
+                            <div class="hb-ach-streak-group">
+                                <span class="hb-master-flame" id="hb-master-flame" aria-hidden="true"></span>
+                                <div class="hb-ach-nums">
+                                    <span class="hb-kicker">PERFECT DAY STREAK</span>
+                                    <div class="hb-streak-line">
+                                        <strong id="hb-perfect-streak" class="hb-big-streak">0d</strong>
+                                        <span class="hb-best-chip">BEST <b id="hb-best-streak">0d</b></span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Perfect Day Flash Banner -->
-                <div id="hb-celeb-banner" class="garden-bloom-banner hidden" role="status" aria-live="polite"></div>
+                    <!-- Perfect Day Flash Banner -->
+                    <div id="hb-celeb-banner" class="garden-bloom-banner hidden" role="status" aria-live="polite"></div>
 
-                <!-- Easy Create Form + Color Swatch Picker -->
-                <form id="hb-add-form" class="hb-add-form">
-                    <div class="hb-add-row">
-                        <input type="text" id="hb-input-name" placeholder="New daily habit (e.g. Vocab, Walk, Mock Review)..." maxlength="56" required>
-                        <button type="submit" class="btn-primary hb-add-btn">Add</button>
-                    </div>
-                    <div class="hb-swatch-bar">
-                        <span class="hb-swatch-label">FLAME &amp; DOT COLOR</span>
-                        <div id="hb-color-swatches" class="hb-color-swatches" role="radiogroup" aria-label="Habit Color"></div>
-                    </div>
-                </form>
+                    <!-- Easy Create Form + Color Swatch Picker -->
+                    <form id="hb-add-form" class="hb-add-form">
+                        <div class="hb-add-row">
+                            <input type="text" id="hb-input-name" placeholder="New daily habit (e.g. Vocab, Walk, Mock Review)..." maxlength="56" required>
+                            <button type="submit" class="btn-primary hb-add-btn" data-no-tap-sfx="1">Add</button>
+                        </div>
+                        <div class="hb-swatch-bar">
+                            <span class="hb-swatch-label">FLAME &amp; DOT COLOR</span>
+                            <div id="hb-color-swatches" class="hb-color-swatches" role="radiogroup" aria-label="Habit Color"></div>
+                        </div>
+                    </form>
 
-                <!-- Individual Habit Cards (Flame + Streak + Edit + Dot Sheet) -->
-                <div id="hb-list" class="hb-list"></div>
-            </section>
-        </main>
+                    <!-- Individual Habit Cards (Flame + Streak + Edit + Dot Sheet) -->
+                    <div id="hb-list" class="hb-list"></div>
+                </section>
+            </main>
+        </div>
     </div>
 
     <!-- Floating Undo Toasts -->
     <div id="td-undo-toast" class="td-undo-toast hidden" role="status" aria-live="polite">
         <span id="td-undo-msg">Task removed</span>
-        <button type="button" id="btn-td-undo" class="btn-mini">Undo</button>
+        <button type="button" id="btn-td-undo" class="btn-mini" data-no-tap-sfx="1">Undo</button>
     </div>
 
     <div id="hb-undo-toast" class="td-undo-toast hidden" role="status" aria-live="polite">
         <span id="hb-undo-msg">Habit removed</span>
-        <button type="button" id="btn-hb-undo" class="btn-mini">Undo</button>
+        <button type="button" id="btn-hb-undo" class="btn-mini" data-no-tap-sfx="1">Undo</button>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
-    <script src="habits.js"></script>
-    <script src="todo.js"></script>
+    <script src="habits.js?v=39"></script>
+    <script src="todo.js?v=39"></script>
+    <script src="timer-fx.js?v=39"></script>
 </body>
 </html>
