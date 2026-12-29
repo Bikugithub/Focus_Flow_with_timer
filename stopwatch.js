@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE (stopwatch.js — WORKFLOW 1)
+// FOCUSFLOW STAGE ENGINE (stopwatch.js — v45)
 // Normal & Strict Modes (Strict Pomo 50/10 • Strict Flow Min 60m Lock)
-// Zero-Distraction Rule (Stops Zen Clock & Freezes Animations When Active)
-// Strict 2-Hour Milestone Audio Sync • 4 Interactive Study Worlds
+// Tab-Safe Overlay Boot (Never Hijacks Other Tabs Unless Strict Locked)
+// 6-Stage Home Badge Sync • Zero-Distraction Rule • 4 Study Worlds
 // ==========================================
 (function () {
     const TWO_HOURS = 7200;
@@ -62,6 +62,15 @@
         rain: "Rain",
         midnight: "Midnight"
     };
+
+    const HOME_STAGE_LABELS = [
+        "0–2h STAGE",
+        "2–4h STAGE",
+        "4–6h STAGE",
+        "6–8h STAGE",
+        "8–10h STAGE",
+        "10–12h+ STAGE"
+    ];
 
     const SVG_PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>`;
     const SVG_PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
@@ -199,7 +208,6 @@
         return Boolean(engine.pomoRunning || engine.pomoLocked || engine.flowRunning || getFlowElapsedSec() > 0);
     }
 
-    // Strict Screen Lock: active until Strict Pomodoro finishes OR Strict Flow hits 60m
     function isStrictScreenLocked() {
         if (!engine.strictMode) return false;
         if (engine.mode === "pomodoro") {
@@ -208,7 +216,6 @@
         return Boolean((engine.flowRunning || getFlowElapsedSec() > 0) && getFlowElapsedSec() < STRICT_FLOW_MIN_SEC);
     }
 
-    // Zero-Distraction Rule: stop any active Mindfulness/Zen timer & soundscapes when Study Timer starts
     function haltZenClockForStudy() {
         try {
             const zt = readJSON("ff_zen_timer_v1", null);
@@ -231,23 +238,25 @@
         document.body.classList.toggle("timer-running", running);
     }
 
-    // Consume task armed from To-Do & Habits page via "Focus ▶"
-    (function consumeArmedTodoTask() {
-        const armed = readJSON("ff_armed_focus_task", null);
-        if (!armed || !armed.title) return;
-        try { localStorage.removeItem("ff_armed_focus_task"); } catch (e) {}
-        if (isAnySessionLocked()) return;
-        engine.task = String(armed.title).slice(0, 80);
-        if (armed.label && getLabelsList().includes(armed.label)) {
-            engine.label = armed.label;
-        }
-        saveEngine();
-        const msg = document.getElementById("launch-status-msg");
-        if (msg) {
-            msg.textContent = `Armed from To-Do: ${engine.task}`;
-            setTimeout(() => { msg.textContent = ""; }, 4000);
-        }
-    })();
+    // Consume task armed from To-Do & Habits page via "Focus ▶" (Home page only)
+    if (isHomePage) {
+        (function consumeArmedTodoTask() {
+            const armed = readJSON("ff_armed_focus_task", null);
+            if (!armed || !armed.title) return;
+            try { localStorage.removeItem("ff_armed_focus_task"); } catch (e) {}
+            if (isAnySessionLocked()) return;
+            engine.task = String(armed.title).slice(0, 80);
+            if (armed.label && getLabelsList().includes(armed.label)) {
+                engine.label = armed.label;
+            }
+            saveEngine();
+            const msg = document.getElementById("launch-status-msg");
+            if (msg) {
+                msg.textContent = `Armed from To-Do: ${engine.task}`;
+                setTimeout(() => { msg.textContent = ""; }, 4000);
+            }
+        })();
+    }
 
     function getTodayLoggedSec() {
         const logs = (typeof historyLog !== "undefined" && Array.isArray(historyLog)) ? historyLog : readJSON("ff_history", []);
@@ -330,7 +339,14 @@
         window.FocusFlowAudio.setTrack(targetTrack, engine.ambienceVolume * (info.running ? 1 : 0.48), Boolean(allowUnlock));
     }
 
-    // Strict Mode Browser Guards (Back Button + Tab Close Warning)
+    // Clear non-strict overlay flag on page exit so navigating to another tab never auto-opens the stage
+    window.addEventListener("pagehide", () => {
+        if (engine.overlayOpen && !isStrictScreenLocked()) {
+            engine.overlayOpen = false;
+            saveEngine();
+        }
+    });
+
     window.addEventListener("beforeunload", (e) => {
         if (isStrictScreenLocked()) {
             e.preventDefault();
@@ -471,15 +487,15 @@
                 <div class="ff-celeb-trophy" aria-hidden="true">
                     <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
                 </div>
-                <span class="ff-celeb-kicker">DAILY MILESTONE UNLOCKED</span>
-                <h2 id="ff-celeb-title" class="ff-celeb-title">6H GOAL ACHIEVED!</h2>
-                <p id="ff-celeb-sub" class="ff-celeb-sub">You stayed locked in and crushed your target for today.</p>
+                <span class="ff-celeb-kicker">DAILY TARGET REACHED</span>
+                <h2 id="ff-celeb-title" class="ff-celeb-title">6H GOAL COMPLETE</h2>
+                <p id="ff-celeb-sub" class="ff-celeb-sub">You have completed your study target for today.</p>
                 <div class="ff-celeb-stats">
                     <div class="ff-celeb-stat"><span>TODAY</span><strong id="ff-celeb-total">06:00:00</strong></div>
                     <div class="ff-celeb-stat"><span>STREAK</span><strong id="ff-celeb-streak">1d</strong></div>
                 </div>
                 <div class="ff-celeb-actions">
-                    <button type="button" id="ff-celeb-keep" class="btn-primary">Keep Flowing</button>
+                    <button type="button" id="ff-celeb-keep" class="btn-primary">Continue Studying</button>
                     <button type="button" id="ff-celeb-done" class="btn-secondary">Save &amp; Finish</button>
                 </div>
             </div>
@@ -1584,7 +1600,7 @@
         if (engine.flowRunning) { celebPausedClock = "flow"; pauseFlow(); }
         else if (engine.pomoRunning) { celebPausedClock = "pomo"; pausePomo(); }
 
-        document.getElementById("ff-celeb-title").textContent = `${formatDurationLabel(goalMins).toUpperCase()} GOAL ACHIEVED!`;
+        document.getElementById("ff-celeb-title").textContent = `${formatDurationLabel(goalMins).toUpperCase()} GOAL COMPLETE`;
         document.getElementById("ff-celeb-total").textContent = formatHMS(totalSec);
         document.getElementById("ff-celeb-done").textContent = (engine.mode === "flow" && getFlowElapsedSec() >= 60) ? "Save & Finish" : "Done for Today";
         if (typeof computeOverviewStats === "function" && typeof historyLog !== "undefined") {
@@ -1643,7 +1659,6 @@
         else closeStageOverlay(true);
     });
 
-    // Core Clock Actions (Strict >= 1m Guard + Zero-Distraction Halt)
     async function logSessionEntry(mins, fallbackTask) {
         const cleanMins = Math.floor(Number(mins) || 0);
         if (cleanMins < 1) return null;
@@ -1724,7 +1739,6 @@
         engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
         saveEngine(); syncZeroDistractionState(); syncAllUI();
         if (wasStrict && completedPhase === "focus") {
-            // Automatically run the 10-minute break after Strict 50m focus, or let user take break cleanly
             setTimeout(() => startPomo(), 900);
         } else if (!wasStrict && cfg.autoStart && celebOverlay.classList.contains("hidden")) {
             setTimeout(() => startPomo(), 900);
@@ -1817,8 +1831,12 @@
 
         const masterClockEl = document.getElementById("master-day-clock");
         if (masterClockEl) masterClockEl.textContent = masterStr;
+
+        // Matches 6-stage clock border in core-fixes.css & timer-fx.js
+        const homeStageIdx = Math.min(5, Math.floor(masterSec / TWO_HOURS));
         const homeMsBadge = document.getElementById("home-milestone-badge");
-        if (homeMsBadge) homeMsBadge.textContent = `${["0–2h", "2–4h", "4–6h", "6h+"][getAutoStageIndex()]} STAGE`;
+        if (homeMsBadge) homeMsBadge.textContent = HOME_STAGE_LABELS[homeStageIdx];
+
         const homeStrictPill = document.getElementById("home-strict-pill");
         if (homeStrictPill) homeStrictPill.classList.toggle("hidden", !engine.strictMode);
 
@@ -2151,7 +2169,19 @@
     if (engine.pomoRunning && engine.pomoEndTime && Date.now() >= engine.pomoEndTime) completePomoBlock();
     else if (!engine.pomoLocked && !engine.pomoRunning) engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
 
-    if (engine.overlayOpen || isStrictScreenLocked()) openStageOverlay(); else syncAllUI();
+    // Tab-safe boot: only auto-open full-screen stage if Strict Mode is locked,
+    // or on the Study Timer page when a timer is actively running.
+    if (isStrictScreenLocked()) {
+        openStageOverlay();
+    } else if (isHomePage && engine.overlayOpen && (engine.pomoRunning || engine.flowRunning)) {
+        openStageOverlay();
+    } else {
+        if (engine.overlayOpen) {
+            engine.overlayOpen = false;
+            saveEngine();
+        }
+        syncAllUI();
+    }
 
     window.FocusFlowEngine = {
         openStage: openStageOverlay, closeStage: closeStageOverlay, syncAllUI,
