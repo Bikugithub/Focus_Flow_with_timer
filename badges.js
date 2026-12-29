@@ -1,12 +1,11 @@
 // ==========================================
-// FOCUSFLOW AVENGERS ACHIEVEMENT ENGINE (badges.js — v25)
+// FOCUSFLOW AVENGERS ACHIEVEMENT ENGINE (badges.js — v40)
 // 30 Full-Body 24x24 Pixel-Art Avengers + 5s Interactive Hero Arena
 // Unlocked = Tap to Play 5s Show • Locked = Compact Preview Button
 // ==========================================
 (function () {
     const STORAGE_UNLOCKED_KEY = "ff_unlocked_badges_v1";
 
-    // Short locked bump tone only (full 5s SFX handled by badges-stage.js)
     let lockCtx = null;
     function playLockedBump() {
         try {
@@ -18,13 +17,13 @@
             const now = lockCtx.currentTime;
             const osc = lockCtx.createOscillator();
             const g = lockCtx.createGain();
-            osc.type = "square";
-            osc.frequency.setValueAtTime(175, now);
-            osc.frequency.exponentialRampToValueAtTime(125, now + 0.08);
-            g.gain.setValueAtTime(0.05, now);
-            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(195, now);
+            osc.frequency.exponentialRampToValueAtTime(135, now + 0.075);
+            g.gain.setValueAtTime(0.045, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
             osc.connect(g); g.connect(lockCtx.destination);
-            osc.start(now); osc.stop(now + 0.1);
+            osc.start(now); osc.stop(now + 0.095);
         } catch (e) {}
     }
 
@@ -35,7 +34,6 @@
         return "";
     }
 
-    // 30-Badge Avengers Catalog
     const BADGES = [
         // Study Timer (15) — Cumulative Hours (1h -> 3,000h)
         { id: "st_1",  cat: "study", rank: 1,  name: "Hawkeye",         target: 1,    unit: "h", tier: 1, art: "hawkeye",       desc: "Log 1 total hour of focused study." },
@@ -193,7 +191,6 @@
             ? `UNLOCKED • Tap hero to replay 5s power`
             : `LOCKED • ${formatVal(item.cur, item.unit)} / ${item.target}${unitSuffix} (${item.pct}%)`;
 
-        // Unlocked: NO extra button (just tap stage or hero card). Locked: Compact Preview button!
         const actionHTML = item.unlocked
             ? ""
             : `<button type="button" class="btn-mini badges-preview-btn" id="btn-hero-preview" data-no-tap-sfx="1">👁 Preview Power</button>`;
@@ -224,7 +221,6 @@
                 window.FocusFlowHeroStage.renderIdle(mount, item);
             }
 
-            // Clicking the wide arena replays unlocked heroes (or previews locked heroes if user taps preview button)
             mount.addEventListener("click", () => {
                 if (item.unlocked) {
                     window.FocusFlowHeroStage.play(mount, item, false);
@@ -356,7 +352,6 @@
         });
     }
 
-    // Home Pill Sync & Post-Session Unlock Notification
     function syncBadgeTriggerAndUnlocks(allowUnlockNotice) {
         const data = evaluateAll();
         const triggerEl = document.getElementById("btn-open-badges");
