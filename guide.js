@@ -1,9 +1,9 @@
 // ==========================================
-// FOCUSFLOW STUDY ASSISTANT & USER GUIDE (guide.js — v42)
-// 1. Daily Summary & Quick Actions (Add Task, 2-Min Box Breathing, Next Badge)
-// 2. Context-Aware Page Status (Reads Live FocusFlow Data)
-// 3. Quiet Mode During Active Timer + Status Ring + Dock to Edge
-// 4. 7-Chapter User Guide & Welcome Page Walkthrough
+// FOCUSFLOW STUDY ASSISTANT & USER GUIDE (guide.js — v44)
+// 1. Global Mobile Sidebar/Backdrop Stacking Fix (All Pages)
+// 2. Clean Layering (Biku Never Floats Over Modals or Sidebars)
+// 3. Mobile-Safe Daily Summary & 7-Chapter User Guide (Zero Clipping)
+// 4. Quiet Mode During Active Timer + Status Ring + Dock to Edge
 // ==========================================
 (function () {
     if (window.FocusFlowGuide) return;
@@ -101,7 +101,7 @@
                 },
                 {
                     head: "Acoustic Soundscapes &amp; Smooth Repeat",
-                    html: "Open <mark class='biku-hl'>Music</mark> to combine acoustic tracks, ambient soundscapes, and sleep waves with <mark class='biku-hl'>Smooth Repeat</mark> and a 30s fade-out timer."
+                    html: "Open <mark class='biku-hl'>Music</mark> to combine acoustic tracks, special soundscapes, and sleep waves with <mark class='biku-hl'>Smooth Repeat</mark> and a 30s fade-out timer."
                 },
                 {
                     head: "Daily Reading",
@@ -126,7 +126,7 @@
                 },
                 {
                     head: "Day Off Protection",
-                    html: "Mark up to <mark class='biku-hl'>7 Days Off</mark> per month for planned rest days so your study streak remains intact."
+                    html: "Mark planned rest days as <mark class='biku-hl'>Day Off</mark> so your study streak remains intact."
                 },
                 {
                     head: "Subject Breakdown &amp; Yearly View",
@@ -267,22 +267,30 @@
         const todayStudyMins = (dateMinsMap[today] || 0) + Math.floor(liveExtraSec / 60);
         const dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
 
-        const rawOff = readJSON("ff_day_offs_v1", null) || readJSON("ff_dayoffs", null) || readJSON("ff_day_off_dates", null) || [];
-        const offSet = new Set(Array.isArray(rawOff) ? rawOff : (rawOff && typeof rawOff === "object" ? Object.keys(rawOff).filter((k) => rawOff[k]) : []));
+        // Matches script.js exact key: ff_day_off_v1
+        const rawOff = readJSON("ff_day_off_v1", null) || {};
+        const offSet = new Set(
+            Array.isArray(rawOff)
+                ? rawOff
+                : Object.keys(rawOff).filter((k) => Boolean(rawOff[k]))
+        );
         const monthPrefix = today.slice(0, 7);
         let monthDayOffs = 0;
         offSet.forEach((k) => { if (String(k).startsWith(monthPrefix)) monthDayOffs++; });
 
+        // Compute study streak (Day Off preserves streak without adding an extra studied day)
         let streak = 0;
         const dCursor = new Date();
-        if (!((dateMinsMap[today] || 0) > 0 || todayStudyMins > 0 || offSet.has(today))) {
+        if (!(todayStudyMins > 0 || offSet.has(today))) {
             dCursor.setDate(dCursor.getDate() - 1);
         }
         for (let i = 0; i < 400; i++) {
             const k = getLocalDateStr(dCursor);
             const hasStudy = k === today ? todayStudyMins > 0 : (dateMinsMap[k] || 0) > 0;
-            if (hasStudy || offSet.has(k)) {
+            if (hasStudy) {
                 streak++;
+                dCursor.setDate(dCursor.getDate() - 1);
+            } else if (offSet.has(k)) {
                 dCursor.setDate(dCursor.getDate() - 1);
             } else {
                 break;
@@ -435,16 +443,10 @@
         }
 
         if (pageId === "analytics") {
-            if (summary.monthDayOffs >= 5) {
-                return {
-                    tag: "DAY OFF LIMIT",
-                    msg: `You have used ${summary.monthDayOffs} of 7 monthly Day Off passes. Current study streak: ${summary.streak} days.`
-                };
-            }
             return {
                 tag: "STREAK STATUS",
                 msg: summary.streak > 0
-                    ? `Current study streak: ${summary.streak} day${summary.streak === 1 ? "" : "s"} (${summary.monthDayOffs}/7 Days Off used this month).`
+                    ? `Current study streak: ${summary.streak} day${summary.streak === 1 ? "" : "s"} (${summary.monthDayOffs} Day Off${summary.monthDayOffs === 1 ? "" : "s"} marked this month).`
                     : "Complete a study session today to start a new streak."
             };
         }
@@ -466,28 +468,47 @@
     }
 
     // ==========================================
-    // SELF-CONTAINED STYLES
+    // SELF-CONTAINED STYLES (INCLUDES GLOBAL SIDEBAR BLUR FIX FOR ALL PAGES)
     // ==========================================
     function injectBikuStyles() {
         if (document.getElementById("biku-self-styles")) return;
         const css = `
+            /* GLOBAL MOBILE SIDEBAR STACKING FIX (Applies on EVERY page) */
+            .app-frame {
+                z-index: auto !important;
+                isolation: auto !important;
+                transform: none !important;
+            }
+            .sidebar-backdrop {
+                z-index: 850 !important;
+            }
+            .app-sidebar {
+                z-index: 950 !important;
+            }
+            .modal-backdrop {
+                z-index: 1500 !important;
+            }
+
+            /* Hide floating Biku whenever mobile sidebar or study stage is open */
             body.stage-open .biku-float-wrap,
+            body.sidebar-open .biku-float-wrap,
             body.ff-drawer-open .biku-float-wrap {
                 opacity: 0 !important;
                 pointer-events: none !important;
                 transform: scale(0.84) !important;
             }
 
+            /* Floating Biku stays BELOW sidebars (850/950) and modals (1500) */
             .biku-float-wrap {
                 position: fixed;
-                z-index: 9450;
+                z-index: 780;
                 display: flex;
                 align-items: center;
                 gap: 8px;
                 touch-action: none;
                 user-select: none;
                 -webkit-user-select: none;
-                transition: opacity 0.22s ease, transform 0.22s ease;
+                transition: opacity 0.2s ease, transform 0.2s ease;
             }
             .biku-float-wrap.is-side-left { flex-direction: row; }
             .biku-float-wrap.is-side-right { flex-direction: row-reverse; }
@@ -534,12 +555,12 @@
                 cursor: grab;
                 touch-action: none;
                 animation: bikuGentleBob 3.4s ease-in-out infinite;
-                transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1);
+                transition: transform 0.16s ease;
             }
             .biku-float-wrap.is-dragging .biku-float-btn {
                 cursor: grabbing;
                 animation: none;
-                transform: scale(1.07);
+                transform: scale(1.06);
             }
             @keyframes bikuGentleBob {
                 0%, 100% { transform: translateY(0); }
@@ -547,8 +568,8 @@
             }
 
             .biku-face-ring {
-                width: 54px;
-                height: 54px;
+                width: 52px;
+                height: 52px;
                 border-radius: 50%;
                 background: #ffffff;
                 border: 3px solid var(--biku-ring-col, var(--accent));
@@ -575,8 +596,8 @@
             }
 
             .biku-face-ring.is-sm {
-                width: 44px;
-                height: 44px;
+                width: 42px;
+                height: 42px;
                 border-width: 2.5px;
             }
             .biku-face-img {
@@ -595,7 +616,7 @@
 
             .biku-float-badge {
                 font-family: "Silkscreen", monospace;
-                font-size: 0.46rem;
+                font-size: 0.45rem;
                 letter-spacing: 0.5px;
                 padding: 2px 7px;
                 border-radius: 5px;
@@ -605,18 +626,26 @@
                 line-height: 1.1;
             }
 
+            /* Modal Overlay — Strictly Constrained for Mobile (Zero Horizontal Clipping) */
             .biku-frosted-backdrop {
                 position: fixed;
                 inset: 0;
-                z-index: 10100;
-                background: rgba(12, 16, 22, 0.58);
+                z-index: 1600;
+                background: rgba(12, 16, 22, 0.60);
                 backdrop-filter: blur(8px);
                 -webkit-backdrop-filter: blur(8px);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding: 14px;
-                animation: bikuFadeIn 0.22s ease-out both;
+                padding: 12px;
+                box-sizing: border-box;
+                overflow: hidden;
+                animation: bikuFadeIn 0.2s ease-out both;
+            }
+            .biku-frosted-backdrop *,
+            .biku-frosted-backdrop *::before,
+            .biku-frosted-backdrop *::after {
+                box-sizing: border-box;
             }
             @keyframes bikuFadeIn {
                 from { opacity: 0; }
@@ -624,44 +653,48 @@
             }
 
             .biku-modal-shell {
-                width: 100%;
-                max-width: 580px;
-                max-height: 90vh;
+                width: min(560px, 100%);
+                max-width: 100%;
+                max-height: 88vh;
                 overflow-y: auto;
-                animation: bikuSheetUp 0.28s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+                overflow-x: hidden;
+                border-radius: 14px;
+                animation: bikuSheetUp 0.24s ease-out both;
             }
             @keyframes bikuSheetUp {
-                0%   { opacity: 0; transform: translateY(16px) scale(0.96); }
+                0%   { opacity: 0; transform: translateY(14px) scale(0.97); }
                 100% { opacity: 1; transform: translateY(0) scale(1); }
             }
 
             .biku-stage-frame {
                 position: relative;
-                overflow: hidden;
-                background: color-mix(in srgb, var(--surface) 92%, transparent);
+                width: 100%;
+                max-width: 100%;
+                overflow-x: hidden;
+                background: var(--surface);
                 border: 2.5px solid var(--accent);
-                outline: 2px solid var(--biku-outer, var(--border));
                 border-radius: 14px;
-                padding: 16px;
+                padding: 14px;
                 box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
                 display: flex;
                 flex-direction: column;
-                gap: 12px;
+                gap: 11px;
             }
             .biku-stage-frame.is-embedded {
-                background: var(--surface);
                 box-shadow: var(--shadow-card);
             }
 
             .biku-hub-tabs {
-                display: flex;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
                 gap: 6px;
+                width: 100%;
                 padding-bottom: 8px;
                 border-bottom: 1.5px dashed var(--border);
             }
             .biku-hub-tab {
-                flex: 1 1 0;
-                padding: 7px 10px;
+                width: 100%;
+                padding: 8px 8px;
                 border-radius: 8px;
                 border: 1.5px solid var(--border);
                 background: var(--surface-2);
@@ -669,6 +702,7 @@
                 font-family: "Silkscreen", monospace;
                 font-size: 0.56rem;
                 cursor: pointer;
+                text-align: center;
                 transition: background 0.14s ease, border-color 0.14s ease;
             }
             .biku-hub-tab.active {
@@ -681,26 +715,28 @@
                 display: grid;
                 grid-template-columns: repeat(4, minmax(0, 1fr));
                 gap: 7px;
+                width: 100%;
             }
             .biku-summary-stat {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 gap: 3px;
-                padding: 8px 6px;
+                padding: 8px 4px;
                 border-radius: 9px;
                 border: 1.5px solid var(--border);
                 background: var(--surface-2);
                 text-align: center;
+                min-width: 0;
             }
             .biku-summary-val {
                 font-family: "Silkscreen", monospace;
-                font-size: 0.74rem;
+                font-size: 0.72rem;
                 color: var(--text);
             }
             .biku-summary-lbl {
                 font-family: "Silkscreen", monospace;
-                font-size: 0.44rem;
+                font-size: 0.43rem;
                 color: var(--muted);
                 letter-spacing: 0.3px;
             }
@@ -713,6 +749,7 @@
                 border-radius: 10px;
                 border: 1.5px solid var(--accent);
                 background: var(--accent-soft);
+                width: 100%;
             }
             .biku-status-tag {
                 font-family: "Silkscreen", monospace;
@@ -724,6 +761,7 @@
                 font-size: 0.78rem;
                 color: var(--text);
                 line-height: 1.45;
+                overflow-wrap: break-word;
             }
 
             .biku-quick-box {
@@ -734,6 +772,7 @@
                 border-radius: 10px;
                 border: 1.5px solid var(--border);
                 background: var(--surface-2);
+                width: 100%;
             }
             .biku-sec-kicker {
                 font-family: "Silkscreen", monospace;
@@ -742,14 +781,16 @@
                 letter-spacing: 0.5px;
             }
             .biku-qadd-form {
-                display: flex;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 62px auto;
                 gap: 6px;
                 align-items: stretch;
+                width: 100%;
             }
             .biku-qadd-input {
-                flex: 1 1 auto;
-                min-width: 0;
-                padding: 7px 10px;
+                width: 100% !important;
+                min-width: 0 !important;
+                padding: 7px 9px;
                 border-radius: 7px;
                 border: 1.5px solid var(--border);
                 background: var(--surface);
@@ -757,14 +798,17 @@
                 font-size: 0.76rem;
             }
             .biku-qadd-prio {
-                width: 60px;
-                padding: 0 5px;
+                width: 62px !important;
+                min-width: 62px !important;
+                max-width: 62px !important;
+                padding: 0 4px;
                 border-radius: 7px;
                 border: 1.5px solid var(--border);
                 background: var(--surface);
                 color: var(--text);
                 font-family: "Silkscreen", monospace;
                 font-size: 0.54rem;
+                text-align: center;
             }
             .biku-qadd-feedback {
                 font-size: 0.7rem;
@@ -774,8 +818,9 @@
 
             .biku-actions-row {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
                 gap: 7px;
+                width: 100%;
             }
             .biku-action-btn {
                 padding: 9px 10px;
@@ -790,6 +835,7 @@
                 display: flex;
                 align-items: center;
                 gap: 7px;
+                min-width: 0;
                 transition: border-color 0.14s ease, background 0.14s ease;
             }
             .biku-action-btn:hover {
@@ -805,12 +851,14 @@
                 border-radius: 10px;
                 border: 1.5px solid var(--border);
                 background: var(--surface-2);
+                width: 100%;
             }
             .biku-unlock-head {
                 display: flex;
+                flex-wrap: wrap;
                 justify-content: space-between;
                 align-items: center;
-                gap: 8px;
+                gap: 6px;
                 font-size: 0.75rem;
                 color: var(--text);
             }
@@ -838,64 +886,212 @@
                 border-top: 1.5px dashed var(--border);
             }
 
-            .biku-wipe-layer {
-                position: absolute;
-                inset: 0;
-                z-index: 20;
-                pointer-events: none;
-                opacity: 0;
-                background: repeating-linear-gradient(135deg, var(--accent) 0 18px, var(--surface-2) 18px 36px);
-                transform: translateX(-110%);
+            /* User Guide View — Clean Wrapping, Zero Horizontal Overflow */
+            .biku-stage-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                min-width: 0;
             }
-            .biku-wipe-layer.is-wiping { animation: bikuPixelWipe 0.36s steps(10, end) forwards; }
-            @keyframes bikuPixelWipe {
-                0%   { opacity: 0.92; transform: translateX(-105%); }
-                45%  { opacity: 0.96; transform: translateX(0%); }
-                100% { opacity: 0;    transform: translateX(105%); }
+            .biku-head-id {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                min-width: 0;
+                flex: 1 1 auto;
             }
-            .biku-stage-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-            .biku-head-id { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
-            .biku-head-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+            .biku-head-titles {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                min-width: 0;
+            }
             .biku-chap-pill {
                 font-family: "Silkscreen", monospace;
-                font-size: 0.52rem;
-                padding: 2px 8px;
+                font-size: 0.5rem;
+                padding: 2px 7px;
                 border-radius: 5px;
                 background: var(--accent);
                 color: var(--accent-text, #fff);
                 width: fit-content;
             }
-            .biku-chapter-title { font-family: "Silkscreen", monospace; font-size: clamp(0.86rem, 2.6vw, 1.05rem); color: var(--text); line-height: 1.25; }
-            .biku-top-controls { display: inline-flex; align-items: center; gap: 6px; }
-            .biku-showall-btn.is-on, .biku-sfx-btn.is-muted { background: var(--accent); color: var(--accent-text, #fff); border-color: var(--accent); }
-            .biku-chap-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 8px; border-bottom: 1.5px dashed var(--border); }
-            .biku-speech-line { background: var(--surface-2); border: 1.5px solid var(--accent); border-radius: 10px; padding: 9px 11px; font-size: 0.76rem; color: var(--text); line-height: 1.5; }
-            .biku-welcome-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-            @media (min-width: 680px) { .biku-welcome-grid { grid-template-columns: 1.55fr 0.72fr; align-items: end; } }
-            .biku-portrait-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-            .biku-portrait-frame { width: 100%; max-width: 190px; background: #ffffff; border: 3px solid var(--accent); border-radius: 12px; padding: 8px 8px 4px; display: flex; align-items: center; justify-content: center; }
-            .biku-full-img { width: 100%; max-height: 225px; object-fit: contain; display: block; }
-            .biku-name-tag { font-family: "Silkscreen", monospace; font-size: 0.52rem; padding: 2px 9px; border-radius: 6px; background: var(--surface-2); color: var(--accent); border: 1.5px solid var(--accent); }
-            .biku-points-list { display: flex; flex-direction: column; gap: 8px; }
-            .biku-point-card { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; background: var(--surface-2); border: 1.5px solid var(--border); border-left: 4px solid var(--accent); border-radius: 9px; padding: 9px 11px; }
-            .biku-point-num { font-family: "Silkscreen", monospace; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--accent-text, #fff); display: flex; align-items: center; justify-content: center; font-size: 0.62rem; flex-shrink: 0; }
-            .biku-point-copy strong { font-size: 0.78rem; color: var(--text); }
-            .biku-point-copy p { font-size: 0.74rem; color: var(--muted); line-height: 1.5; margin-top: 2px; }
-            .biku-hl { background: var(--accent-soft); color: var(--accent); border-bottom: 1.5px solid var(--accent); padding: 0 4px; border-radius: 4px; font-weight: 700; }
+            .biku-chapter-title {
+                font-family: "Silkscreen", monospace;
+                font-size: clamp(0.8rem, 3.2vw, 1.02rem);
+                color: var(--text);
+                line-height: 1.25;
+                overflow-wrap: break-word;
+            }
+            .biku-top-controls {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                flex-shrink: 0;
+            }
+            .biku-showall-btn.is-on,
+            .biku-sfx-btn.is-muted {
+                background: var(--accent);
+                color: var(--accent-text, #fff);
+                border-color: var(--accent);
+            }
+
+            .biku-chap-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+                width: 100%;
+                padding-bottom: 8px;
+                border-bottom: 1.5px dashed var(--border);
+            }
+            .biku-chap-tab-btn {
+                padding: 5px 8px;
+                border-radius: 6px;
+                border: 1.5px solid var(--border);
+                background: var(--surface-2);
+                color: var(--text);
+                font-family: "Silkscreen", monospace;
+                font-size: 0.5rem;
+                line-height: 1.2;
+                cursor: pointer;
+                max-width: 100%;
+            }
+            .biku-chap-tab-btn.active {
+                background: var(--accent);
+                color: var(--accent-text, #fff);
+                border-color: var(--ink, var(--border));
+            }
+
+            .biku-speech-line {
+                width: 100%;
+                background: var(--surface-2);
+                border: 1.5px solid var(--accent);
+                border-radius: 10px;
+                padding: 9px 11px;
+                font-size: 0.76rem;
+                color: var(--text);
+                line-height: 1.5;
+                overflow-wrap: break-word;
+            }
+
+            .biku-welcome-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 14px;
+                align-items: start;
+                width: 100%;
+            }
+            @media (min-width: 680px) {
+                .biku-welcome-grid {
+                    grid-template-columns: 1.55fr 0.72fr;
+                    align-items: end;
+                }
+            }
+            .biku-portrait-col {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+            }
+            .biku-portrait-frame {
+                width: 100%;
+                max-width: 190px;
+                background: #ffffff;
+                border: 3px solid var(--accent);
+                border-radius: 12px;
+                padding: 8px 8px 4px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .biku-full-img {
+                width: 100%;
+                max-height: 225px;
+                object-fit: contain;
+                display: block;
+            }
+            .biku-name-tag {
+                font-family: "Silkscreen", monospace;
+                font-size: 0.52rem;
+                padding: 2px 9px;
+                border-radius: 6px;
+                background: var(--surface-2);
+                color: var(--accent);
+                border: 1.5px solid var(--accent);
+            }
+
+            .biku-points-list {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                width: 100%;
+            }
+            .biku-point-card {
+                display: grid;
+                grid-template-columns: 24px minmax(0, 1fr);
+                align-items: start;
+                gap: 9px;
+                width: 100%;
+                background: var(--surface-2);
+                border: 1.5px solid var(--border);
+                border-left: 4px solid var(--accent);
+                border-radius: 9px;
+                padding: 9px 10px;
+            }
+            .biku-point-num {
+                font-family: "Silkscreen", monospace;
+                width: 22px;
+                height: 22px;
+                border-radius: 6px;
+                background: var(--accent);
+                color: var(--accent-text, #fff);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.6rem;
+                flex-shrink: 0;
+            }
+            .biku-point-copy {
+                min-width: 0;
+                overflow-wrap: break-word;
+            }
+            .biku-point-copy strong {
+                font-size: 0.78rem;
+                color: var(--text);
+                display: block;
+            }
+            .biku-point-copy p {
+                font-size: 0.74rem;
+                color: var(--muted);
+                line-height: 1.5;
+                margin-top: 2px;
+                overflow-wrap: break-word;
+            }
+            .biku-hl {
+                background: var(--accent-soft);
+                color: var(--accent);
+                border-bottom: 1.5px solid var(--accent);
+                padding: 0 3px;
+                border-radius: 3px;
+                font-weight: 700;
+            }
+
             .biku-step-dots { display: inline-flex; align-items: center; gap: 5px; }
             .biku-sdot { width: 8px; height: 8px; border-radius: 3px; background: var(--surface-2); border: 1.5px solid var(--border); }
             .biku-sdot.is-filled { background: var(--accent); border-color: var(--accent); }
-            .biku-stage-footer { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1.5px dashed var(--border); }
+            .biku-stage-footer { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1.5px dashed var(--border); width: 100%; }
             .biku-progress-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
             .biku-progress-pct { font-family: "Silkscreen", monospace; font-size: 0.58rem; color: var(--accent); }
             .biku-progress-track { width: 100%; height: 7px; border-radius: 4px; background: var(--surface-2); border: 1.5px solid var(--border); overflow: hidden; }
             .biku-progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
-            .biku-nav-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+            .biku-nav-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
             .biku-nav-left { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
             .biku-next-btn { height: 36px !important; padding: 0 14px !important; font-size: 0.74rem !important; }
 
             @media (max-width: 480px) {
                 .biku-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                .biku-stage-frame { padding: 12px; }
             }
         `;
         const styleEl = document.createElement("style");
@@ -933,7 +1129,7 @@
             osc.frequency.setValueAtTime(f1, now + off);
             if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + off + dur);
             g.gain.setValueAtTime(0.0001, now + off);
-            g.gain.exponentialRampToValueAtTime(peak || 0.06, now + off + 0.012);
+            g.gain.exponentialRampToValueAtTime(peak || 0.055, now + off + 0.012);
             g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
             osc.connect(g);
             g.connect(sfxCtx.destination);
@@ -942,23 +1138,23 @@
         }
 
         if (kind === "open") {
-            tone(392, 392, 0, 0.14, 0.06);
-            tone(523.25, 523.25, 0.055, 0.18, 0.065);
+            tone(392, 392, 0, 0.13, 0.055);
+            tone(523.25, 523.25, 0.05, 0.16, 0.06);
         } else if (kind === "add") {
-            tone(440, 587.33, 0, 0.10, 0.06);
-            tone(659.25, 659.25, 0.06, 0.14, 0.06);
+            tone(440, 587.33, 0, 0.09, 0.055);
+            tone(659.25, 659.25, 0.055, 0.13, 0.055);
         } else if (kind === "next") {
             const pitches = [440, 493.88, 554.37, 659.25];
             const f = pitches[Math.min(3, Math.max(0, (stepNum || 1) - 1))];
-            tone(f, f * 1.05, 0, 0.075, 0.065);
+            tone(f, f * 1.05, 0, 0.07, 0.06);
         } else if (kind === "close" || kind === "back") {
-            tone(420, 290, 0, 0.08, 0.05);
+            tone(420, 290, 0, 0.075, 0.045);
         } else if (kind === "toggle") {
-            tone(520, 580, 0, 0.05, 0.05);
+            tone(520, 580, 0, 0.045, 0.045);
         } else if (kind === "done") {
-            tone(523.25, 523.25, 0, 0.18, 0.065);
-            tone(659.25, 659.25, 0.07, 0.22, 0.065);
-            tone(783.99, 783.99, 0.14, 0.28, 0.07);
+            tone(523.25, 523.25, 0, 0.16, 0.06);
+            tone(659.25, 659.25, 0.07, 0.20, 0.06);
+            tone(783.99, 783.99, 0.14, 0.26, 0.065);
         }
     }
 
@@ -1028,25 +1224,10 @@
         let revealedCount = 1;
         let showAllMode = false;
 
-        function setChapter(idx, withWipe) {
-            const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
-            const runUpdate = () => {
-                chapterIdx = clamped;
-                revealedCount = showAllMode ? CHAPTERS[chapterIdx].points.length : 1;
-                render();
-            };
-            if (withWipe) {
-                playBikuSfx("toggle");
-                const wipe = container.querySelector(".biku-wipe-layer");
-                if (wipe) {
-                    wipe.classList.remove("is-wiping");
-                    void wipe.offsetWidth;
-                    wipe.classList.add("is-wiping");
-                    setTimeout(runUpdate, 140);
-                    return;
-                }
-            }
-            runUpdate();
+        function setChapter(idx) {
+            chapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+            revealedCount = showAllMode ? CHAPTERS[chapterIdx].points.length : 1;
+            render();
         }
 
         function computeProgressPct() {
@@ -1064,7 +1245,8 @@
                 playBikuSfx("next", revealedCount);
                 render();
             } else if (chapterIdx < CHAPTERS.length - 1) {
-                setChapter(chapterIdx + 1, true);
+                playBikuSfx("toggle");
+                setChapter(chapterIdx + 1);
             } else {
                 playBikuSfx("done");
                 if (onClose) setTimeout(onClose, 160);
@@ -1124,7 +1306,6 @@
 
             container.innerHTML = `
                 <div class="biku-stage-frame ${isEmbedded ? "is-embedded" : ""}">
-                    <div class="biku-wipe-layer" aria-hidden="true"></div>
                     <div class="biku-stage-top">
                         <div class="biku-head-id">
                             <span class="biku-face-ring is-sm"><img src="guideboyface.png" alt="Biku" class="biku-face-img biku-head-face"></span>
@@ -1149,7 +1330,7 @@
 
                     <div class="biku-chap-tabs" role="tablist">
                         ${CHAPTERS.map((c, i) => `
-                            <button type="button" role="tab" class="guide-tab-btn ${i === chapterIdx ? "active" : ""}" data-chap-idx="${i}" data-no-tap-sfx="1">${c.num} ${c.tab}</button>
+                            <button type="button" role="tab" class="biku-chap-tab-btn ${i === chapterIdx ? "active" : ""}" data-chap-idx="${i}" data-no-tap-sfx="1">${c.num} ${c.tab}</button>
                         `).join("")}
                     </div>
 
@@ -1181,7 +1362,10 @@
             container.querySelectorAll("[data-chap-idx]").forEach((btn) => {
                 btn.addEventListener("click", () => {
                     const target = parseInt(btn.getAttribute("data-chap-idx"), 10);
-                    if (!isNaN(target) && target !== chapterIdx) setChapter(target, true);
+                    if (!isNaN(target) && target !== chapterIdx) {
+                        playBikuSfx("toggle");
+                        setChapter(target);
+                    }
                 });
             });
             container.querySelector(".biku-sfx-btn")?.addEventListener("click", () => {
@@ -1210,7 +1394,7 @@
         return {
             jumpToId(id) {
                 const idx = CHAPTERS.findIndex((c) => c.id === id);
-                setChapter(idx >= 0 ? idx : 0, false);
+                setChapter(idx >= 0 ? idx : 0);
             },
             next: handleNext,
             prev: handlePrev,
@@ -1224,7 +1408,7 @@
     let modalBackdrop = null;
     let modalMount = null;
     let modalStage = null;
-    let activeHubView = "summary"; // "summary" | "manual"
+    let activeHubView = "summary";
     let setMinimizedFn = null;
 
     function ensureModal() {
@@ -1278,7 +1462,6 @@
                     <button type="button" class="biku-hub-tab" data-hub-view="manual" data-no-tap-sfx="1">User Guide</button>
                 </div>
 
-                <!-- 1. TODAY'S METRICS -->
                 <div class="biku-summary-grid">
                     <div class="biku-summary-stat">
                         <span class="biku-summary-val">${fmtMins(summary.todayStudyMins)}</span>
@@ -1298,13 +1481,11 @@
                     </div>
                 </div>
 
-                <!-- 2. CONTEXTUAL PAGE STATUS -->
                 <div class="biku-status-box">
                     <span class="biku-status-tag">${status.tag}</span>
                     <p class="biku-status-msg">${status.msg}</p>
                 </div>
 
-                <!-- 3. QUICK ADD TASK -->
                 <div class="biku-quick-box">
                     <span class="biku-sec-kicker">QUICK ADD TASK</span>
                     <form id="biku-qadd-form" class="biku-qadd-form">
@@ -1320,7 +1501,6 @@
                     <div id="biku-qadd-feedback" class="biku-qadd-feedback"></div>
                 </div>
 
-                <!-- 4. QUICK ACTIONS -->
                 <div class="biku-actions-row">
                     <button type="button" id="biku-act-breathe" class="biku-action-btn" data-no-tap-sfx="1">
                         <span>🌬️</span><span>2-Min Box Breathing</span>
@@ -1336,7 +1516,6 @@
                     `}
                 </div>
 
-                <!-- 5. NEXT BADGE PROGRESS -->
                 ${summary.nextBadge ? `
                     <div class="biku-unlock-card">
                         <div class="biku-unlock-head">
@@ -1550,6 +1729,7 @@
         let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
         faceBtn.addEventListener("pointerdown", (e) => {
+            if (e.button && e.button !== 0) return;
             dragging = true;
             moved = false;
             downTime = Date.now();
@@ -1571,8 +1751,8 @@
                 wrap.classList.add("is-dragging");
             }
             if (moved) {
-                const maxX = Math.max(10, window.innerWidth - (faceBtn.offsetWidth || 60) - 10);
-                const maxY = Math.max(72, window.innerHeight - (faceBtn.offsetHeight || 74) - 14);
+                const maxX = Math.max(10, window.innerWidth - (faceBtn.offsetWidth || 56) - 10);
+                const maxY = Math.max(72, window.innerHeight - (faceBtn.offsetHeight || 72) - 14);
                 const nx = Math.max(10, Math.min(maxX, origLeft + dx));
                 const ny = Math.max(72, Math.min(maxY, origTop + dy));
                 wrap.style.left = `${nx}px`;
@@ -1590,7 +1770,7 @@
             const elapsed = Date.now() - downTime;
             const totalMove = Math.hypot(e.clientX - startX, e.clientY - startY);
 
-            if (!moved || (elapsed < 220 && totalMove < 26)) {
+            if (!moved || (elapsed < 240 && totalMove < 26)) {
                 applyDockedPosition();
                 openGuide();
             } else {
