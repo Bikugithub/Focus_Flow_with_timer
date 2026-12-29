@@ -31,8 +31,8 @@
         })();
     </script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="core-fixes.css?v=39">
-    <link rel="stylesheet" href="todo-fixes.css?v=39">
+    <link rel="stylesheet" href="core-fixes.css?v=48">
+    <link rel="stylesheet" href="todo-fixes.css?v=48">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -97,7 +97,7 @@
             </div>
 
             <main class="todo-habit-split td-page-shell">
-                <!-- LEFT COLUMN: Animated To-Do List with Numbered Priorities -->
+                <!-- LEFT COLUMN: Timed To-Do List with Deadlines & Numbered Priorities -->
                 <section class="card td-clean-card" id="todo">
                     <div class="habits-head">
                         <div class="garden-title-wrap">
@@ -139,16 +139,38 @@
                             </select>
                             <button type="submit" class="btn-primary td-add-submit" data-no-tap-sfx="1">Add</button>
                         </div>
+
                         <div class="td-add-row-2">
                             <select id="td-input-label" class="td-subject-select" aria-label="Subject Label" data-no-tap-sfx="1">
                                 <option value="">No Subject Tag</option>
                             </select>
-                            <input type="text" id="td-input-note" placeholder="Optional note (e.g. Ch. 4, 25 Qs)..." maxlength="60">
+                            <select id="td-input-est" class="td-est-select" aria-label="Estimated Study Time" title="Estimated hours for this task" data-no-tap-sfx="1">
+                                <option value="0">⏱ No Time Est.</option>
+                                <option value="30">⏱ 30m</option>
+                                <option value="60">⏱ 1h</option>
+                                <option value="90">⏱ 1h 30m</option>
+                                <option value="120">⏱ 2h</option>
+                                <option value="150">⏱ 2h 30m</option>
+                                <option value="180">⏱ 3h</option>
+                                <option value="240">⏱ 4h</option>
+                                <option value="300">⏱ 5h</option>
+                                <option value="360">⏱ 6h</option>
+                                <option value="480">⏱ 8h</option>
+                            </select>
+                        </div>
+
+                        <div class="td-add-row-3">
+                            <select id="td-input-dl-day" class="td-dl-day-select" aria-label="Deadline Day (Today or Tomorrow)" data-no-tap-sfx="1">
+                                <option value="">📅 No Deadline</option>
+                                <option value="today">📅 Today</option>
+                                <option value="tomorrow">📅 Tomorrow</option>
+                            </select>
+                            <input type="time" id="td-input-dl-time" class="td-dl-time-input" value="21:00" aria-label="Deadline Time" disabled>
                         </div>
                     </form>
 
-                    <div class="todo-filter-bar todo-filter-compact">
-                        <span class="todo-gesture-hint" style="text-align: left;">Tap <strong>#</strong> to rank • Swipe ✓/✕ • <strong>Focus ▶</strong></span>
+                    <div class="todo-filter-bar todo-filter-compact td-filter-spaced">
+                        <span class="todo-gesture-hint" style="text-align: left;">Tap <strong>#</strong> to rank • <strong>✎</strong> Edit • <strong>Focus ▶</strong></span>
                         <div class="todo-status-pills" id="td-status-pills" role="group" aria-label="Filter status">
                             <button type="button" class="todo-mini-filter active" data-status="all" data-no-tap-sfx="1">All</button>
                             <button type="button" class="todo-mini-filter" data-status="active" data-no-tap-sfx="1">Active</button>
@@ -168,7 +190,6 @@
                         </div>
                     </div>
 
-                    <!-- Compact Perfect Day Streak Strip -->
                     <div class="hb-ach-highlight" id="hb-ach-highlight">
                         <div class="hb-ach-top">
                             <div class="hb-ach-streak-group">
@@ -184,10 +205,8 @@
                         </div>
                     </div>
 
-                    <!-- Perfect Day Flash Banner -->
                     <div id="hb-celeb-banner" class="garden-bloom-banner hidden" role="status" aria-live="polite"></div>
 
-                    <!-- Easy Create Form + Color Swatch Picker -->
                     <form id="hb-add-form" class="hb-add-form">
                         <div class="hb-add-row">
                             <input type="text" id="hb-input-name" placeholder="New daily habit (e.g. Vocab, Walk, Mock Review)..." maxlength="56" required>
@@ -199,7 +218,6 @@
                         </div>
                     </form>
 
-                    <!-- Individual Habit Cards (Flame + Streak + Edit + Dot Sheet) -->
                     <div id="hb-list" class="hb-list"></div>
                 </section>
             </main>
@@ -220,8 +238,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
-    <script src="habits.js?v=39"></script>
-    <script src="todo.js?v=39"></script>
-    <script src="timer-fx.js?v=39"></script>
+    <script src="habits.js?v=48"></script>
+    <script src="todo.js?v=48"></script>
+    <script src="timer-fx.js?v=48"></script>
 </body>
 </html>
