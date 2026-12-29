@@ -235,9 +235,14 @@
 
         .ob-title {
             font-family: "Silkscreen", monospace;
-            font-size: clamp(1.04rem, 4.5vw, 1.38rem);
+            font-size: clamp(1.04rem, 4.5vw, 1.36rem);
             line-height: 1.32;
             color: var(--ob-text);
+        }
+
+        .ob-title .ob-highlight {
+            font-family: "Silkscreen", monospace;
+            color: var(--ob-accent);
         }
 
         .ob-lead {
@@ -420,7 +425,7 @@
             width: 100%;
             border-radius: 14px;
             border: 2px solid var(--ob-border);
-            background: rgba(6, 9, 9, 0.86);
+            background: rgba(6, 9, 9, 0.9);
             overflow: hidden;
             box-shadow: 0 0 28px var(--ob-accent-glow), 4px 4px 0 var(--ob-ink);
         }
@@ -428,7 +433,7 @@
         #ob-pixel-canvas {
             display: block;
             width: 100%;
-            height: 244px;
+            height: 256px;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -835,6 +840,6 @@
         </footer>
     </div>
 
-    <script src="welcome.js?v=58"></script>
+    <script src="welcome.js?v=59"></script>
 </body>
 </html>
