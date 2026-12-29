@@ -1,9 +1,9 @@
 // ==========================================
-// FOCUSFLOW WELCOME ENGINE (welcome.js — v61)
-// Full Multi-Device Responsive Layouts (Mobile, Tablet, Laptop, Desktop)
+// FOCUSFLOW WELCOME ENGINE (welcome.js — v62)
+// Zero-Skip Guided Experience • Full Multi-Device Responsive Layouts
+// 3-Phase 16-Bit Pixel-Art Trap Cycle (Phone Scroll -> PC Gaming -> 2:47 AM Regret)
 // Exact brain-pixel.png Sprite • Progressive Animated Pixel Oval Shield
-// Highlighted "Days Lost" Calendar Callout • Animated Scrolling Phone Trap
-// Proportional Crown + "YOU (TOP 1%)" vs "OTHER PEOPLE" Pyramid
+// Highlighted "Days Lost" Calendar Callout • Proportional Crown Pyramid
 // Choreographed Staggered Tags, Spotlight Cards & Right-Slide Three Bonds
 // ==========================================
 (function () {
@@ -11,7 +11,6 @@
     const progFill = document.getElementById("ob-prog-fill");
     const backBtn = document.getElementById("btn-ob-back");
     const nextBtn = document.getElementById("btn-ob-next");
-    const skipBtn = document.getElementById("btn-ob-skip");
     const soundBtn = document.getElementById("btn-ob-sound");
     if (!stageEl) return;
 
@@ -97,6 +96,16 @@
                     playTone(f, i * 0.045, 0.16, "triangle", 0.06, 2300);
                 });
             },
+            trapMorph(phaseIdx) {
+                // Soft retro pixel-shift cue between Phone -> PC Gaming -> 2:47 AM Regret
+                if (phaseIdx === 1) {
+                    playTone(330, 0, 0.08, "triangle", 0.055, 1400);
+                    playTone(293.66, 0.06, 0.12, "triangle", 0.05, 1200);
+                } else if (phaseIdx === 2) {
+                    playTone(196, 0, 0.26, "triangle", 0.06, 680);
+                    playTone(164.81, 0.09, 0.34, "sine", 0.055, 580);
+                }
+            },
             calTick(idx) {
                 playTone(190 + idx * 14, 0, 0.09, "triangle", 0.05, 850);
             },
@@ -105,7 +114,6 @@
                 playTone(196.00, 0.05, 0.36, "sine", 0.06, 780);
             },
             shieldLock() {
-                // Crisp harmonic lock-in chime when the oval barrier seals around the brain
                 [392.00, 523.25, 659.25].forEach((f, i) => {
                     playTone(f, i * 0.05, 0.38, "triangle", 0.07, 2600);
                 });
@@ -326,7 +334,7 @@
     }
 
     // ------------------------------------------
-    // 4. PIXEL-ART SPRITES & CANVAS RENDERERS
+    // 4. PIXEL-ART SPRITES & 3-PHASE TRAP RENDERERS
     // ------------------------------------------
     const SPRITES = {
         crown: [
@@ -375,7 +383,355 @@
         }
     }
 
-    // Progressive Pixel-Stepped Oval Shield (Draws symmetrically from Top -> Bottom, then locks in)
+    function pxRect(ctx, x, y, w, h, col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // ---- TRAP PHASE 1 (0–3s): HIGH-DETAIL PIXEL SMARTPHONE SCROLL VORTEX ----
+    function drawTrapPhonePhase(ctx, w, h, cx, cy, dpr, t, particles) {
+        // Hypnotic crimson vortex rings behind phone
+        for (let r = 0; r < 3; r++) {
+            const rad = ((t * 36 * dpr + r * 44 * dpr) % (135 * dpr)) + 24 * dpr;
+            const alpha = Math.max(0, 1 - rad / (155 * dpr)) * 0.28;
+            ctx.strokeStyle = `rgba(232, 88, 69, ${alpha.toFixed(2)})`;
+            ctx.lineWidth = 2 * dpr;
+            ctx.setLineDash([6 * dpr, 5 * dpr]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Golden hours sucked into the smartphone
+        particles.forEach((p, idx) => {
+            const cyc = (t * p.sp + p.ph) % 1;
+            const ang = idx * 1.65 + t * 0.5;
+            const dist = (1 - cyc) * Math.min(w, h) * 0.48;
+            const x = cx + Math.cos(ang) * dist;
+            const y = cy + Math.sin(ang) * dist * 0.72;
+            ctx.fillStyle = cyc < 0.42 ? "#f5c95d" : "#ff5a47";
+            ctx.globalAlpha = Math.sin(cyc * Math.PI);
+            const s = Math.round(p.sz * dpr);
+            ctx.fillRect(Math.round(x), Math.round(y), s, s);
+        });
+        ctx.globalAlpha = 1;
+
+        const bob = Math.round(Math.sin(t * 3.1) * 3 * dpr);
+        const ph = Math.round(Math.min(h * 0.72, 206 * dpr));
+        const pw = Math.round(ph * 0.58);
+        const x0 = Math.round(cx - pw / 2);
+        const y0 = Math.round(cy - ph / 2 + bob);
+        const b = Math.max(3, Math.round(4 * dpr));
+
+        // Beveled 16-bit smartphone shell with crimson highlight edge
+        pxRect(ctx, x0 + b, y0 + b, pw, ph, "#05070a");
+        pxRect(ctx, x0 - 2 * dpr, y0 - 2 * dpr, pw + 4 * dpr, ph + 4 * dpr, "#ff6854");
+        pxRect(ctx, x0 - 1 * dpr, y0 - 1 * dpr, pw + 2 * dpr, ph + 2 * dpr, "#4a5568");
+        pxRect(ctx, x0, y0, pw, ph, "#121822");
+
+        // Side buttons
+        pxRect(ctx, x0 + pw + 2 * dpr, y0 + ph * 0.24, 3 * dpr, 18 * dpr, "#8a99ad");
+        pxRect(ctx, x0 - 5 * dpr, y0 + ph * 0.20, 3 * dpr, 11 * dpr, "#8a99ad");
+        pxRect(ctx, x0 - 5 * dpr, y0 + ph * 0.34, 3 * dpr, 11 * dpr, "#8a99ad");
+
+        const sx = x0 + b * 1.3;
+        const sy = y0 + b * 2.1;
+        const sw = pw - b * 2.6;
+        const sh = ph - b * 4.2;
+
+        // Top speaker notch + camera dot
+        pxRect(ctx, cx - 12 * dpr, y0 + b * 0.75, 20 * dpr, 3 * dpr, "#323d4d");
+        pxRect(ctx, cx + 11 * dpr, y0 + b * 0.75, 3 * dpr, 3 * dpr, "#ff5c47");
+
+        // Clipped Reels / Shorts Feed
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sx, sy, sw, sh);
+        ctx.clip();
+        pxRect(ctx, sx, sy, sw, sh, "#0d111a");
+
+        const cardH = Math.round(sh * 0.70);
+        const scrollOff = (t * 68 * dpr) % (cardH + 8 * dpr);
+        const cardCols = ["#38172b", "#211c3d", "#3d1a1a"];
+
+        for (let k = -1; k <= 2; k++) {
+            const cyCard = sy + k * (cardH + 8 * dpr) - scrollOff;
+            pxRect(ctx, sx + 4 * dpr, cyCard, sw - 8 * dpr, cardH, cardCols[(k + 3) % 3]);
+            // Pixel thumbnail accent strip
+            pxRect(ctx, sx + 4 * dpr, cyCard, sw - 8 * dpr, 4 * dpr, "rgba(255,255,255,0.14)");
+
+            // Play icon
+            ctx.fillStyle = "rgba(255,255,255,0.88)";
+            const pxC = sx + sw * 0.44;
+            const pyC = cyCard + cardH * 0.44;
+            ctx.beginPath();
+            ctx.moveTo(pxC - 4 * dpr, pyC - 6 * dpr);
+            ctx.lineTo(pxC + 7 * dpr, pyC);
+            ctx.lineTo(pxC - 4 * dpr, pyC + 6 * dpr);
+            ctx.closePath();
+            ctx.fill();
+
+            // Like heart + comment + share pixel buttons
+            pxRect(ctx, sx + sw - 14 * dpr, cyCard + cardH * 0.42, 6 * dpr, 6 * dpr, "#ff4d6d");
+            pxRect(ctx, sx + sw - 14 * dpr, cyCard + cardH * 0.56, 6 * dpr, 5 * dpr, "#dce6f2");
+            pxRect(ctx, sx + sw - 14 * dpr, cyCard + cardH * 0.68, 6 * dpr, 5 * dpr, "#f5c95d");
+
+            // Caption lines
+            pxRect(ctx, sx + 8 * dpr, cyCard + cardH - 14 * dpr, sw * 0.52, 3 * dpr, "rgba(255,255,255,0.62)");
+            pxRect(ctx, sx + 8 * dpr, cyCard + cardH - 8 * dpr, sw * 0.34, 3 * dpr, "rgba(255,255,255,0.34)");
+        }
+
+        // Draining red bar at top of phone
+        const drainFrac = Math.max(0.08, 1 - ((t % 3) / 3) * 0.85);
+        pxRect(ctx, sx, sy, sw, 14 * dpr, "rgba(8, 10, 14, 0.9)");
+        pxRect(ctx, sx + 5 * dpr, sy + 4 * dpr, sw - 10 * dpr, 6 * dpr, "#3b1719");
+        pxRect(ctx, sx + 5 * dpr, sy + 4 * dpr, (sw - 10 * dpr) * drainFrac, 6 * dpr, drainFrac > 0.4 ? "#f5c95d" : "#ff4733");
+        ctx.restore();
+
+        // Home bar
+        pxRect(ctx, cx - 14 * dpr, y0 + ph - b * 1.35, 28 * dpr, 3 * dpr, "#6b7280");
+
+        // Popping Pixel Badges: "99+", "LIVE", "REELS"
+        const drawBadge = (bx, by, bw, bh, bg, text) => {
+            pxRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, bg);
+            ctx.strokeStyle = "#080b0a";
+            ctx.lineWidth = 2 * dpr;
+            ctx.strokeRect(Math.round(bx - bw / 2), Math.round(by - bh / 2), Math.round(bw), Math.round(bh));
+            ctx.fillStyle = "#ffffff";
+            ctx.font = `700 ${Math.round(8 * dpr)}px 'Silkscreen', monospace`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, bx, by + 1 * dpr);
+        };
+
+        drawBadge(x0 + pw + 12 * dpr, y0 + 22 * dpr + Math.sin(t * 6) * 3 * dpr, 34 * dpr, 17 * dpr, "#e85845", "99+");
+        drawBadge(x0 - 16 * dpr, y0 + ph * 0.34 + Math.cos(t * 5) * 3 * dpr, 38 * dpr, 16 * dpr, "#d9385a", "LIVE");
+        drawBadge(x0 + pw + 16 * dpr, y0 + ph * 0.72 + Math.sin(t * 4.5 + 1) * 3 * dpr, 46 * dpr, 16 * dpr, "#ff5c47", "REELS");
+    }
+
+    // ---- TRAP PHASE 2 (3–6s): HIGH-DETAIL 16-BIT PC GAMING BATTLESTATION ----
+    function drawTrapPCGamingPhase(ctx, w, h, cx, cy, dpr, t) {
+        // Neon magenta / crimson gamer room ambient glow
+        const g = ctx.createRadialGradient(cx, cy, 10 * dpr, cx, cy, 150 * dpr);
+        g.addColorStop(0, "rgba(186, 56, 255, 0.28)");
+        g.addColorStop(0.55, "rgba(232, 88, 69, 0.16)");
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        const u = Math.max(3, Math.floor(Math.min(w, h) / 48)); // Pixel unit
+        const deskY = Math.round(cy + u * 13);
+
+        // Fast-spinning Wall Clock on top-left (Hours burning away)
+        const clkX = Math.round(cx - u * 19);
+        const clkY = Math.round(cy - u * 11);
+        const clkR = u * 4.8;
+        ctx.fillStyle = "#181e2c";
+        ctx.strokeStyle = "#e85845";
+        ctx.lineWidth = Math.max(2, u * 0.65);
+        ctx.beginPath();
+        ctx.arc(clkX, clkY, clkR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Rapidly spinning clock hands
+        ctx.strokeStyle = "#ffe08a";
+        ctx.lineWidth = Math.max(1.5, u * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(clkX, clkY);
+        ctx.lineTo(clkX + Math.cos(t * 7.5) * clkR * 0.72, clkY + Math.sin(t * 7.5) * clkR * 0.72);
+        ctx.moveTo(clkX, clkY);
+        ctx.lineTo(clkX + Math.cos(t * 1.4) * clkR * 0.48, clkY + Math.sin(t * 1.4) * clkR * 0.48);
+        ctx.stroke();
+
+        // Dark Gamer Desk Surface + RGB Underglow Strip
+        pxRect(ctx, cx - u * 26, deskY, u * 52, u * 3.5, "#1f2433");
+        pxRect(ctx, cx - u * 26, deskY, u * 52, u * 0.9, "#3a435c");
+        const rgbHue = Math.floor((t * 160) % 360);
+        pxRect(ctx, cx - u * 24, deskY + u * 3.5, u * 48, u * 0.9, `hsl(${rgbHue}, 90%, 60%)`);
+
+        // Gaming PC Tower (Right Side) with Glass Window & Spinning RGB Fans
+        const pcX = Math.round(cx + u * 13.5);
+        const pcY = Math.round(deskY - u * 17);
+        const pcW = u * 9.5;
+        const pcH = u * 17;
+        pxRect(ctx, pcX, pcY, pcW, pcH, "#141824");
+        pxRect(ctx, pcX, pcY, pcW, u * 1, "#3f4a63");
+        pxRect(ctx, pcX + u * 1, pcY + u * 1.8, pcW - u * 2, pcH - u * 3.2, "#0b0e17");
+        // 3 Glowing RGB Pixel Fans inside PC case
+        for (let f = 0; f < 3; f++) {
+            const fy = pcY + u * (4.2 + f * 4.4);
+            const fx = pcX + pcW * 0.5;
+            const fanCol = `hsl(${(rgbHue + f * 65) % 360}, 92%, 62%)`;
+            ctx.strokeStyle = fanCol;
+            ctx.lineWidth = Math.max(1.5, u * 0.45);
+            ctx.beginPath();
+            ctx.arc(fx, fy, u * 1.6, 0, Math.PI * 2);
+            ctx.stroke();
+            const ang = t * 14 + f;
+            ctx.beginPath();
+            ctx.moveTo(fx - Math.cos(ang) * u * 1.4, fy - Math.sin(ang) * u * 1.4);
+            ctx.lineTo(fx + Math.cos(ang) * u * 1.4, fy + Math.sin(ang) * u * 1.4);
+            ctx.stroke();
+        }
+
+        // Wide Gaming Monitor + Stand (Center-Left)
+        const monW = u * 25;
+        const monH = u * 15;
+        const monX = Math.round(cx - u * 14.5);
+        const monY = Math.round(deskY - u * 18.5);
+
+        // Stand
+        pxRect(ctx, monX + monW * 0.42, monY + monH, monW * 0.16, u * 3.5, "#2d3548");
+        pxRect(ctx, monX + monW * 0.28, deskY - u * 1, monW * 0.44, u * 1.2, "#46516b");
+
+        // Monitor Bezel
+        pxRect(ctx, monX - u * 0.8, monY - u * 0.8, monW + u * 1.6, monH + u * 1.6, "#3b455e");
+        pxRect(ctx, monX, monY, monW, monH, "#0c101c");
+
+        // Active 16-Bit Action Game Inside Monitor
+        const scrX = monX + u * 1;
+        const scrY = monY + u * 1;
+        const scrW = monW - u * 2;
+        const scrH = monH - u * 2;
+        pxRect(ctx, scrX, scrY, scrW, scrH, "#141029");
+
+        // Retro Horizon Grid inside game
+        pxRect(ctx, scrX, scrY + scrH * 0.62, scrW, scrH * 0.38, "#261436");
+        ctx.fillStyle = "rgba(255, 92, 71, 0.35)";
+        for (let gy = 0; gy < 3; gy++) {
+            ctx.fillRect(scrX, Math.round(scrY + scrH * (0.68 + gy * 0.11)), scrW, Math.max(1, Math.round(u * 0.35)));
+        }
+
+        // Flashing Laser Shots & Target Explosion
+        const shotFrac = (t * 2.8) % 1;
+        const lx = scrX + scrW * 0.2 + shotFrac * scrW * 0.55;
+        const ly = scrY + scrH * 0.48;
+        pxRect(ctx, lx, ly, u * 3.2, u * 0.9, "#4ce8ff");
+        if (shotFrac > 0.72) {
+            // Pixel explosion burst
+            pxRect(ctx, scrX + scrW * 0.74, ly - u * 1.5, u * 3.2, u * 3.2, "#ff5c47");
+            pxRect(ctx, scrX + scrW * 0.76, ly - u * 0.8, u * 1.8, u * 1.8, "#ffe08a");
+        }
+
+        // Moving Crosshair Reticle
+        const chX = scrX + scrW * 0.55 + Math.sin(t * 4.2) * u * 3.5;
+        const chY = scrY + scrH * 0.44 + Math.cos(t * 3.1) * u * 1.8;
+        pxRect(ctx, chX - u * 1.8, chY, u * 3.6, u * 0.5, "#ff4733");
+        pxRect(ctx, chX, chY - u * 1.8, u * 0.5, u * 3.6, "#ff4733");
+
+        // In-Game Top HUD (HP Bar + "+1 MORE MATCH" Flashing Tag)
+        pxRect(ctx, scrX + u * 0.8, scrY + u * 0.8, u * 7, u * 1.2, "#3d1818");
+        pxRect(ctx, scrX + u * 0.8, scrY + u * 0.8, u * 5.2, u * 1.2, "#4ec4a0");
+        if (Math.sin(t * 8) > -0.3) {
+            ctx.fillStyle = "#ffe08a";
+            ctx.font = `700 ${Math.max(7, Math.round(7.5 * dpr))}px 'Silkscreen', monospace`;
+            ctx.textAlign = "center";
+            ctx.fillText("1 MORE MATCH!", scrX + scrW * 0.5, scrY + scrH - u * 1.4);
+        }
+
+        // RGB Pixel Keyboard & Gaming Mouse on Desk
+        pxRect(ctx, monX + u * 2, deskY + u * 0.6, u * 15, u * 2.2, "#10141f");
+        for (let k = 0; k < 7; k++) {
+            pxRect(ctx, monX + u * (2.6 + k * 2.0), deskY + u * 1.1, u * 1.4, u * 1.1, `hsl(${(rgbHue + k * 35) % 360}, 90%, 62%)`);
+        }
+        pxRect(ctx, monX + u * 19, deskY + u * 0.9, u * 2.8, u * 1.9, "#1c2233");
+        pxRect(ctx, monX + u * 20, deskY + u * 1.1, u * 0.8, u * 0.8, "#ff5c47");
+    }
+
+    // ---- TRAP PHASE 3 (6–9s): 2:47 AM DEEP REGRET SCENE ----
+    function drawTrapRegretPhase(ctx, w, h, cx, cy, dpr, t) {
+        // Cold midnight blue + faint crimson guilt glow
+        const g = ctx.createRadialGradient(cx, cy, 8 * dpr, cx, cy, 155 * dpr);
+        g.addColorStop(0, "rgba(64, 92, 148, 0.30)");
+        g.addColorStop(0.55, "rgba(180, 48, 48, 0.14)");
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        const u = Math.max(3, Math.floor(Math.min(w, h) / 48));
+        const deskY = Math.round(cy + u * 12);
+
+        // Midnight Window on Upper Left with Crescent Moon & Rain
+        const winX = Math.round(cx - u * 22);
+        const winY = Math.round(cy - u * 14);
+        const winW = u * 11;
+        const winH = u * 12;
+        pxRect(ctx, winX, winY, winW, winH, "#0d1629");
+        ctx.strokeStyle = "#2b3954";
+        ctx.lineWidth = Math.max(2, u * 0.6);
+        ctx.strokeRect(winX, winY, winW, winH);
+        // Moon
+        pxRect(ctx, winX + u * 7, winY + u * 2, u * 2.2, u * 2.2, "#dce8ff");
+        pxRect(ctx, winX + u * 7.8, winY + u * 1.8, u * 1.6, u * 1.6, "#0d1629");
+        // Falling pixel rain streaks outside window
+        ctx.fillStyle = "rgba(148, 184, 240, 0.45)";
+        for (let r = 0; r < 6; r++) {
+            const rx = winX + u * (1.5 + r * 1.6);
+            const ry = winY + ((t * 28 + r * 13) % (winH - u * 2));
+            ctx.fillRect(Math.round(rx), Math.round(ry), Math.max(1, u * 0.35), u * 1.8);
+        }
+
+        // Flashing Red Digital Alarm Clock on Right ("02:47 AM")
+        const clkX = Math.round(cx + u * 7.5);
+        const clkY = Math.round(deskY - u * 6.5);
+        const clkW = u * 14.5;
+        const clkH = u * 6.5;
+        pxRect(ctx, clkX, clkY, clkW, clkH, "#141016");
+        ctx.strokeStyle = "#592528";
+        ctx.lineWidth = Math.max(1.5, u * 0.5);
+        ctx.strokeRect(clkX, clkY, clkW, clkH);
+        const colonOn = Math.sin(t * 6) > 0;
+        ctx.fillStyle = "#ff4d3d";
+        ctx.font = `700 ${Math.max(9, Math.round(10 * dpr))}px 'Silkscreen', monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(colonOn ? "02:47" : "02 47", clkX + clkW * 0.5, clkY + clkH * 0.52);
+
+        // Desk Surface
+        pxRect(ctx, cx - u * 25, deskY, u * 50, u * 3.2, "#1c1f2b");
+        pxRect(ctx, cx - u * 25, deskY, u * 50, u * 0.8, "#33394d");
+
+        // Untouched Closed Stack of Textbooks on Left (Dusty / Unopened)
+        const bkX = Math.round(cx - u * 21);
+        pxRect(ctx, bkX, deskY - u * 2.4, u * 9.5, u * 2.4, "#4a635d");
+        pxRect(ctx, bkX + u * 0.6, deskY - u * 2.0, u * 8.3, u * 0.6, "#dcd3be");
+        pxRect(ctx, bkX + u * 0.8, deskY - u * 4.8, u * 8.5, u * 2.4, "#6e4740");
+        pxRect(ctx, bkX + u * 1.4, deskY - u * 4.4, u * 7.2, u * 0.6, "#dcd3be");
+
+        // Slouched Pixel Student Silhouette with Head Buried in Hands on the Desk
+        const stX = Math.round(cx - u * 2.5);
+        const breath = Math.round(Math.sin(t * 1.8) * u * 0.4);
+        // Shoulders & hunched hoodie torso
+        pxRect(ctx, stX - u * 7, deskY - u * 7 + breath, u * 14, u * 7 - breath, "#1e2738");
+        pxRect(ctx, stX - u * 5.5, deskY - u * 9.2 + breath, u * 11, u * 2.6, "#27334a");
+        // Forearms folded on desk
+        pxRect(ctx, stX - u * 8, deskY - u * 2.5, u * 16, u * 2.5, "#171f2e");
+        // Bowed head resting in hands
+        pxRect(ctx, stX - u * 3.2, deskY - u * 10.5 + breath, u * 6.4, u * 5.4, "#d9a98b");
+        // Hair cap
+        pxRect(ctx, stX - u * 3.4, deskY - u * 11.2 + breath, u * 6.8, u * 2.8, "#12151f");
+        // Hands covering face/forehead
+        pxRect(ctx, stX - u * 4.2, deskY - u * 7.6 + breath, u * 2.2, u * 3.4, "#c99679");
+        pxRect(ctx, stX + u * 2.0, deskY - u * 7.6 + breath, u * 2.2, u * 3.4, "#c99679");
+
+        // Heavy Regret Cloud / Empty Progress Bar Floating Above Student
+        const barW = u * 20;
+        const barH = u * 4.2;
+        const barX = Math.round(stX - barW / 2);
+        const barY = Math.round(cy - u * 13 + Math.sin(t * 2) * u * 0.6);
+        pxRect(ctx, barX, barY, barW, barH, "rgba(22, 10, 12, 0.92)");
+        ctx.strokeStyle = "#e85845";
+        ctx.lineWidth = Math.max(1.5, u * 0.5);
+        ctx.strokeRect(barX, barY, barW, barH);
+        ctx.fillStyle = "#ff8a7a";
+        ctx.font = `700 ${Math.max(8, Math.round(8.5 * dpr))}px 'Silkscreen', monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("0H STUDIED • REGRET", stX, barY + barH * 0.52);
+    }
+
+    // Progressive Pixel-Stepped Oval Shield
     function drawProgressivePixelOval(ctx, cx, cy, rx, ry, px, progress, t, sealElapsed) {
         const totalHalfSteps = 44;
         const eased = 1 - Math.pow(1 - Math.max(0, Math.min(1, progress)), 2.2);
@@ -383,7 +739,6 @@
         const pulse = 0.72 + 0.28 * Math.sin(t * 3.6);
         const block = Math.max(3, px - 1);
 
-        // Soft inner dome fill fades in as the oval completes
         if (eased > 0.25) {
             const fillAlpha = Math.min(0.14, (eased - 0.25) * 0.19);
             ctx.save();
@@ -394,7 +749,6 @@
             ctx.restore();
         }
 
-        // Draw symmetric left & right pixel arcs sweeping from top (-PI/2) to bottom (+PI/2)
         for (let i = 0; i <= drawnSteps; i++) {
             const frac = i / totalHalfSteps;
             const dAng = frac * Math.PI;
@@ -409,7 +763,6 @@
             });
         }
 
-        // Subtle inner secondary pixel highlight ring once sealed
         if (progress >= 1) {
             ctx.save();
             ctx.strokeStyle = "rgba(168, 250, 224, 0.22)";
@@ -421,7 +774,6 @@
             ctx.restore();
         }
 
-        // Soft expanding emerald lock-in flash right when the oval closes
         if (sealElapsed > 0 && sealElapsed < 0.45) {
             const fp = sealElapsed / 0.45;
             const expand = 1 + fp * 0.16;
@@ -433,137 +785,6 @@
             ctx.stroke();
             ctx.restore();
         }
-    }
-
-    // Crisp Pixel Smartphone with Live Scrolling Reels Feed & Notification Badges
-    function drawPixelSmartphoneTrap(ctx, w, h, cx, cy, dpr, t, particles) {
-        const g = ctx.createRadialGradient(cx, cy, 12 * dpr, cx, cy, 130 * dpr);
-        g.addColorStop(0, "rgba(232, 88, 69, 0.34)");
-        g.addColorStop(1, "rgba(232, 88, 69, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
-
-        particles.forEach((p, idx) => {
-            const cyc = (t * p.sp + p.ph) % 1;
-            const ang = idx * 1.65 + t * 0.4;
-            const dist = (1 - cyc) * Math.min(w, h) * 0.46;
-            const x = cx + Math.cos(ang) * dist;
-            const y = cy + Math.sin(ang) * dist * 0.72;
-            ctx.fillStyle = cyc < 0.45 ? "#f5c95d" : "#e85845";
-            ctx.globalAlpha = Math.sin(cyc * Math.PI);
-            const s = Math.round(p.sz * dpr);
-            ctx.fillRect(Math.round(x), Math.round(y), s, s);
-        });
-        ctx.globalAlpha = 1;
-
-        const bob = Math.round(Math.sin(t * 2.3) * 3 * dpr);
-        const ph = Math.round(Math.min(h * 0.72, 210 * dpr));
-        const pw = Math.round(ph * 0.58);
-        const x0 = Math.round(cx - pw / 2);
-        const y0 = Math.round(cy - ph / 2 + bob);
-        const b = Math.max(3, Math.round(4 * dpr));
-
-        ctx.fillStyle = "#06080b";
-        ctx.fillRect(x0 + b, y0 + b, pw, ph);
-        ctx.fillStyle = "#5c6b7a";
-        ctx.fillRect(x0 - 2 * dpr, y0 - 2 * dpr, pw + 4 * dpr, ph + 4 * dpr);
-        ctx.fillStyle = "#141a24";
-        ctx.fillRect(x0, y0, pw, ph);
-
-        ctx.fillStyle = "#7a8a9c";
-        ctx.fillRect(x0 + pw + 2 * dpr, y0 + Math.round(ph * 0.24), Math.round(3 * dpr), Math.round(18 * dpr));
-        ctx.fillRect(x0 - 5 * dpr, y0 + Math.round(ph * 0.20), Math.round(3 * dpr), Math.round(12 * dpr));
-        ctx.fillRect(x0 - 5 * dpr, y0 + Math.round(ph * 0.34), Math.round(3 * dpr), Math.round(12 * dpr));
-
-        const sx = x0 + b * 1.4;
-        const sy = y0 + b * 2.2;
-        const sw = pw - b * 2.8;
-        const sh = ph - b * 4.4;
-
-        ctx.fillStyle = "#323d4d";
-        ctx.fillRect(Math.round(cx - 12 * dpr), Math.round(y0 + b * 0.8), Math.round(24 * dpr), Math.round(3 * dpr));
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(sx, sy, sw, sh);
-        ctx.clip();
-
-        ctx.fillStyle = "#0e121c";
-        ctx.fillRect(sx, sy, sw, sh);
-
-        const cardH = Math.round(sh * 0.72);
-        const scrollOff = (t * 44 * dpr) % (cardH + 8 * dpr);
-        const cardColors = ["#2d1b36", "#361822", "#1b283b"];
-
-        for (let k = -1; k <= 2; k++) {
-            const cyCard = sy + k * (cardH + 8 * dpr) - scrollOff;
-            ctx.fillStyle = cardColors[((k + 3) % cardColors.length)];
-            ctx.fillRect(sx + 4 * dpr, cyCard, sw - 8 * dpr, cardH);
-
-            ctx.fillStyle = "rgba(255,255,255,0.82)";
-            const pxC = sx + sw * 0.44;
-            const pyC = cyCard + cardH * 0.44;
-            ctx.beginPath();
-            ctx.moveTo(pxC - 4 * dpr, pyC - 6 * dpr);
-            ctx.lineTo(pxC + 7 * dpr, pyC);
-            ctx.lineTo(pxC - 4 * dpr, pyC + 6 * dpr);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = "#ff5c6c";
-            ctx.fillRect(sx + sw - 14 * dpr, cyCard + cardH * 0.44, 6 * dpr, 6 * dpr);
-            ctx.fillStyle = "#dce6f2";
-            ctx.fillRect(sx + sw - 14 * dpr, cyCard + cardH * 0.58, 6 * dpr, 5 * dpr);
-            ctx.fillRect(sx + sw - 14 * dpr, cyCard + cardH * 0.70, 6 * dpr, 5 * dpr);
-
-            ctx.fillStyle = "rgba(255,255,255,0.55)";
-            ctx.fillRect(sx + 8 * dpr, cyCard + cardH - 14 * dpr, sw * 0.52, 3 * dpr);
-            ctx.fillStyle = "rgba(255,255,255,0.32)";
-            ctx.fillRect(sx + 8 * dpr, cyCard + cardH - 8 * dpr, sw * 0.36, 3 * dpr);
-        }
-
-        const drainFrac = 1 - ((t * 0.22) % 1);
-        ctx.fillStyle = "rgba(8, 10, 14, 0.88)";
-        ctx.fillRect(sx, sy, sw, 14 * dpr);
-        ctx.fillStyle = "#3b1719";
-        ctx.fillRect(sx + 5 * dpr, sy + 4 * dpr, sw - 10 * dpr, 6 * dpr);
-        ctx.fillStyle = drainFrac > 0.35 ? "#f5c95d" : "#ff4733";
-        ctx.fillRect(sx + 5 * dpr, sy + 4 * dpr, Math.max(2 * dpr, (sw - 10 * dpr) * drainFrac), 6 * dpr);
-
-        ctx.restore();
-
-        ctx.fillStyle = "#6b7280";
-        ctx.fillRect(Math.round(cx - 14 * dpr), Math.round(y0 + ph - b * 1.4), Math.round(28 * dpr), Math.round(3 * dpr));
-
-        const badgePulse = 1 + Math.sin(t * 6) * 0.08;
-        ctx.save();
-        ctx.translate(x0 + pw + 6 * dpr, y0 + 18 * dpr);
-        ctx.scale(badgePulse, badgePulse);
-        ctx.fillStyle = "#e85845";
-        ctx.fillRect(-15 * dpr, -9 * dpr, 30 * dpr, 18 * dpr);
-        ctx.strokeStyle = "#080b0a";
-        ctx.lineWidth = 2 * dpr;
-        ctx.strokeRect(-15 * dpr, -9 * dpr, 30 * dpr, 18 * dpr);
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `700 ${Math.round(9 * dpr)}px 'Silkscreen', monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("99+", 0, 1 * dpr);
-        ctx.restore();
-
-        ctx.save();
-        ctx.translate(x0 - 18 * dpr, y0 + ph * 0.62 + Math.sin(t * 4) * 4 * dpr);
-        ctx.fillStyle = "#ff4733";
-        ctx.fillRect(-20 * dpr, -8 * dpr, 40 * dpr, 16 * dpr);
-        ctx.strokeStyle = "#080b0a";
-        ctx.lineWidth = 2 * dpr;
-        ctx.strokeRect(-20 * dpr, -8 * dpr, 40 * dpr, 16 * dpr);
-        ctx.fillStyle = "#fff";
-        ctx.font = `700 ${Math.round(7.5 * dpr)}px 'Silkscreen', monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("SCROLL", 0, 1 * dpr);
-        ctx.restore();
     }
 
     function startPixelScene(mode) {
@@ -583,6 +804,8 @@
 
         let startTs = 0;
         let shieldLockPlayed = false;
+        let lastTrapPhase = -1;
+        let trapCyclesCompleted = 0;
 
         function frame(ts) {
             if (!document.getElementById("ob-pixel-canvas")) {
@@ -614,8 +837,44 @@
             const cy = h * 0.54;
             const px = Math.max(4, Math.floor(Math.min(w, h) / 30));
 
-            if (mode === "phoneTrap") {
-                drawPixelSmartphoneTrap(ctx, w, h, cx, cy, dpr, t, particles);
+            if (mode === "trapCycle") {
+                // 3-Second Morphing Cycle: 0-3s Phone -> 3-6s PC Gaming -> 6-9s 2:47 AM Regret
+                const phaseDur = 3.0;
+                const cycleTime = t % (phaseDur * 3);
+                const phaseIdx = Math.floor(cycleTime / phaseDur);
+                const phaseLocalT = cycleTime % phaseDur;
+
+                if (phaseIdx !== lastTrapPhase) {
+                    if (lastTrapPhase === 2 && phaseIdx === 0) trapCyclesCompleted++;
+                    if (lastTrapPhase !== -1 && trapCyclesCompleted === 0) {
+                        SFX.trapMorph(phaseIdx);
+                    }
+                    lastTrapPhase = phaseIdx;
+
+                    const badgeEl = document.getElementById("ob-trap-phase-pill");
+                    const labels = ["01 • ENDLESS SCROLLING", "02 • PC GAMING TRAP", "03 • 2:47 AM REGRET"];
+                    if (badgeEl) badgeEl.textContent = labels[phaseIdx] || labels[0];
+
+                    document.querySelectorAll(".ob-phase-chip[data-pidx]").forEach((el) => {
+                        el.classList.toggle("is-active", parseInt(el.getAttribute("data-pidx"), 10) === phaseIdx);
+                    });
+                }
+
+                if (phaseIdx === 0) drawTrapPhonePhase(ctx, w, h, cx, cy, dpr, t, particles);
+                else if (phaseIdx === 1) drawTrapPCGamingPhase(ctx, w, h, cx, cy, dpr, t);
+                else drawTrapRegretPhase(ctx, w, h, cx, cy, dpr, t);
+
+                // Crisp Pixel Glitch-Wipe Flash right at each 3-second scene switch
+                if (phaseLocalT < 0.20) {
+                    const gf = 1 - phaseLocalT / 0.20;
+                    ctx.fillStyle = `rgba(232, 88, 69, ${(gf * 0.28).toFixed(2)})`;
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = `rgba(255, 224, 138, ${(gf * 0.55).toFixed(2)})`;
+                    for (let b = 0; b < 6; b++) {
+                        const gy = Math.round(((b * 0.17 + phaseLocalT * 2.4) % 1) * h);
+                        ctx.fillRect(0, gy, w, Math.max(2, Math.round(4 * dpr)));
+                    }
+                }
             } else if (mode === "brainAttack") {
                 const g = ctx.createRadialGradient(cx, cy, px * 2, cx, cy, px * 15);
                 g.addColorStop(0, "rgba(232, 88, 69, 0.38)");
@@ -653,8 +912,6 @@
                     }
                 });
             } else if (mode === "emeraldShield") {
-                // Phase 1 (0 -> 1.35s): Oval draws progressively around the brain
-                // Phase 2 (>= 1.35s): Oval seals with flash + blocks incoming red distraction bolts
                 const SEAL_TIME = 1.35;
                 const progress = Math.min(1, t / SEAL_TIME);
                 const sealElapsed = Math.max(0, t - SEAL_TIME);
@@ -671,11 +928,9 @@
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
-                // Oval dimensions tailored cleanly to wrap the anatomical brain
                 const ovalRx = Math.min(w * 0.37, h * 0.46);
                 const ovalRy = ovalRx * 0.78;
 
-                // 1. Brain floating safely at center
                 if (brainSpriteCanvas) {
                     const maxW = ovalRx * 1.44;
                     const maxH = ovalRy * 1.40;
@@ -691,10 +946,8 @@
                     ctx.restore();
                 }
 
-                // 2. Progressive Animated Pixel Oval Barrier
                 drawProgressivePixelOval(ctx, cx, cy, ovalRx, ovalRy, px, progress, t, sealElapsed);
 
-                // 3. Once the oval seals, red bolts fly in, hit the oval wall & shatter into sparks
                 if (sealElapsed > 0) {
                     const blockFade = Math.min(1, sealElapsed / 0.35);
                     particles.forEach((p, idx) => {
@@ -704,7 +957,6 @@
                             const wallX = cx + Math.cos(ang) * (ovalRx * 1.05);
                             const wallY = cy + Math.sin(ang) * (ovalRy * 1.05);
                             if (cyc < 0.62) {
-                                // Incoming red distraction bolt approaching the oval wall
                                 const frac = cyc / 0.62;
                                 const distExtra = (1 - frac) * (px * 11);
                                 const bx = wallX + Math.cos(ang) * distExtra;
@@ -713,7 +965,6 @@
                                 ctx.fillStyle = "#ff5c47";
                                 ctx.fillRect(Math.round(bx), Math.round(by), Math.round(4.5 * dpr), Math.round(4.5 * dpr));
                             } else {
-                                // Shattered emerald spark deflecting off the oval wall
                                 const sp = (cyc - 0.62) / 0.38;
                                 const deflect = sp * px * 3.4;
                                 const sx = wallX + Math.cos(ang + 0.25) * deflect;
@@ -723,7 +974,6 @@
                                 ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(4 * dpr), Math.round(4 * dpr));
                             }
                         } else {
-                            // Calm rising emerald sparks inside the protected zone
                             const sx = cx + Math.sin(p.ph * 6) * ovalRx * 0.62;
                             const sy = cy + ovalRy * 0.55 - cyc * ovalRy * 1.1;
                             ctx.fillStyle = idx % 2 === 0 ? "#a8fae0" : "#f5c95d";
@@ -1060,7 +1310,7 @@
             return;
         }
 
-        // STEP 5 — ACT 3A (RED ZONE): SCROLLING PIXEL SMARTPHONE TRAP
+        // STEP 5 — ACT 3A (RED ZONE): 3-PHASE PIXEL TRAP (PHONE -> PC GAMING -> 2:47 AM REGRET)
         if (ob.step === 5) {
             stageEl.innerHTML = `
                 <div class="ob-scene-layout">
@@ -1068,8 +1318,13 @@
                         <div class="ob-viz-card">
                             <canvas id="ob-pixel-canvas"></canvas>
                             <div class="ob-viz-overlay">
-                                <span class="ob-pill">WAKE-UP CALL</span>
+                                <span class="ob-pill" id="ob-trap-phase-pill">01 • ENDLESS SCROLLING</span>
                                 <span class="ob-pill">${ob.screenHrs}H / DAY LOST</span>
+                            </div>
+                            <div class="ob-phase-strip" aria-hidden="true">
+                                <span class="ob-phase-chip is-active" data-pidx="0">1. PHONE</span>
+                                <span class="ob-phase-chip" data-pidx="1">2. PC GAMING</span>
+                                <span class="ob-phase-chip" data-pidx="2">3. REGRET</span>
                             </div>
                         </div>
                     </div>
@@ -1077,12 +1332,12 @@
                         <div class="ob-viz-copy">
                             <span class="ob-kicker">THE SILENT TRAP</span>
                             <h2 class="ob-title">Your dream doesn't care how badly you want it.</h2>
-                            <p class="ob-lead">In <strong style="color:var(--ob-text);">${esc(track.name)}</strong> (${esc(track.crowd)} competing), every <span class="ob-highlight">${ob.screenHrs}-hour scroll day</span> quietly hands your seat to someone who kept their phone face down.</p>
+                            <p class="ob-lead">First it's "5 minutes" on your phone. Then "one more match" on PC. Then it's <strong style="color:var(--ob-text);">2:47 AM</strong> with unopened books—and in <strong style="color:var(--ob-text);">${esc(track.name)}</strong> (${esc(track.crowd)} competing), every <span class="ob-highlight">${ob.screenHrs}-hour wasted day</span> hands your seat to someone else.</p>
                         </div>
                     </div>
                 </div>
             `;
-            startPixelScene("phoneTrap");
+            startPixelScene("trapCycle");
             return;
         }
 
@@ -1139,7 +1394,6 @@
                 stepTimers.push(tid);
             }
 
-            // Highlight the "Days Lost" stat strip right after the final month turns crimson
             stepTimers.push(setTimeout(() => {
                 document.getElementById("ob-lost-callout")?.classList.add("is-revealed");
                 SFX.calSummary();
@@ -1405,8 +1659,6 @@
             finishAndEnterApp();
         }
     });
-
-    skipBtn.addEventListener("click", finishAndEnterApp);
 
     window.addEventListener("beforeunload", () => {
         clearTimersAndCanvas();
