@@ -1,9 +1,7 @@
 // ==========================================
-// FOCUSFLOW STUDY ASSISTANT & USER GUIDE (guide.js — v44)
-// 1. Global Mobile Sidebar/Backdrop Stacking Fix (All Pages)
-// 2. Clean Layering (Biku Never Floats Over Modals or Sidebars)
-// 3. Mobile-Safe Daily Summary & 7-Chapter User Guide (Zero Clipping)
-// 4. Quiet Mode During Active Timer + Status Ring + Dock to Edge
+// FOCUSFLOW STUDY ASSISTANT & USER GUIDE (guide.js — v47)
+// Native Click (100% Reliable in Mobile & Desktop Mode — Zero Drag/Tap Conflict)
+// Crash-Safe Data Guards • Global Sidebar Blur Fix • Quiet Mode • Edge Dock
 // ==========================================
 (function () {
     if (window.FocusFlowGuide) return;
@@ -187,12 +185,14 @@
     ];
 
     // ==========================================
-    // LIVE DATA HELPERS
+    // DEFENSIVE DATA HELPERS (CRASH-SAFE)
     // ==========================================
     function readJSON(key, fb) {
         try {
             const raw = localStorage.getItem(key);
-            return raw ? JSON.parse(raw) : fb;
+            if (!raw) return fb;
+            const parsed = JSON.parse(raw);
+            return parsed === null || parsed === undefined ? fb : parsed;
         } catch (e) { return fb; }
     }
 
@@ -216,7 +216,7 @@
     }
 
     function fmtMins(m) {
-        const mins = Math.max(0, Math.floor(m));
+        const mins = Math.max(0, Math.floor(Number(m) || 0));
         const h = Math.floor(mins / 60);
         const r = mins % 60;
         if (h === 0) return `${r}m`;
@@ -238,157 +238,175 @@
     function isTimerActivelyRunning() {
         if (document.body.classList.contains("timer-running")) return true;
         if (window.FocusFlowEngine && typeof window.FocusFlowEngine.isRunning === "function") {
-            return Boolean(window.FocusFlowEngine.isRunning());
+            try { return Boolean(window.FocusFlowEngine.isRunning()); } catch (e) {}
         }
         const eng = readJSON("ff_unified_engine", {});
-        return Boolean(eng && eng.flowRunning);
+        return Boolean(eng && (eng.flowRunning || eng.pomoRunning));
     }
 
     function getDailySummary() {
-        const today = getLocalDateStr();
-        const logs = readJSON("ff_history", []);
-        const dateMinsMap = {};
-        let totalStudyMinsAll = 0;
-
-        for (let i = 0; i < logs.length; i++) {
-            const item = logs[i];
-            if (!item || !item.date) continue;
-            const m = Math.max(0, Number(item.minutes) || 0);
-            dateMinsMap[item.date] = (dateMinsMap[item.date] || 0) + m;
-            totalStudyMinsAll += m;
-        }
-
-        const eng = readJSON("ff_unified_engine", {});
-        let liveExtraSec = Math.max(0, Number(eng.flowAccumSec) || 0);
-        if (eng.flowRunning && eng.flowStartedAt) {
-            liveExtraSec += Math.max(0, Math.floor((Date.now() - eng.flowStartedAt) / 1000));
-        }
-
-        const todayStudyMins = (dateMinsMap[today] || 0) + Math.floor(liveExtraSec / 60);
-        const dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
-
-        // Matches script.js exact key: ff_day_off_v1
-        const rawOff = readJSON("ff_day_off_v1", null) || {};
-        const offSet = new Set(
-            Array.isArray(rawOff)
-                ? rawOff
-                : Object.keys(rawOff).filter((k) => Boolean(rawOff[k]))
-        );
-        const monthPrefix = today.slice(0, 7);
-        let monthDayOffs = 0;
-        offSet.forEach((k) => { if (String(k).startsWith(monthPrefix)) monthDayOffs++; });
-
-        // Compute study streak (Day Off preserves streak without adding an extra studied day)
-        let streak = 0;
-        const dCursor = new Date();
-        if (!(todayStudyMins > 0 || offSet.has(today))) {
-            dCursor.setDate(dCursor.getDate() - 1);
-        }
-        for (let i = 0; i < 400; i++) {
-            const k = getLocalDateStr(dCursor);
-            const hasStudy = k === today ? todayStudyMins > 0 : (dateMinsMap[k] || 0) > 0;
-            if (hasStudy) {
-                streak++;
-                dCursor.setDate(dCursor.getDate() - 1);
-            } else if (offSet.has(k)) {
-                dCursor.setDate(dCursor.getDate() - 1);
-            } else {
-                break;
-            }
-        }
-
-        const tasks = readJSON("ff_todo_tasks_v1", []);
-        const activeTasks = Array.isArray(tasks) ? tasks.filter((t) => t && !t.done) : [];
-        const doneTasksCount = Array.isArray(tasks) ? tasks.filter((t) => t && t.done).length : 0;
-        const topTask = activeTasks.slice().sort((a, b) => (a.priority || 9999) - (b.priority || 9999))[0] || null;
-
-        const hbStore = readJSON("ff_habits_v1", {});
-        const hbList = (hbStore && Array.isArray(hbStore.habits)) ? hbStore.habits : [];
-        const habitsDoneToday = hbList.filter((h) => h && h.history && h.history[today]).length;
-        const habitsLeft = Math.max(0, hbList.length - habitsDoneToday);
-        let totalHabitCheckins = 0;
-        hbList.forEach((h) => {
-            if (h && h.history) Object.values(h.history).forEach((v) => { if (v) totalHabitCheckins++; });
-        });
-
-        const zenState = readJSON("ff_zen_v1", {});
-        const savedMixes = (zenState && Array.isArray(zenState.savedMixes)) ? zenState.savedMixes : [];
-        let zenTrees = 0;
-        if (zenState && zenState.counts) {
-            zenTrees = Object.values(zenState.counts).reduce((s, n) => s + (Number(n) || 0), 0);
-        }
-
-        let nextBadge = null;
-        if (window.FocusFlowBadges && typeof window.FocusFlowBadges.evaluate === "function") {
-            const ev = window.FocusFlowBadges.evaluate();
-            const locked = (ev.items || []).filter((x) => !x.unlocked);
-            locked.sort((a, b) => b.pct - a.pct);
-            if (locked[0]) {
-                nextBadge = {
-                    name: locked[0].name,
-                    pct: locked[0].pct,
-                    cur: locked[0].unit === "h" ? `${locked[0].cur.toFixed(1)}h` : `${Math.floor(locked[0].cur)}`,
-                    target: locked[0].unit === "h" ? `${locked[0].target}h` : `${locked[0].target} ${locked[0].unit}`
-                };
-            }
-        } else {
-            const studyHrs = (totalStudyMinsAll + Math.floor(liveExtraSec / 60)) / 60;
-            const candidates = [
-                { name: "Hawkeye", cur: studyHrs, target: 1, unit: "h" },
-                { name: "Black Widow", cur: studyHrs, target: 5, unit: "h" },
-                { name: "Falcon", cur: studyHrs, target: 15, unit: "h" },
-                { name: "Ant-Man", cur: studyHrs, target: 30, unit: "h" },
-                { name: "Winter Soldier", cur: studyHrs, target: 60, unit: "h" },
-                { name: "Spider-Man", cur: studyHrs, target: 100, unit: "h" },
-                { name: "Black Panther", cur: studyHrs, target: 200, unit: "h" },
-                { name: "Kate Bishop", cur: doneTasksCount, target: 5, unit: "tasks" },
-                { name: "Ms. Marvel", cur: doneTasksCount, target: 25, unit: "tasks" },
-                { name: "Okoye", cur: totalHabitCheckins, target: 7, unit: "check-ins" },
-                { name: "Nebula", cur: totalHabitCheckins, target: 30, unit: "check-ins" },
-                { name: "Baby Groot", cur: zenTrees, target: 1, unit: "trees" },
-                { name: "Mantis", cur: zenTrees, target: 10, unit: "trees" }
-            ].filter((c) => c.cur < c.target).map((c) => ({
-                name: c.name,
-                pct: Math.min(99, Math.round((c.cur / c.target) * 100)),
-                cur: c.unit === "h" ? `${c.cur.toFixed(1)}h` : `${Math.floor(c.cur)}`,
-                target: c.unit === "h" ? `${c.target}h` : `${c.target} ${c.unit}`
-            }));
-            candidates.sort((a, b) => b.pct - a.pct);
-            nextBadge = candidates[0] || null;
-        }
-
-        const stageStep = Math.floor(todayStudyMins / 120);
-        const nextStageMins = stageStep >= 5 ? 0 : (stageStep + 1) * 120 - todayStudyMins;
-        const stageNames = ["0–2h Stage", "2–4h Stage", "4–6h Stage", "6–8h Stage", "8–10h Stage", "10–12h+ Stage"];
-        const nextStageLabel = stageNames[Math.min(5, stageStep + 1)];
-
-        return {
-            todayStudyMins,
-            dailyGoalMins,
-            goalReached: todayStudyMins >= dailyGoalMins,
-            streak,
-            activeTasksCount: activeTasks.length,
-            doneTasksCount,
-            topTask,
-            habitsTotal: hbList.length,
-            habitsDoneToday,
-            habitsLeft,
-            allHabitsDone: hbList.length > 0 && habitsLeft === 0,
-            monthDayOffs,
-            savedMixes,
-            nextBadge,
-            nextStageMins,
-            nextStageLabel
+        const fallback = {
+            todayStudyMins: 0, dailyGoalMins: 360, goalReached: false, streak: 0,
+            activeTasksCount: 0, doneTasksCount: 0, topTask: null,
+            habitsTotal: 0, habitsDoneToday: 0, habitsLeft: 0, allHabitsDone: false,
+            monthDayOffs: 0, savedMixes: [], nextBadge: null, nextStageMins: 120, nextStageLabel: "2–4h Stage"
         };
+
+        try {
+            const today = getLocalDateStr();
+            const rawLogs = readJSON("ff_history", []);
+            const logs = Array.isArray(rawLogs) ? rawLogs : [];
+            const dateMinsMap = {};
+            let totalStudyMinsAll = 0;
+
+            for (let i = 0; i < logs.length; i++) {
+                const item = logs[i];
+                if (!item || !item.date) continue;
+                const m = Math.max(0, Number(item.minutes) || 0);
+                dateMinsMap[item.date] = (dateMinsMap[item.date] || 0) + m;
+                totalStudyMinsAll += m;
+            }
+
+            const eng = readJSON("ff_unified_engine", {});
+            let liveExtraSec = Math.max(0, Number(eng && eng.flowAccumSec) || 0);
+            if (eng && eng.flowRunning && eng.flowStartedAt) {
+                liveExtraSec += Math.max(0, Math.floor((Date.now() - eng.flowStartedAt) / 1000));
+            }
+
+            const todayStudyMins = (dateMinsMap[today] || 0) + Math.floor(liveExtraSec / 60);
+            const dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
+
+            const rawOff = readJSON("ff_day_off_v1", {});
+            const offSet = new Set(
+                Array.isArray(rawOff)
+                    ? rawOff
+                    : (rawOff && typeof rawOff === "object" ? Object.keys(rawOff).filter((k) => Boolean(rawOff[k])) : [])
+            );
+            const monthPrefix = today.slice(0, 7);
+            let monthDayOffs = 0;
+            offSet.forEach((k) => { if (String(k).startsWith(monthPrefix)) monthDayOffs++; });
+
+            let streak = 0;
+            const dCursor = new Date();
+            if (!(todayStudyMins > 0 || offSet.has(today))) {
+                dCursor.setDate(dCursor.getDate() - 1);
+            }
+            for (let i = 0; i < 400; i++) {
+                const k = getLocalDateStr(dCursor);
+                const hasStudy = k === today ? todayStudyMins > 0 : (dateMinsMap[k] || 0) > 0;
+                if (hasStudy) {
+                    streak++;
+                    dCursor.setDate(dCursor.getDate() - 1);
+                } else if (offSet.has(k)) {
+                    dCursor.setDate(dCursor.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+
+            const rawTasks = readJSON("ff_todo_tasks_v1", []);
+            const tasks = Array.isArray(rawTasks) ? rawTasks : [];
+            const activeTasks = tasks.filter((t) => t && !t.done);
+            const doneTasksCount = tasks.filter((t) => t && t.done).length;
+            const topTask = activeTasks.slice().sort((a, b) => (a.priority || 9999) - (b.priority || 9999))[0] || null;
+
+            const hbStore = readJSON("ff_habits_v1", {});
+            const hbList = (hbStore && Array.isArray(hbStore.habits)) ? hbStore.habits : [];
+            const habitsDoneToday = hbList.filter((h) => h && h.history && h.history[today]).length;
+            const habitsLeft = Math.max(0, hbList.length - habitsDoneToday);
+            let totalHabitCheckins = 0;
+            hbList.forEach((h) => {
+                if (h && h.history && typeof h.history === "object") {
+                    Object.values(h.history).forEach((v) => { if (v) totalHabitCheckins++; });
+                }
+            });
+
+            const zenState = readJSON("ff_zen_v1", {});
+            const savedMixes = (zenState && Array.isArray(zenState.savedMixes)) ? zenState.savedMixes.filter((m) => m && typeof m === "object") : [];
+            let zenTrees = 0;
+            if (zenState && zenState.counts && typeof zenState.counts === "object") {
+                zenTrees = Object.values(zenState.counts).reduce((s, n) => s + (Number(n) || 0), 0);
+            }
+
+            let nextBadge = null;
+            if (window.FocusFlowBadges && typeof window.FocusFlowBadges.evaluate === "function") {
+                try {
+                    const ev = window.FocusFlowBadges.evaluate();
+                    const locked = (ev && Array.isArray(ev.items) ? ev.items : []).filter((x) => x && !x.unlocked);
+                    locked.sort((a, b) => (b.pct || 0) - (a.pct || 0));
+                    if (locked[0]) {
+                        nextBadge = {
+                            name: String(locked[0].name || "Badge"),
+                            pct: Number(locked[0].pct) || 0,
+                            cur: locked[0].unit === "h" ? `${(Number(locked[0].cur) || 0).toFixed(1)}h` : `${Math.floor(Number(locked[0].cur) || 0)}`,
+                            target: locked[0].unit === "h" ? `${locked[0].target}h` : `${locked[0].target} ${locked[0].unit || ""}`.trim()
+                        };
+                    }
+                } catch (e) {}
+            } else {
+                const studyHrs = (totalStudyMinsAll + Math.floor(liveExtraSec / 60)) / 60;
+                const candidates = [
+                    { name: "Hawkeye", cur: studyHrs, target: 1, unit: "h" },
+                    { name: "Black Widow", cur: studyHrs, target: 5, unit: "h" },
+                    { name: "Falcon", cur: studyHrs, target: 15, unit: "h" },
+                    { name: "Ant-Man", cur: studyHrs, target: 30, unit: "h" },
+                    { name: "Winter Soldier", cur: studyHrs, target: 60, unit: "h" },
+                    { name: "Spider-Man", cur: studyHrs, target: 100, unit: "h" },
+                    { name: "Black Panther", cur: studyHrs, target: 200, unit: "h" },
+                    { name: "Kate Bishop", cur: doneTasksCount, target: 5, unit: "tasks" },
+                    { name: "Ms. Marvel", cur: doneTasksCount, target: 25, unit: "tasks" },
+                    { name: "Okoye", cur: totalHabitCheckins, target: 7, unit: "check-ins" },
+                    { name: "Nebula", cur: totalHabitCheckins, target: 30, unit: "check-ins" },
+                    { name: "Baby Groot", cur: zenTrees, target: 1, unit: "trees" },
+                    { name: "Mantis", cur: zenTrees, target: 10, unit: "trees" }
+                ].filter((c) => c.cur < c.target).map((c) => ({
+                    name: c.name,
+                    pct: Math.min(99, Math.round((c.cur / c.target) * 100)),
+                    cur: c.unit === "h" ? `${c.cur.toFixed(1)}h` : `${Math.floor(c.cur)}`,
+                    target: c.unit === "h" ? `${c.target}h` : `${c.target} ${c.unit}`
+                }));
+                candidates.sort((a, b) => b.pct - a.pct);
+                nextBadge = candidates[0] || null;
+            }
+
+            const stageStep = Math.floor(todayStudyMins / 120);
+            const nextStageMins = stageStep >= 5 ? 0 : (stageStep + 1) * 120 - todayStudyMins;
+            const stageNames = ["0–2h Stage", "2–4h Stage", "4–6h Stage", "6–8h Stage", "8–10h Stage", "10–12h+ Stage"];
+            const nextStageLabel = stageNames[Math.min(5, stageStep + 1)];
+
+            return {
+                todayStudyMins,
+                dailyGoalMins,
+                goalReached: todayStudyMins >= dailyGoalMins,
+                streak,
+                activeTasksCount: activeTasks.length,
+                doneTasksCount,
+                topTask,
+                habitsTotal: hbList.length,
+                habitsDoneToday,
+                habitsLeft,
+                allHabitsDone: hbList.length > 0 && habitsLeft === 0,
+                monthDayOffs,
+                savedMixes,
+                nextBadge,
+                nextStageMins,
+                nextStageLabel
+            };
+        } catch (e) {
+            return fallback;
+        }
     }
 
     function buildPageStatus(pageId, summary) {
+        const topTaskTitle = summary.topTask ? String(summary.topTask.title || summary.topTask.text || "Task") : "";
+        const topTaskPrio = summary.topTask && summary.topTask.priority ? `#${summary.topTask.priority} ` : "";
+
         if (pageId === "timer") {
             if (summary.todayStudyMins === 0) {
                 return {
                     tag: "STUDY STATUS",
-                    msg: summary.topTask
-                        ? `Next up: ${summary.topTask.priority ? `#${summary.topTask.priority} ` : ""}"${esc(summary.topTask.title.slice(0, 36))}".`
+                    msg: topTaskTitle
+                        ? `Next up: ${topTaskPrio}"${esc(topTaskTitle.slice(0, 36))}".`
                         : "No study time logged yet today. Start a Pomodoro or Focus Flow session when ready."
                 };
             }
@@ -417,13 +435,13 @@
             if (summary.habitsLeft > 0) {
                 return {
                     tag: "HABITS",
-                    msg: `${summary.habitsLeft} habit${summary.habitsLeft === 1 ? "" : "s"} remaining today.${summary.topTask ? ` Top task: "${esc(summary.topTask.title.slice(0, 28))}".` : ""}`
+                    msg: `${summary.habitsLeft} habit${summary.habitsLeft === 1 ? "" : "s"} remaining today.${topTaskTitle ? ` Top task: "${esc(topTaskTitle.slice(0, 28))}".` : ""}`
                 };
             }
-            if (summary.topTask) {
+            if (topTaskTitle) {
                 return {
                     tag: "TOP PRIORITY",
-                    msg: `${summary.topTask.priority ? `#${summary.topTask.priority} ` : ""}"${esc(summary.topTask.title.slice(0, 38))}" — tap Focus ▶ on the task to launch the timer.`
+                    msg: `${topTaskPrio}"${esc(topTaskTitle.slice(0, 38))}" — tap Focus ▶ on the task to launch the timer.`
                 };
             }
             return { tag: "TO-DO LIST", msg: "Add your tasks and assign #1, #2, #3 priority numbers to keep key work at the top." };
@@ -431,9 +449,10 @@
 
         if (pageId === "zen") {
             if (summary.savedMixes.length > 0) {
+                const mixName = String(summary.savedMixes[0].name || "Saved Mix");
                 return {
                     tag: "AUDIO READY",
-                    msg: `Resume your saved "${esc(summary.savedMixes[0].name)}" mix or start a 2-minute Box Breathing break.`
+                    msg: `Resume your saved "${esc(mixName)}" mix or start a 2-minute Box Breathing break.`
                 };
             }
             return {
@@ -468,26 +487,20 @@
     }
 
     // ==========================================
-    // SELF-CONTAINED STYLES (INCLUDES GLOBAL SIDEBAR BLUR FIX FOR ALL PAGES)
+    // SELF-CONTAINED STYLES
     // ==========================================
     function injectBikuStyles() {
         if (document.getElementById("biku-self-styles")) return;
         const css = `
-            /* GLOBAL MOBILE SIDEBAR STACKING FIX (Applies on EVERY page) */
+            /* Global mobile sidebar stacking fix across all pages */
             .app-frame {
                 z-index: auto !important;
                 isolation: auto !important;
                 transform: none !important;
             }
-            .sidebar-backdrop {
-                z-index: 850 !important;
-            }
-            .app-sidebar {
-                z-index: 950 !important;
-            }
-            .modal-backdrop {
-                z-index: 1500 !important;
-            }
+            .sidebar-backdrop { z-index: 850 !important; }
+            .app-sidebar { z-index: 950 !important; }
+            .modal-backdrop { z-index: 1500 !important; }
 
             /* Hide floating Biku whenever mobile sidebar or study stage is open */
             body.stage-open .biku-float-wrap,
@@ -498,37 +511,34 @@
                 transform: scale(0.84) !important;
             }
 
-            /* Floating Biku stays BELOW sidebars (850/950) and modals (1500) */
+            /* Floating Biku stays cleanly below modals and sidebars */
             .biku-float-wrap {
                 position: fixed;
+                bottom: 20px;
                 z-index: 780;
                 display: flex;
                 align-items: center;
-                gap: 8px;
-                touch-action: none;
                 user-select: none;
                 -webkit-user-select: none;
                 transition: opacity 0.2s ease, transform 0.2s ease;
             }
-            .biku-float-wrap.is-side-left { flex-direction: row; }
-            .biku-float-wrap.is-side-right { flex-direction: row-reverse; }
+            .biku-float-wrap.is-side-right { right: 14px; left: auto; }
+            .biku-float-wrap.is-side-left  { left: 14px; right: auto; }
+            .biku-float-wrap.is-minimized.is-side-right { right: 2px; }
+            .biku-float-wrap.is-minimized.is-side-left  { left: 2px; }
 
             .biku-float-wrap.is-quiet-mode {
                 opacity: 0.42;
                 filter: saturate(0.65);
             }
-            .biku-float-wrap.is-quiet-mode:hover {
-                opacity: 0.85;
-            }
-            .biku-float-wrap.is-quiet-mode .biku-float-btn {
-                animation: none !important;
-            }
+            .biku-float-wrap.is-quiet-mode:hover { opacity: 0.88; }
+            .biku-float-wrap.is-quiet-mode .biku-float-btn { animation: none !important; }
 
             .biku-edge-tab {
                 display: none;
                 align-items: center;
                 justify-content: center;
-                padding: 8px 6px;
+                padding: 9px 7px;
                 border-radius: 10px;
                 background: var(--surface);
                 color: var(--accent);
@@ -539,6 +549,7 @@
                 writing-mode: vertical-rl;
                 letter-spacing: 1px;
                 cursor: pointer;
+                touch-action: manipulation;
             }
             .biku-float-wrap.is-minimized .biku-float-btn { display: none !important; }
             .biku-float-wrap.is-minimized .biku-edge-tab { display: inline-flex; }
@@ -551,17 +562,13 @@
                 gap: 3px;
                 background: transparent;
                 border: none;
-                padding: 0;
-                cursor: grab;
-                touch-action: none;
+                padding: 4px;
+                cursor: pointer;
+                touch-action: manipulation;
                 animation: bikuGentleBob 3.4s ease-in-out infinite;
-                transition: transform 0.16s ease;
+                transition: transform 0.14s ease;
             }
-            .biku-float-wrap.is-dragging .biku-float-btn {
-                cursor: grabbing;
-                animation: none;
-                transform: scale(1.06);
-            }
+            .biku-float-btn:active { transform: scale(0.95); }
             @keyframes bikuGentleBob {
                 0%, 100% { transform: translateY(0); }
                 50% { transform: translateY(-4px); }
@@ -595,11 +602,7 @@
                 --biku-ring-glow: rgba(100, 116, 139, 0.18);
             }
 
-            .biku-face-ring.is-sm {
-                width: 42px;
-                height: 42px;
-                border-width: 2.5px;
-            }
+            .biku-face-ring.is-sm { width: 42px; height: 42px; border-width: 2.5px; }
             .biku-face-img {
                 width: 100%;
                 height: 100%;
@@ -626,7 +629,6 @@
                 line-height: 1.1;
             }
 
-            /* Modal Overlay — Strictly Constrained for Mobile (Zero Horizontal Clipping) */
             .biku-frosted-backdrop {
                 position: fixed;
                 inset: 0;
@@ -640,16 +642,12 @@
                 padding: 12px;
                 box-sizing: border-box;
                 overflow: hidden;
-                animation: bikuFadeIn 0.2s ease-out both;
             }
+            .biku-frosted-backdrop.hidden { display: none !important; }
             .biku-frosted-backdrop *,
             .biku-frosted-backdrop *::before,
             .biku-frosted-backdrop *::after {
                 box-sizing: border-box;
-            }
-            @keyframes bikuFadeIn {
-                from { opacity: 0; }
-                to   { opacity: 1; }
             }
 
             .biku-modal-shell {
@@ -659,11 +657,6 @@
                 overflow-y: auto;
                 overflow-x: hidden;
                 border-radius: 14px;
-                animation: bikuSheetUp 0.24s ease-out both;
-            }
-            @keyframes bikuSheetUp {
-                0%   { opacity: 0; transform: translateY(14px) scale(0.97); }
-                100% { opacity: 1; transform: translateY(0) scale(1); }
             }
 
             .biku-stage-frame {
@@ -680,9 +673,7 @@
                 flex-direction: column;
                 gap: 11px;
             }
-            .biku-stage-frame.is-embedded {
-                box-shadow: var(--shadow-card);
-            }
+            .biku-stage-frame.is-embedded { box-shadow: var(--shadow-card); }
 
             .biku-hub-tabs {
                 display: grid;
@@ -694,7 +685,7 @@
             }
             .biku-hub-tab {
                 width: 100%;
-                padding: 8px 8px;
+                padding: 8px;
                 border-radius: 8px;
                 border: 1.5px solid var(--border);
                 background: var(--surface-2);
@@ -703,7 +694,6 @@
                 font-size: 0.56rem;
                 cursor: pointer;
                 text-align: center;
-                transition: background 0.14s ease, border-color 0.14s ease;
             }
             .biku-hub-tab.active {
                 background: var(--accent);
@@ -729,17 +719,8 @@
                 text-align: center;
                 min-width: 0;
             }
-            .biku-summary-val {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.72rem;
-                color: var(--text);
-            }
-            .biku-summary-lbl {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.43rem;
-                color: var(--muted);
-                letter-spacing: 0.3px;
-            }
+            .biku-summary-val { font-family: "Silkscreen", monospace; font-size: 0.72rem; color: var(--text); }
+            .biku-summary-lbl { font-family: "Silkscreen", monospace; font-size: 0.43rem; color: var(--muted); }
 
             .biku-status-box {
                 display: flex;
@@ -751,18 +732,8 @@
                 background: var(--accent-soft);
                 width: 100%;
             }
-            .biku-status-tag {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.48rem;
-                color: var(--accent);
-                letter-spacing: 0.5px;
-            }
-            .biku-status-msg {
-                font-size: 0.78rem;
-                color: var(--text);
-                line-height: 1.45;
-                overflow-wrap: break-word;
-            }
+            .biku-status-tag { font-family: "Silkscreen", monospace; font-size: 0.48rem; color: var(--accent); }
+            .biku-status-msg { font-size: 0.78rem; color: var(--text); line-height: 1.45; overflow-wrap: break-word; }
 
             .biku-quick-box {
                 display: flex;
@@ -774,12 +745,7 @@
                 background: var(--surface-2);
                 width: 100%;
             }
-            .biku-sec-kicker {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.5rem;
-                color: var(--muted);
-                letter-spacing: 0.5px;
-            }
+            .biku-sec-kicker { font-family: "Silkscreen", monospace; font-size: 0.5rem; color: var(--muted); }
             .biku-qadd-form {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) 62px auto;
@@ -810,11 +776,7 @@
                 font-size: 0.54rem;
                 text-align: center;
             }
-            .biku-qadd-feedback {
-                font-size: 0.7rem;
-                color: #2fbf8f;
-                min-height: 14px;
-            }
+            .biku-qadd-feedback { font-size: 0.7rem; color: #2fbf8f; min-height: 14px; }
 
             .biku-actions-row {
                 display: grid;
@@ -836,12 +798,8 @@
                 align-items: center;
                 gap: 7px;
                 min-width: 0;
-                transition: border-color 0.14s ease, background 0.14s ease;
             }
-            .biku-action-btn:hover {
-                border-color: var(--accent);
-                background: var(--accent-soft);
-            }
+            .biku-action-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
 
             .biku-unlock-card {
                 display: flex;
@@ -870,212 +828,47 @@
                 border: 1px solid var(--border);
                 overflow: hidden;
             }
-            .biku-unlock-fill {
-                height: 100%;
-                background: var(--accent);
-                transition: width 0.35s ease;
-            }
+            .biku-unlock-fill { height: 100%; background: var(--accent); transition: width 0.35s ease; }
 
             .biku-hub-foot {
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
-                gap: 8px;
+                gap: 6px;
                 flex-wrap: wrap;
                 padding-top: 6px;
                 border-top: 1.5px dashed var(--border);
             }
+            .biku-hub-foot-left { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 
-            /* User Guide View — Clean Wrapping, Zero Horizontal Overflow */
-            .biku-stage-top {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 8px;
-                width: 100%;
-                min-width: 0;
-            }
-            .biku-head-id {
-                display: flex;
-                align-items: center;
-                gap: 9px;
-                min-width: 0;
-                flex: 1 1 auto;
-            }
-            .biku-head-titles {
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-                min-width: 0;
-            }
-            .biku-chap-pill {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.5rem;
-                padding: 2px 7px;
-                border-radius: 5px;
-                background: var(--accent);
-                color: var(--accent-text, #fff);
-                width: fit-content;
-            }
-            .biku-chapter-title {
-                font-family: "Silkscreen", monospace;
-                font-size: clamp(0.8rem, 3.2vw, 1.02rem);
-                color: var(--text);
-                line-height: 1.25;
-                overflow-wrap: break-word;
-            }
-            .biku-top-controls {
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-                flex-shrink: 0;
-            }
-            .biku-showall-btn.is-on,
-            .biku-sfx-btn.is-muted {
-                background: var(--accent);
-                color: var(--accent-text, #fff);
-                border-color: var(--accent);
-            }
+            /* User Guide View */
+            .biku-stage-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+            .biku-head-id { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 auto; }
+            .biku-head-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+            .biku-chap-pill { font-family: "Silkscreen", monospace; font-size: 0.5rem; padding: 2px 7px; border-radius: 5px; background: var(--accent); color: var(--accent-text, #fff); width: fit-content; }
+            .biku-chapter-title { font-family: "Silkscreen", monospace; font-size: clamp(0.8rem, 3.2vw, 1.02rem); color: var(--text); line-height: 1.25; overflow-wrap: break-word; }
+            .biku-top-controls { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+            .biku-showall-btn.is-on, .biku-sfx-btn.is-muted { background: var(--accent); color: var(--accent-text, #fff); border-color: var(--accent); }
 
-            .biku-chap-tabs {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 5px;
-                width: 100%;
-                padding-bottom: 8px;
-                border-bottom: 1.5px dashed var(--border);
-            }
-            .biku-chap-tab-btn {
-                padding: 5px 8px;
-                border-radius: 6px;
-                border: 1.5px solid var(--border);
-                background: var(--surface-2);
-                color: var(--text);
-                font-family: "Silkscreen", monospace;
-                font-size: 0.5rem;
-                line-height: 1.2;
-                cursor: pointer;
-                max-width: 100%;
-            }
-            .biku-chap-tab-btn.active {
-                background: var(--accent);
-                color: var(--accent-text, #fff);
-                border-color: var(--ink, var(--border));
-            }
+            .biku-chap-tabs { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; padding-bottom: 8px; border-bottom: 1.5px dashed var(--border); }
+            .biku-chap-tab-btn { padding: 5px 8px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); font-family: "Silkscreen", monospace; font-size: 0.5rem; line-height: 1.2; cursor: pointer; }
+            .biku-chap-tab-btn.active { background: var(--accent); color: var(--accent-text, #fff); border-color: var(--ink, var(--border)); }
 
-            .biku-speech-line {
-                width: 100%;
-                background: var(--surface-2);
-                border: 1.5px solid var(--accent);
-                border-radius: 10px;
-                padding: 9px 11px;
-                font-size: 0.76rem;
-                color: var(--text);
-                line-height: 1.5;
-                overflow-wrap: break-word;
-            }
+            .biku-speech-line { width: 100%; background: var(--surface-2); border: 1.5px solid var(--accent); border-radius: 10px; padding: 9px 11px; font-size: 0.76rem; color: var(--text); line-height: 1.5; overflow-wrap: break-word; }
+            .biku-welcome-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; width: 100%; }
+            @media (min-width: 680px) { .biku-welcome-grid { grid-template-columns: 1.55fr 0.72fr; align-items: end; } }
+            .biku-portrait-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+            .biku-portrait-frame { width: 100%; max-width: 190px; background: #ffffff; border: 3px solid var(--accent); border-radius: 12px; padding: 8px 8px 4px; display: flex; align-items: center; justify-content: center; }
+            .biku-full-img { width: 100%; max-height: 225px; object-fit: contain; display: block; }
+            .biku-name-tag { font-family: "Silkscreen", monospace; font-size: 0.52rem; padding: 2px 9px; border-radius: 6px; background: var(--surface-2); color: var(--accent); border: 1.5px solid var(--accent); }
 
-            .biku-welcome-grid {
-                display: grid;
-                grid-template-columns: 1fr;
-                gap: 14px;
-                align-items: start;
-                width: 100%;
-            }
-            @media (min-width: 680px) {
-                .biku-welcome-grid {
-                    grid-template-columns: 1.55fr 0.72fr;
-                    align-items: end;
-                }
-            }
-            .biku-portrait-col {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 6px;
-            }
-            .biku-portrait-frame {
-                width: 100%;
-                max-width: 190px;
-                background: #ffffff;
-                border: 3px solid var(--accent);
-                border-radius: 12px;
-                padding: 8px 8px 4px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-            .biku-full-img {
-                width: 100%;
-                max-height: 225px;
-                object-fit: contain;
-                display: block;
-            }
-            .biku-name-tag {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.52rem;
-                padding: 2px 9px;
-                border-radius: 6px;
-                background: var(--surface-2);
-                color: var(--accent);
-                border: 1.5px solid var(--accent);
-            }
-
-            .biku-points-list {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                width: 100%;
-            }
-            .biku-point-card {
-                display: grid;
-                grid-template-columns: 24px minmax(0, 1fr);
-                align-items: start;
-                gap: 9px;
-                width: 100%;
-                background: var(--surface-2);
-                border: 1.5px solid var(--border);
-                border-left: 4px solid var(--accent);
-                border-radius: 9px;
-                padding: 9px 10px;
-            }
-            .biku-point-num {
-                font-family: "Silkscreen", monospace;
-                width: 22px;
-                height: 22px;
-                border-radius: 6px;
-                background: var(--accent);
-                color: var(--accent-text, #fff);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 0.6rem;
-                flex-shrink: 0;
-            }
-            .biku-point-copy {
-                min-width: 0;
-                overflow-wrap: break-word;
-            }
-            .biku-point-copy strong {
-                font-size: 0.78rem;
-                color: var(--text);
-                display: block;
-            }
-            .biku-point-copy p {
-                font-size: 0.74rem;
-                color: var(--muted);
-                line-height: 1.5;
-                margin-top: 2px;
-                overflow-wrap: break-word;
-            }
-            .biku-hl {
-                background: var(--accent-soft);
-                color: var(--accent);
-                border-bottom: 1.5px solid var(--accent);
-                padding: 0 3px;
-                border-radius: 3px;
-                font-weight: 700;
-            }
+            .biku-points-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+            .biku-point-card { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 9px; width: 100%; background: var(--surface-2); border: 1.5px solid var(--border); border-left: 4px solid var(--accent); border-radius: 9px; padding: 9px 10px; }
+            .biku-point-num { font-family: "Silkscreen", monospace; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--accent-text, #fff); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; flex-shrink: 0; }
+            .biku-point-copy { min-width: 0; overflow-wrap: break-word; }
+            .biku-point-copy strong { font-size: 0.78rem; color: var(--text); display: block; }
+            .biku-point-copy p { font-size: 0.74rem; color: var(--muted); line-height: 1.5; margin-top: 2px; overflow-wrap: break-word; }
+            .biku-hl { background: var(--accent-soft); color: var(--accent); border-bottom: 1.5px solid var(--accent); padding: 0 3px; border-radius: 3px; font-weight: 700; }
 
             .biku-step-dots { display: inline-flex; align-items: center; gap: 5px; }
             .biku-sdot { width: 8px; height: 8px; border-radius: 3px; background: var(--surface-2); border: 1.5px solid var(--border); }
@@ -1101,7 +894,7 @@
     }
 
     // ==========================================
-    // SOFT TACTILE UI SOUNDS
+    // SOFT UI SOUNDS
     // ==========================================
     let sfxCtx = null;
     let bikuMuted = localStorage.getItem("ff_biku_muted") === "1";
@@ -1113,49 +906,51 @@
     }
 
     function playBikuSfx(kind, stepNum) {
-        if (!isSfxAllowed()) return;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!sfxCtx) {
-            try { sfxCtx = new AC({ latencyHint: "interactive" }); } catch (e) { sfxCtx = new AC(); }
-        }
-        if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
-        const now = sfxCtx.currentTime;
+        try {
+            if (!isSfxAllowed()) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!sfxCtx) {
+                try { sfxCtx = new AC({ latencyHint: "interactive" }); } catch (e) { sfxCtx = new AC(); }
+            }
+            if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+            const now = sfxCtx.currentTime;
 
-        function tone(f1, f2, off, dur, peak) {
-            const osc = sfxCtx.createOscillator();
-            const g = sfxCtx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(f1, now + off);
-            if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + off + dur);
-            g.gain.setValueAtTime(0.0001, now + off);
-            g.gain.exponentialRampToValueAtTime(peak || 0.055, now + off + 0.012);
-            g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
-            osc.connect(g);
-            g.connect(sfxCtx.destination);
-            osc.start(now + off);
-            osc.stop(now + off + dur + 0.03);
-        }
+            function tone(f1, f2, off, dur, peak) {
+                const osc = sfxCtx.createOscillator();
+                const g = sfxCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(f1, now + off);
+                if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + off + dur);
+                g.gain.setValueAtTime(0.0001, now + off);
+                g.gain.exponentialRampToValueAtTime(peak || 0.055, now + off + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
+                osc.connect(g);
+                g.connect(sfxCtx.destination);
+                osc.start(now + off);
+                osc.stop(now + off + dur + 0.03);
+            }
 
-        if (kind === "open") {
-            tone(392, 392, 0, 0.13, 0.055);
-            tone(523.25, 523.25, 0.05, 0.16, 0.06);
-        } else if (kind === "add") {
-            tone(440, 587.33, 0, 0.09, 0.055);
-            tone(659.25, 659.25, 0.055, 0.13, 0.055);
-        } else if (kind === "next") {
-            const pitches = [440, 493.88, 554.37, 659.25];
-            const f = pitches[Math.min(3, Math.max(0, (stepNum || 1) - 1))];
-            tone(f, f * 1.05, 0, 0.07, 0.06);
-        } else if (kind === "close" || kind === "back") {
-            tone(420, 290, 0, 0.075, 0.045);
-        } else if (kind === "toggle") {
-            tone(520, 580, 0, 0.045, 0.045);
-        } else if (kind === "done") {
-            tone(523.25, 523.25, 0, 0.16, 0.06);
-            tone(659.25, 659.25, 0.07, 0.20, 0.06);
-            tone(783.99, 783.99, 0.14, 0.26, 0.065);
-        }
+            if (kind === "open") {
+                tone(392, 392, 0, 0.13, 0.055);
+                tone(523.25, 523.25, 0.05, 0.16, 0.06);
+            } else if (kind === "add") {
+                tone(440, 587.33, 0, 0.09, 0.055);
+                tone(659.25, 659.25, 0.055, 0.13, 0.055);
+            } else if (kind === "next") {
+                const pitches = [440, 493.88, 554.37, 659.25];
+                const f = pitches[Math.min(3, Math.max(0, (stepNum || 1) - 1))];
+                tone(f, f * 1.05, 0, 0.07, 0.06);
+            } else if (kind === "close" || kind === "back") {
+                tone(420, 290, 0, 0.075, 0.045);
+            } else if (kind === "toggle") {
+                tone(520, 580, 0, 0.045, 0.045);
+            } else if (kind === "done") {
+                tone(523.25, 523.25, 0, 0.16, 0.06);
+                tone(659.25, 659.25, 0.07, 0.20, 0.06);
+                tone(783.99, 783.99, 0.14, 0.26, 0.065);
+            }
+        } catch (e) {}
     }
 
     function bindFaceFallback(imgEl) {
@@ -1203,7 +998,7 @@
     function launchQuickBreathing() {
         const zenTimer = readJSON("ff_zen_timer_v1", {});
         zenTimer.practice = "breathing";
-        zenTimer.cycles = 8; // 2m 08s
+        zenTimer.cycles = 8;
         zenTimer.running = false;
         zenTimer.started = false;
         zenTimer.endTime = null;
@@ -1213,7 +1008,7 @@
     }
 
     // ==========================================
-    // REUSABLE 7-CHAPTER USER GUIDE STAGE
+    // 7-CHAPTER USER GUIDE STAGE
     // ==========================================
     function createRetroStage(container, options) {
         const isEmbedded = Boolean(options && options.embedded);
@@ -1410,6 +1205,8 @@
     let modalStage = null;
     let activeHubView = "summary";
     let setMinimizedFn = null;
+    let toggleSideFn = null;
+    let getSideFn = () => "right";
 
     function ensureModal() {
         if (modalBackdrop) return;
@@ -1440,6 +1237,8 @@
         const summary = getDailySummary();
         const status = buildPageStatus(pageId, summary);
         const canResumeMix = pageId === "zen" && window.FocusFlowSleepAudio && summary.savedMixes.length > 0;
+        const firstMixName = canResumeMix ? String(summary.savedMixes[0].name || "Saved Mix").slice(0, 14) : "";
+        const sideLabel = getSideFn() === "left" ? "Move Right" : "Move Left";
 
         modalMount.innerHTML = `
             <div class="biku-stage-frame">
@@ -1507,7 +1306,7 @@
                     </button>
                     ${canResumeMix ? `
                         <button type="button" id="biku-act-mix" class="biku-action-btn" data-no-tap-sfx="1">
-                            <span>🎵</span><span>Play "${esc(summary.savedMixes[0].name.slice(0, 14))}"</span>
+                            <span>🎵</span><span>Play "${esc(firstMixName)}"</span>
                         </button>
                     ` : `
                         <button type="button" id="biku-act-badges" class="biku-action-btn" data-no-tap-sfx="1">
@@ -1529,7 +1328,10 @@
                 ` : ""}
 
                 <div class="biku-hub-foot">
-                    <button type="button" id="biku-btn-min-edge" class="btn-mini" data-no-tap-sfx="1">Dock to Edge</button>
+                    <div class="biku-hub-foot-left">
+                        <button type="button" id="biku-btn-switch-side" class="btn-mini" data-no-tap-sfx="1">${sideLabel}</button>
+                        <button type="button" id="biku-btn-min-edge" class="btn-mini" data-no-tap-sfx="1">Dock to Edge</button>
+                    </div>
                     <button type="button" class="btn-mini biku-close-btn" data-no-tap-sfx="1">Close</button>
                 </div>
             </div>
@@ -1592,6 +1394,12 @@
             }
         });
 
+        modalMount.querySelector("#biku-btn-switch-side")?.addEventListener("click", () => {
+            playBikuSfx("toggle");
+            if (typeof toggleSideFn === "function") toggleSideFn();
+            renderSummaryView();
+        });
+
         modalMount.querySelector("#biku-btn-min-edge")?.addEventListener("click", () => {
             playBikuSfx("close");
             closeGuide();
@@ -1610,14 +1418,15 @@
     }
 
     function openGuide(pageId) {
-        ensureModal();
-        playBikuSfx("open");
-        if (pageId) {
-            renderManualView(pageId);
-        } else {
-            renderSummaryView();
+        try {
+            ensureModal();
+            playBikuSfx("open");
+            if (pageId) renderManualView(pageId);
+            else renderSummaryView();
+            modalBackdrop.classList.remove("hidden");
+        } catch (err) {
+            console.error("Biku open error:", err);
         }
-        modalBackdrop.classList.remove("hidden");
     }
 
     function closeGuide() {
@@ -1625,7 +1434,7 @@
     }
 
     // ==========================================
-    // FLOATING BIKU WITH STATUS RING, QUIET MODE & EDGE DOCK
+    // FLOATING BIKU (PURE NATIVE CLICK — WORKS IN MOBILE & DESKTOP MODE)
     // ==========================================
     function mountFloatingBiku() {
         if (detectPageId() === "welcome") return;
@@ -1635,7 +1444,7 @@
         wrap.id = "biku-float-wrap";
         wrap.className = "biku-float-wrap is-side-right";
         wrap.innerHTML = `
-            <button type="button" id="biku-float-btn" class="biku-float-btn" title="Open Daily Summary &amp; Guide" aria-label="Open Daily Summary and Guide" data-no-tap-sfx="1">
+            <button type="button" id="biku-float-btn" class="biku-float-btn" title="Open Daily Summary &amp; User Guide" aria-label="Open Daily Summary and User Guide" data-no-tap-sfx="1">
                 <span class="biku-face-ring">
                     <img src="guideboyface.png" alt="Biku" class="biku-face-img" id="biku-float-face-img">
                 </span>
@@ -1651,45 +1460,41 @@
         bindFaceFallback(document.getElementById("biku-float-face-img"));
 
         let isMinimized = localStorage.getItem("ff_biku_minimized") === "1";
+        let side = localStorage.getItem("ff_biku_side") === "left" ? "left" : "right";
 
-        function setMinimized(val) {
+        function applyDockClasses() {
+            wrap.classList.toggle("is-side-left", side === "left");
+            wrap.classList.toggle("is-side-right", side === "right");
+            wrap.classList.toggle("is-minimized", isMinimized);
+        }
+
+        setMinimizedFn = (val) => {
             isMinimized = Boolean(val);
             try { localStorage.setItem("ff_biku_minimized", isMinimized ? "1" : "0"); } catch (e) {}
-            wrap.classList.toggle("is-minimized", isMinimized);
-            applyDockedPosition();
-        }
-        setMinimizedFn = setMinimized;
+            applyDockClasses();
+        };
 
-        edgeTab.addEventListener("click", () => {
-            playBikuSfx("toggle");
-            setMinimized(false);
+        toggleSideFn = () => {
+            side = side === "left" ? "right" : "left";
+            try { localStorage.setItem("ff_biku_side", side); } catch (e) {}
+            applyDockClasses();
+        };
+
+        getSideFn = () => side;
+
+        // Pure native click handlers — zero pointer-capture or drag threshold issues
+        faceBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openGuide();
         });
 
-        let statePos = { side: "right", yPct: 0.74 };
-        try {
-            const raw = JSON.parse(localStorage.getItem("ff_biku_pos_v2") || "null");
-            if (raw && (raw.side === "left" || raw.side === "right") && typeof raw.yPct === "number") {
-                statePos = raw;
-            }
-        } catch (e) {}
-
-        function applyDockedPosition() {
-            const h = (isMinimized ? edgeTab.offsetHeight : faceBtn.offsetHeight) || 72;
-            const maxY = Math.max(76, window.innerHeight - h - 18);
-            const yPx = Math.max(76, Math.min(maxY, Math.round(window.innerHeight * statePos.yPct)));
-            wrap.classList.toggle("is-side-left", statePos.side === "left");
-            wrap.classList.toggle("is-side-right", statePos.side === "right");
-            wrap.style.top = `${yPx}px`;
-            wrap.style.bottom = "auto";
-            const edgeOffset = isMinimized ? "2px" : "12px";
-            if (statePos.side === "left") {
-                wrap.style.left = edgeOffset;
-                wrap.style.right = "auto";
-            } else {
-                wrap.style.right = edgeOffset;
-                wrap.style.left = "auto";
-            }
-        }
+        edgeTab.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            playBikuSfx("toggle");
+            setMinimizedFn(false);
+        });
 
         function syncBikuStatus() {
             const focusing = isTimerActivelyRunning();
@@ -1704,87 +1509,19 @@
             }
 
             const s = getDailySummary();
-            if (s.goalReached || s.allHabitsDone) {
-                wrap.classList.add("state-goal");
-            } else if (s.streak > 0) {
-                wrap.classList.add("state-streak");
-            }
+            if (s.goalReached || s.allHabitsDone) wrap.classList.add("state-goal");
+            else if (s.streak > 0) wrap.classList.add("state-streak");
             if (badgeEl) badgeEl.textContent = "BIKU";
         }
 
-        wrap.classList.toggle("is-minimized", isMinimized);
-        applyDockedPosition();
+        applyDockClasses();
         syncBikuStatus();
 
-        window.addEventListener("resize", applyDockedPosition);
         new MutationObserver(syncBikuStatus).observe(document.body, {
             attributes: true,
             attributeFilter: ["class"]
         });
         setInterval(syncBikuStatus, 10000);
-
-        let dragging = false;
-        let moved = false;
-        let downTime = 0;
-        let startX = 0, startY = 0, origLeft = 0, origTop = 0;
-
-        faceBtn.addEventListener("pointerdown", (e) => {
-            if (e.button && e.button !== 0) return;
-            dragging = true;
-            moved = false;
-            downTime = Date.now();
-            startX = e.clientX;
-            startY = e.clientY;
-            const rect = wrap.getBoundingClientRect();
-            origLeft = rect.left;
-            origTop = rect.top;
-            try { faceBtn.setPointerCapture(e.pointerId); } catch (err) {}
-        });
-
-        faceBtn.addEventListener("pointermove", (e) => {
-            if (!dragging) return;
-            const dx = e.clientX - startX;
-            const dy = e.clientY - startY;
-            const threshold = window.innerWidth >= 820 ? 18 : 12;
-            if (!moved && Math.hypot(dx, dy) > threshold) {
-                moved = true;
-                wrap.classList.add("is-dragging");
-            }
-            if (moved) {
-                const maxX = Math.max(10, window.innerWidth - (faceBtn.offsetWidth || 56) - 10);
-                const maxY = Math.max(72, window.innerHeight - (faceBtn.offsetHeight || 72) - 14);
-                const nx = Math.max(10, Math.min(maxX, origLeft + dx));
-                const ny = Math.max(72, Math.min(maxY, origTop + dy));
-                wrap.style.left = `${nx}px`;
-                wrap.style.right = "auto";
-                wrap.style.top = `${ny}px`;
-            }
-        });
-
-        function finishPointer(e) {
-            if (!dragging) return;
-            dragging = false;
-            wrap.classList.remove("is-dragging");
-            try { faceBtn.releasePointerCapture(e.pointerId); } catch (err) {}
-
-            const elapsed = Date.now() - downTime;
-            const totalMove = Math.hypot(e.clientX - startX, e.clientY - startY);
-
-            if (!moved || (elapsed < 240 && totalMove < 26)) {
-                applyDockedPosition();
-                openGuide();
-            } else {
-                const rect = wrap.getBoundingClientRect();
-                const centerX = rect.left + rect.width / 2;
-                statePos.side = centerX < window.innerWidth / 2 ? "left" : "right";
-                statePos.yPct = Math.max(0.10, Math.min(0.86, rect.top / Math.max(1, window.innerHeight)));
-                try { localStorage.setItem("ff_biku_pos_v2", JSON.stringify(statePos)); } catch (err) {}
-                applyDockedPosition();
-            }
-        }
-
-        faceBtn.addEventListener("pointerup", finishPointer);
-        faceBtn.addEventListener("pointercancel", finishPointer);
     }
 
     // ==========================================
