@@ -1,8 +1,9 @@
 /* =========================================
-   FOCUSFLOW TO-DO & HABITS POLISH (todo-fixes.css — v39)
+   FOCUSFLOW TO-DO & HABITS POLISH (todo-fixes.css — v43)
    1. Clean Vertical Breathing Room Below Topbar
-   2. Fixes "No Subject Tag" Dropdown Clipping
-   3. Numbered Priority Tagging Badges & Quick-Pick Popover
+   2. Strict 3-Column Add Bar (Fixes Squished Input, Oversized # Dropdown & Hidden Add Button)
+   3. Non-Clipping Subject Dropdown
+   4. Compact Numbered Priority Badges & Quick-Pick Popover
    ========================================= */
 
 /* 1. Breathing room between navbar and To-Do / Habits cards */
@@ -12,35 +13,53 @@
     align-items: start;
 }
 
+.td-clean-card,
+.td-add-form {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
 @media (max-width: 768px) {
     .td-page-shell {
         margin-top: 14px !important;
     }
 }
 
-/* 2. Add Form Layout — Priority Selector & Non-Clipping Subject Select */
+/* 2. Add Form Row 1 — Strict 3-Column Grid (Overrides Global select { width: 100% }) */
 .td-add-row-1 {
-    display: flex;
-    align-items: stretch;
-    gap: 8px;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 72px auto !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
 }
 
+.td-add-row-1 #td-input-title,
 .td-add-row-1 input[type="text"] {
-    flex: 1 1 auto;
-    min-width: 0;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
 }
 
+.td-add-row-1 #td-input-priority,
 .td-prio-select {
-    flex: 0 0 auto;
-    min-width: 68px;
-    padding: 0 8px;
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    height: auto !important;
+    padding: 0 6px !important;
     border-radius: 8px;
     border: 1.5px solid var(--border);
     background: var(--surface-2);
     color: var(--text);
     font-family: "Silkscreen", monospace;
-    font-size: 0.62rem;
+    font-size: 0.58rem;
+    text-align: center;
     cursor: pointer;
+    box-sizing: border-box !important;
 }
 
 .td-prio-select:focus {
@@ -48,26 +67,63 @@
     border-color: var(--accent);
 }
 
+.td-add-row-1 .td-add-submit {
+    width: auto !important;
+    min-width: 64px !important;
+    padding: 0 14px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 3. Add Form Row 2 — Non-Clipping Subject Select & Note Input */
 .td-add-row-2 {
     display: grid !important;
-    grid-template-columns: minmax(156px, 0.44fr) minmax(0, 1fr) !important;
-    gap: 8px;
+    grid-template-columns: minmax(150px, 0.44fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 .td-subject-select {
-    width: 100%;
-    min-width: 156px;
-    padding-right: 26px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-right: 24px !important;
     text-overflow: ellipsis;
+    box-sizing: border-box !important;
+}
+
+.td-add-row-2 input[type="text"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
 }
 
 @media (max-width: 520px) {
+    .td-add-row-1 {
+        grid-template-columns: minmax(0, 1fr) 64px auto !important;
+        gap: 6px !important;
+    }
+
+    .td-add-row-1 #td-input-priority,
+    .td-prio-select {
+        width: 64px !important;
+        min-width: 64px !important;
+        max-width: 64px !important;
+        font-size: 0.54rem;
+    }
+
+    .td-add-row-1 .td-add-submit {
+        min-width: 56px !important;
+        padding: 0 10px !important;
+    }
+
     .td-add-row-2 {
         grid-template-columns: 1fr !important;
     }
 }
 
-/* 3. Priority Number Badge on Ongoing Tasks */
+/* 4. Priority Number Badge on Ongoing Tasks */
 .td-swipe-wrap.has-prio-open {
     overflow: visible !important;
     z-index: 30;
@@ -88,7 +144,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 30px;
+    min-width: 28px;
     height: 24px;
     padding: 0 6px;
     border-radius: 6px;
@@ -96,7 +152,7 @@
     background: var(--surface-2);
     color: var(--muted);
     font-family: "Silkscreen", monospace;
-    font-size: 0.56rem;
+    font-size: 0.54rem;
     line-height: 1;
     cursor: pointer;
     flex-shrink: 0;
@@ -109,7 +165,7 @@
     transform: translateY(-1px);
 }
 
-/* Priority #1 — Top Focus Gold/Accent */
+/* Priority #1 — Top Focus Gold */
 .td-prio-badge.prio-top {
     border-color: #d99226;
     background: rgba(245, 176, 65, 0.22);
@@ -190,7 +246,8 @@
 }
 
 .td-prio-custom-input {
-    width: 66px;
+    width: 66px !important;
+    min-width: 66px !important;
     height: 26px;
     padding: 0 6px;
     border-radius: 6px;
