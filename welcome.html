@@ -489,7 +489,7 @@
         #ob-pixel-canvas {
             display: block;
             width: 100%;
-            height: 256px;
+            height: 264px;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -514,6 +514,34 @@
             border: 1.5px solid var(--ob-accent);
             background: rgba(8, 12, 12, 0.9);
             color: var(--ob-accent);
+        }
+
+        /* 3-Phase Cycle Indicator Strip (Phone -> PC Gaming -> Deep Regret) */
+        .ob-phase-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            padding: 8px 10px;
+            border-top: 1.5px solid var(--ob-border);
+            background: rgba(12, 8, 8, 0.92);
+        }
+
+        .ob-phase-chip {
+            font-family: "Silkscreen", monospace;
+            font-size: 0.44rem;
+            text-align: center;
+            padding: 5px 4px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--ob-muted);
+            background: rgba(255, 255, 255, 0.03);
+            transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+        }
+
+        .ob-phase-chip.is-active {
+            border-color: #e85845;
+            color: #ffe08a;
+            background: rgba(232, 88, 69, 0.22);
         }
 
         /* STAGGERED 5-TAG DROP-DOWN & RISE-UP ANIMATIONS */
@@ -1044,7 +1072,7 @@
             }
 
             #ob-pixel-canvas {
-                height: 300px;
+                height: 306px;
             }
 
             .ob-cal-grid {
@@ -1091,7 +1119,6 @@
             .ob-radar-ring.r2 { width: 256px; height: 256px; }
             .ob-biku-frame { width: 176px; height: 204px; }
 
-            /* 2-Column Editorial Split for All Pixel Canvas & Calendar Scenes */
             .ob-scene-layout {
                 display: grid;
                 grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
@@ -1109,10 +1136,9 @@
             }
 
             #ob-pixel-canvas {
-                height: 350px;
+                height: 356px;
             }
 
-            /* 2-Column Charter Layout (Goal + Biku left, Parchment right) */
             .ob-charter-layout {
                 display: grid;
                 grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
@@ -1153,7 +1179,6 @@
             <span class="ob-brand">FOCUSFLOW</span>
             <div class="ob-top-right">
                 <button type="button" id="btn-ob-sound" class="ob-top-btn is-on" aria-pressed="true" title="Toggle Retro Audio">♪ Sound: ON</button>
-                <button type="button" id="btn-ob-skip" class="ob-top-btn">Skip →</button>
             </div>
         </header>
 
@@ -1169,6 +1194,6 @@
         </footer>
     </div>
 
-    <script src="welcome.js?v=61"></script>
+    <script src="welcome.js?v=62"></script>
 </body>
 </html>
