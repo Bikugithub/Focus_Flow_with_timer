@@ -1,4 +1,4 @@
-const CACHE_NAME = "focusflow-retro-v55";
+const CACHE_NAME = "focusflow-retro-v57";
 const CORE_ASSETS = [
     "./",
     "./index.html",
@@ -16,8 +16,10 @@ const CORE_ASSETS = [
     "./zen-music.css",
     "./todo-fixes.css",
     "./sleep-space.css",
+    "./biku.css",
     "./script.js",
     "./timer-fx.js",
+    "./biku-engine.js",
     "./guide.js",
     "./guide-boy.png",
     "./guideboyface.png",
@@ -54,6 +56,24 @@ self.addEventListener("activate", (event) => {
         )
     );
     self.clients.claim();
+});
+
+// Focus or open FocusFlow when tapping a Biku Guardian PWA notification
+self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    const targetUrl = (event.notification.data && event.notification.data.url) || "./index.html";
+    event.waitUntil(
+        self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+            for (const client of clients) {
+                if ("focus" in client) {
+                    return client.focus();
+                }
+            }
+            if (self.clients.openWindow) {
+                return self.clients.openWindow(targetUrl);
+            }
+        })
+    );
 });
 
 self.addEventListener("fetch", (event) => {
