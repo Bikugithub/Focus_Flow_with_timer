@@ -152,7 +152,7 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 14px;
+            gap: 13px;
             animation: obStepIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
@@ -235,7 +235,7 @@
 
         .ob-title {
             font-family: "Silkscreen", monospace;
-            font-size: clamp(1.04rem, 4.5vw, 1.36rem);
+            font-size: clamp(1.02rem, 4.4vw, 1.34rem);
             line-height: 1.32;
             color: var(--ob-text);
         }
@@ -246,7 +246,7 @@
         }
 
         .ob-lead {
-            font-size: 0.8rem;
+            font-size: 0.79rem;
             color: var(--ob-muted);
             line-height: 1.56;
             max-width: 440px;
@@ -254,6 +254,38 @@
 
         .ob-highlight {
             color: var(--ob-accent);
+        }
+
+        /* Crisp Bullet Points List (Brain & Shield Scenes) */
+        .ob-bullets {
+            list-style: none;
+            width: 100%;
+            max-width: 450px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: left;
+            margin-top: 2px;
+        }
+
+        .ob-bullets li {
+            position: relative;
+            padding: 7px 10px 7px 24px;
+            border-radius: 8px;
+            border: 1.5px solid var(--ob-border);
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 0.74rem;
+            line-height: 1.44;
+            color: var(--ob-text);
+        }
+
+        .ob-bullets li::before {
+            content: "▸";
+            position: absolute;
+            left: 9px;
+            top: 7px;
+            color: var(--ob-accent);
+            font-weight: 700;
         }
 
         .ob-name-box {
@@ -425,7 +457,7 @@
             width: 100%;
             border-radius: 14px;
             border: 2px solid var(--ob-border);
-            background: rgba(6, 9, 9, 0.9);
+            background: rgba(6, 9, 9, 0.92);
             overflow: hidden;
             box-shadow: 0 0 28px var(--ob-accent-glow), 4px 4px 0 var(--ob-ink);
         }
@@ -460,6 +492,7 @@
             color: var(--ob-accent);
         }
 
+        /* STAGGERED 5-TAG DROP-DOWN & RISE-UP ANIMATIONS */
         .ob-tags-row {
             display: flex;
             flex-wrap: wrap;
@@ -475,18 +508,35 @@
             border: 1.5px solid var(--ob-border);
             background: var(--ob-surface);
             color: var(--ob-text);
+            opacity: 0;
         }
 
         .ob-metric-tag.is-down {
             border-color: #e85845;
             color: #ff9c8f;
             background: rgba(232, 88, 69, 0.16);
+            animation: obTagDropDown 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: calc(var(--tag-i, 0) * 240ms + 120ms);
         }
 
         .ob-metric-tag.is-up {
             border-color: #4ec4a0;
             color: #93f5d7;
             background: rgba(78, 196, 160, 0.16);
+            animation: obTagRiseUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: calc(var(--tag-i, 0) * 240ms + 120ms);
+        }
+
+        @keyframes obTagDropDown {
+            0%   { opacity: 0; transform: translateY(-18px) scale(0.95); }
+            65%  { opacity: 1; transform: translateY(4px) scale(1.03); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes obTagRiseUp {
+            0%   { opacity: 0; transform: translateY(18px) scale(0.95); }
+            65%  { opacity: 1; transform: translateY(-4px) scale(1.03); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .ob-viz-copy {
@@ -553,15 +603,18 @@
             box-shadow: 0 0 5px rgba(232, 88, 69, 0.55);
         }
 
-        /* FocusFlow System Pillars Grid */
+        /* PYRAMID SCENE: 4 CARDS RISE FROM BOTTOM, SPOTLIGHT LARGE, THEN SETTLE */
         .ob-pillars-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
             width: 100%;
+            position: relative;
         }
 
         .ob-pillar {
+            position: relative;
+            z-index: 1;
             padding: 9px 10px;
             border-radius: 9px;
             border: 1.5px solid var(--ob-border);
@@ -570,6 +623,41 @@
             display: flex;
             flex-direction: column;
             gap: 3px;
+            opacity: 0;
+            transform: translateY(42px) scale(0.92);
+            animation: obPillarSpotlight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: calc(var(--card-i, 0) * 650ms + 180ms);
+        }
+
+        @keyframes obPillarSpotlight {
+            0% {
+                opacity: 0;
+                transform: translateY(46px) scale(0.92);
+                border-color: var(--ob-border);
+                box-shadow: none;
+                z-index: 5;
+            }
+            38% {
+                opacity: 1;
+                transform: translateY(-6px) scale(1.07);
+                border-color: #4ec4a0;
+                box-shadow: 0 0 22px rgba(78, 196, 160, 0.45), 0 6px 14px rgba(0, 0, 0, 0.45);
+                z-index: 10;
+            }
+            72% {
+                opacity: 1;
+                transform: translateY(-4px) scale(1.05);
+                border-color: #4ec4a0;
+                box-shadow: 0 0 18px rgba(78, 196, 160, 0.35);
+                z-index: 10;
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                border-color: var(--ob-border);
+                box-shadow: 2px 2px 0 var(--ob-ink);
+                z-index: 1;
+            }
         }
 
         .ob-pillar strong {
@@ -582,6 +670,19 @@
             font-size: 0.67rem;
             color: var(--ob-muted);
             line-height: 1.38;
+        }
+
+        /* Final Punchline Sliding In From Right Side After All 4 Cards Settle */
+        .ob-slide-right-last {
+            opacity: 0;
+            transform: translateX(76px);
+            animation: obSlideFromRight 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: 2.85s;
+        }
+
+        @keyframes obSlideFromRight {
+            0%   { opacity: 0; transform: translateX(76px); }
+            100% { opacity: 1; transform: translateX(0); }
         }
 
         /* ACT 5: GOAL PICKER + THREE-BOND PARCHMENT CHARTER */
@@ -637,6 +738,7 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
+            overflow: hidden;
         }
 
         .ob-parch-head {
@@ -675,6 +777,19 @@
             border: 1.5px solid #c7b08e;
             background: rgba(255, 252, 244, 0.72);
             transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        /* Staggered slide-in from right side (first time entering Step 10) */
+        .ob-bond-row.is-entering {
+            opacity: 0;
+            transform: translateX(84px);
+            animation: obBondSlideRight 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: calc(var(--bond-i, 0) * 320ms + 100ms);
+        }
+
+        @keyframes obBondSlideRight {
+            0%   { opacity: 0; transform: translateX(84px); }
+            100% { opacity: 1; transform: translateX(0); }
         }
 
         .ob-bond-row.is-stamped {
@@ -840,6 +955,6 @@
         </footer>
     </div>
 
-    <script src="welcome.js?v=59"></script>
+    <script src="welcome.js?v=60"></script>
 </body>
 </html>
