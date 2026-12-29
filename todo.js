@@ -1,7 +1,7 @@
 // ==========================================
-// FOCUSFLOW ANIMATED TO-DO ENGINE (todo.js)
-// Habitica-Style Check-Off Juice • FLIP Auto-Sink • Smooth Collapse
-// Swipe Spring Physics • 100% Clear Confetti • Focus ▶ Launch
+// FOCUSFLOW ANIMATED TO-DO ENGINE (todo.js — v39)
+// Numbered Priority Tagging (#1, #2, #3...) with FLIP Auto-Rank
+// Soft Non-Overlapping Micro-SFX • Swipe Spring Physics • Focus ▶ Launch
 // ==========================================
 (function () {
     const todoCard = document.getElementById("todo");
@@ -47,7 +47,13 @@
         } catch (e) {}
     }
 
-    // Pure Web Audio Micro-SFX (Marimba Pop, Soft Undo, 100% Arpeggio)
+    function normalizePriority(val) {
+        const n = parseInt(val, 10);
+        if (isNaN(n) || n < 1) return null;
+        return Math.min(99, n);
+    }
+
+    // Soft, Clean Web Audio Micro-SFX (Zero Overlap with Global Tap Clicks)
     let tdAudioCtx = null;
     function playSFX(kind) {
         if (!isSoundEnabled()) return;
@@ -57,13 +63,13 @@
         if (tdAudioCtx.state === "suspended") tdAudioCtx.resume().catch(() => {});
         const now = tdAudioCtx.currentTime;
 
-        function tone(freq, offset, dur, wave, peak) {
+        function tone(freq, offset, dur, peak) {
             const osc = tdAudioCtx.createOscillator();
             const g = tdAudioCtx.createGain();
-            osc.type = wave || "sine";
+            osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now + offset);
             g.gain.setValueAtTime(0.0001, now + offset);
-            g.gain.exponentialRampToValueAtTime(peak || 0.1, now + offset + 0.015);
+            g.gain.exponentialRampToValueAtTime(peak || 0.06, now + offset + 0.014);
             g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
             osc.connect(g);
             g.connect(tdAudioCtx.destination);
@@ -71,22 +77,22 @@
             osc.stop(now + offset + dur + 0.04);
         }
 
-        if (kind === "click") {
-            tone(520, 0, 0.05, "triangle", 0.045);
+        if (kind === "tick") {
+            tone(480, 0, 0.038, 0.03);
         } else if (kind === "add") {
-            tone(440, 0, 0.07, "triangle", 0.07);
-            tone(659.25, 0.045, 0.11, "sine", 0.075);
+            tone(440, 0, 0.065, 0.05);
+            tone(659.25, 0.045, 0.10, 0.055);
         } else if (kind === "check") {
-            tone(587.33, 0, 0.10, "triangle", 0.11);
-            tone(880.0, 0.055, 0.18, "sine", 0.10);
+            tone(523.25, 0, 0.09, 0.075);
+            tone(783.99, 0.055, 0.16, 0.075);
         } else if (kind === "uncheck") {
-            tone(360, 0, 0.08, "sine", 0.06);
+            tone(340, 0, 0.065, 0.035);
         } else if (kind === "delete") {
-            tone(270, 0, 0.08, "triangle", 0.055);
-            tone(200, 0.045, 0.09, "sine", 0.045);
+            tone(260, 0, 0.075, 0.04);
+            tone(196, 0.045, 0.085, 0.032);
         } else if (kind === "allclear") {
             [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-                tone(f, i * 0.08, i === 3 ? 0.48 : 0.18, "triangle", 0.12);
+                tone(f, i * 0.085, i === 3 ? 0.42 : 0.16, 0.08);
             });
         }
     }
@@ -107,16 +113,36 @@
                 title: String(t.title || "Study Task").slice(0, 72),
                 label: t.label || "",
                 note: t.note || "",
+                priority: normalizePriority(t.priority),
                 done: Boolean(t.done)
             }));
         }
         writeJSON("ff_todo_tasks_v1", tasks);
+    } else {
+        tasks.forEach((t) => {
+            t.priority = normalizePriority(t.priority);
+        });
     }
 
-    // Keep active tasks on top, completed tasks neatly below on load
-    tasks.sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)));
+    function sortTasksByPriority() {
+        const indexed = tasks.map((t, idx) => ({ t, idx }));
+        indexed.sort((a, b) => {
+            const doneDiff = Number(Boolean(a.t.done)) - Number(Boolean(b.t.done));
+            if (doneDiff !== 0) return doneDiff;
+            if (!a.t.done) {
+                const pa = a.t.priority != null ? a.t.priority : 9999;
+                const pb = b.t.priority != null ? b.t.priority : 9999;
+                if (pa !== pb) return pa - pb;
+            }
+            return a.idx - b.idx;
+        });
+        tasks = indexed.map((x) => x.t);
+    }
+
+    sortTasksByPriority();
 
     let activeStatusFilter = "all"; // all | active | done
+    let openPrioTaskId = null;
     let undoPayload = null;
     let undoTimer = null;
     let bannerTimer = null;
@@ -138,7 +164,7 @@
     }
 
     // ==========================================
-    // HABITICA-STYLE VISUAL EFFECTS (SPARKLES, FLOATING TAG, CONFETTI)
+    // VISUAL EFFECTS (SPARKLES, FLOATING TAG, CONFETTI)
     // ==========================================
     function getAccentColor() {
         return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c85a3a";
@@ -151,7 +177,6 @@
         const cy = rect.top + rect.height / 2;
         const accent = getAccentColor();
 
-        // 8-particle retro pixel sparkle burst
         for (let i = 0; i < 8; i++) {
             const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.35 - 0.17);
             const dist = 20 + Math.random() * 18;
@@ -166,7 +191,6 @@
             setTimeout(() => dot.remove(), 560);
         }
 
-        // Floating ✓ DONE tag
         const tag = document.createElement("span");
         tag.className = "td-float-tag";
         tag.textContent = "✓ DONE";
@@ -244,7 +268,7 @@
     }
 
     // ==========================================
-    // FLIP ANIMATION HELPER FOR SMOOTH AUTO-SINK
+    // FLIP ANIMATION HELPER
     // ==========================================
     function captureRowPositions(listEl) {
         const map = new Map();
@@ -297,27 +321,113 @@
     }
 
     // ==========================================
-    // TASK ACTIONS (TOGGLE + AUTO-SINK, DELETE, FOCUS ▶)
+    // NUMBERED PRIORITY PICKER HELPERS
     // ==========================================
-    function reorderTasksArray(task, movedToDone) {
-        const idx = tasks.findIndex((t) => t.id === task.id);
-        if (idx === -1) return;
-        tasks.splice(idx, 1);
-
-        if (movedToDone) {
-            // Place at the top of the completed section (right after the last active task)
-            const firstDoneIdx = tasks.findIndex((t) => t.done);
-            if (firstDoneIdx === -1) tasks.push(task);
-            else tasks.splice(firstDoneIdx, 0, task);
-        } else {
-            // Unchecked: place cleanly at the top of active tasks
-            tasks.unshift(task);
-        }
-        saveTasks();
+    function getPriorityTierClass(prio) {
+        if (prio === 1) return "prio-top";
+        if (prio === 2 || prio === 3) return "prio-high";
+        if (prio != null) return "prio-norm";
+        return "";
     }
 
+    function closeAnyPriorityPopover() {
+        openPrioTaskId = null;
+        document.querySelectorAll(".td-prio-popover").forEach((p) => p.remove());
+        document.querySelectorAll(".td-swipe-wrap.has-prio-open").forEach((w) => w.classList.remove("has-prio-open"));
+    }
+
+    function applyTaskPriority(task, nextPrio) {
+        const clean = normalizePriority(nextPrio);
+        task.priority = clean;
+        closeAnyPriorityPopover();
+        playSFX("tick");
+
+        const listEl = document.getElementById("td-task-list");
+        const firstRects = listEl ? captureRowPositions(listEl) : null;
+
+        sortTasksByPriority();
+        saveTasks();
+
+        if (listEl) {
+            const badge = listEl.querySelector(`.td-swipe-wrap[data-task-id="${task.id}"] .td-prio-badge`);
+            if (badge) {
+                badge.textContent = clean != null ? `#${clean}` : "#";
+                badge.className = `td-prio-badge ${getPriorityTierClass(clean)}`;
+                badge.title = clean != null ? `Priority #${clean} (tap to change)` : "Tag priority number";
+            }
+            syncDOMOrder(listEl);
+            if (firstRects) playFLIP(listEl, firstRects);
+        }
+    }
+
+    function openPriorityPopover(task, wrapEl, anchorEl) {
+        const wasSame = openPrioTaskId === task.id;
+        closeAnyPriorityPopover();
+        if (wasSame) return;
+
+        openPrioTaskId = task.id;
+        wrapEl.classList.add("has-prio-open");
+
+        const pop = document.createElement("div");
+        pop.className = "td-prio-popover";
+        pop.setAttribute("role", "dialog");
+        pop.setAttribute("aria-label", "Set Priority Number");
+        pop.setAttribute("data-no-tap-sfx", "1");
+
+        const quickNums = [1, 2, 3, 4, 5, 6];
+        pop.innerHTML = `
+            <div class="td-prio-pop-head">
+                <span>SET PRIORITY #</span>
+                <span>${task.priority != null ? `NOW #${task.priority}` : "UNTAGGED"}</span>
+            </div>
+            <div class="td-prio-pop-grid">
+                ${quickNums.map((n) => `<button type="button" class="td-prio-num-btn ${task.priority === n ? "active" : ""}" data-pnum="${n}" data-no-tap-sfx="1">#${n}</button>`).join("")}
+            </div>
+            <div class="td-prio-pop-custom">
+                <input type="number" class="td-prio-custom-input" min="1" max="99" placeholder="1–99" value="${task.priority != null ? task.priority : ""}" aria-label="Custom priority number">
+                <button type="button" class="td-prio-pop-set" data-no-tap-sfx="1">Set</button>
+                <button type="button" class="td-prio-pop-clear" data-no-tap-sfx="1">Clear</button>
+            </div>
+        `;
+
+        pop.addEventListener("click", (e) => e.stopPropagation());
+
+        pop.querySelectorAll(".td-prio-num-btn").forEach((b) => {
+            b.addEventListener("click", () => {
+                applyTaskPriority(task, b.getAttribute("data-pnum"));
+            });
+        });
+
+        const customInp = pop.querySelector(".td-prio-custom-input");
+        pop.querySelector(".td-prio-pop-set").addEventListener("click", () => {
+            applyTaskPriority(task, customInp.value);
+        });
+        customInp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                applyTaskPriority(task, customInp.value);
+            } else if (e.key === "Escape") {
+                closeAnyPriorityPopover();
+            }
+        });
+        pop.querySelector(".td-prio-pop-clear").addEventListener("click", () => {
+            applyTaskPriority(task, null);
+        });
+
+        anchorEl.appendChild(pop);
+    }
+
+    document.addEventListener("click", (e) => {
+        if (openPrioTaskId != null && !e.target.closest(".td-prio-anchor")) {
+            closeAnyPriorityPopover();
+        }
+    });
+
+    // ==========================================
+    // TASK ACTIONS (TOGGLE + AUTO-SINK, DELETE, FOCUS ▶)
+    // ==========================================
     function toggleTask(task, wrapEl, checkBtnEl) {
-        // Cancel any queued sink from a rapid prior toggle
+        closeAnyPriorityPopover();
         if (pendingSinkTimers.has(task.id)) {
             clearTimeout(pendingSinkTimers.get(task.id));
             pendingSinkTimers.delete(task.id);
@@ -340,16 +450,17 @@
             }
             if (front) front.classList.add("is-done");
             wrapEl?.querySelector(".td-focus-btn")?.classList.add("hidden");
+            wrapEl?.querySelector(".td-prio-anchor")?.classList.add("hidden");
             spawnCheckBurst(btn || front);
             renderSummary(true);
 
-            // Celebrate in place for 320ms, then smoothly FLIP auto-sink to bottom
             const timerId = setTimeout(() => {
                 pendingSinkTimers.delete(task.id);
                 const listEl = document.getElementById("td-task-list");
                 if (!listEl) return;
 
-                reorderTasksArray(task, true);
+                sortTasksByPriority();
+                saveTasks();
 
                 if (activeStatusFilter === "active") {
                     collapseAndRemoveRow(wrapEl, () => {
@@ -371,12 +482,14 @@
                 btn.innerHTML = "";
             }
             if (front) front.classList.remove("is-done");
+            wrapEl?.querySelector(".td-prio-anchor")?.classList.remove("hidden");
             renderSummary(false);
 
             const listEl = document.getElementById("td-task-list");
             if (!listEl) return;
 
-            reorderTasksArray(task, false);
+            sortTasksByPriority();
+            saveTasks();
 
             if (activeStatusFilter === "done") {
                 collapseAndRemoveRow(wrapEl, () => {
@@ -386,12 +499,12 @@
             }
 
             const firstRects = captureRowPositions(listEl);
-            // Restore Focus ▶ button if missing
             const actions = wrapEl?.querySelector(".td-row-actions");
             if (actions && !actions.querySelector(".td-focus-btn")) {
                 const fBtn = document.createElement("button");
                 fBtn.type = "button";
                 fBtn.className = "td-focus-btn";
+                fBtn.setAttribute("data-no-tap-sfx", "1");
                 fBtn.title = "Launch Animated Timer with this task";
                 fBtn.textContent = "Focus ▶";
                 fBtn.addEventListener("click", () => launchFocusForTask(task));
@@ -405,6 +518,7 @@
     }
 
     function deleteTaskWithUndo(task, wrapEl) {
+        closeAnyPriorityPopover();
         const idx = tasks.findIndex((x) => x.id === task.id);
         if (idx === -1) return;
         if (pendingSinkTimers.has(task.id)) {
@@ -438,7 +552,7 @@
     }
 
     function launchFocusForTask(task) {
-        playSFX("click");
+        playSFX("tick");
         if (window.FocusFlowEngine && typeof window.FocusFlowEngine.isLocked === "function" && window.FocusFlowEngine.isLocked()) {
             showBanner("TIMER ACTIVE", "Finish or reset your active study timer before arming a new task.");
             return;
@@ -451,7 +565,7 @@
     }
 
     // ==========================================
-    // UPGRADED SWIPE PHYSICS WITH THRESHOLD POP
+    // SWIPE PHYSICS WITH THRESHOLD POP
     // ==========================================
     function wireSwipeRow(wrapEl, frontEl, task) {
         let startX = 0, startY = 0, dx = 0, swiping = false, decided = false;
@@ -459,7 +573,7 @@
         const bgDel = wrapEl.querySelector(".td-bg-delete span");
 
         frontEl.addEventListener("pointerdown", (e) => {
-            if (e.target.closest("button, input")) return;
+            if (e.target.closest("button, input, .td-prio-popover")) return;
             startX = e.clientX;
             startY = e.clientY;
             dx = 0;
@@ -537,13 +651,19 @@
             wrap.style.setProperty("--td-stagger", String(Math.min(staggerIdx, 10)));
         }
 
+        const prioText = task.priority != null ? `#${task.priority}` : "#";
+        const prioTier = getPriorityTierClass(task.priority);
+
         wrap.innerHTML = `
             <div class="td-swipe-bg td-bg-complete"><span>✓ Done</span></div>
             <div class="td-swipe-bg td-bg-delete"><span>Delete ✕</span></div>
             <div class="td-row ${task.done ? "is-done" : ""}">
-                <button type="button" class="td-retro-check ${task.done ? "checked" : ""}" aria-pressed="${task.done}" aria-label="Toggle ${esc(task.title)}">
+                <button type="button" class="td-retro-check ${task.done ? "checked" : ""}" aria-pressed="${task.done}" aria-label="Toggle ${esc(task.title)}" data-no-tap-sfx="1">
                     ${task.done ? `<span class="td-check-mark">✓</span>` : ""}
                 </button>
+                <div class="td-prio-anchor ${task.done ? "hidden" : ""}">
+                    <button type="button" class="td-prio-badge ${prioTier}" title="${task.priority != null ? `Priority #${task.priority} (tap to change)` : "Tag priority number"}" aria-label="Set priority number" data-no-tap-sfx="1">${prioText}</button>
+                </div>
                 <div class="td-row-body">
                     <div class="td-row-top">
                         <span class="td-row-title">${esc(task.title)}</span>
@@ -552,15 +672,23 @@
                     ${task.note ? `<span class="td-row-note">${esc(task.note)}</span>` : ""}
                 </div>
                 <div class="td-row-actions">
-                    ${!task.done ? `<button type="button" class="td-focus-btn" title="Launch Animated Timer with this task">Focus ▶</button>` : ""}
-                    <button type="button" class="garden-del-btn" aria-label="Delete task">✕</button>
+                    ${!task.done ? `<button type="button" class="td-focus-btn" title="Launch Animated Timer with this task" data-no-tap-sfx="1">Focus ▶</button>` : ""}
+                    <button type="button" class="garden-del-btn" aria-label="Delete task" data-no-tap-sfx="1">✕</button>
                 </div>
             </div>
         `;
 
         const front = wrap.querySelector(".td-row");
         const checkBtn = wrap.querySelector(".td-retro-check");
+        const prioAnchor = wrap.querySelector(".td-prio-anchor");
+        const prioBtn = wrap.querySelector(".td-prio-badge");
+
         checkBtn.addEventListener("click", () => toggleTask(task, wrap, checkBtn));
+        prioBtn?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (task.done) return;
+            openPriorityPopover(task, wrap, prioAnchor);
+        });
         wrap.querySelector(".td-focus-btn")?.addEventListener("click", () => launchFocusForTask(task));
         wrap.querySelector(".garden-del-btn").addEventListener("click", () => deleteTaskWithUndo(task, wrap));
 
@@ -612,6 +740,7 @@
     document.getElementById("td-add-form")?.addEventListener("submit", (e) => {
         e.preventDefault();
         const titleEl = document.getElementById("td-input-title");
+        const prioEl = document.getElementById("td-input-priority");
         const labelEl = document.getElementById("td-input-label");
         const noteEl = document.getElementById("td-input-note");
         const title = (titleEl && titleEl.value || "").trim();
@@ -621,12 +750,16 @@
         const newTask = {
             id: Date.now(),
             title,
+            priority: normalizePriority(prioEl && prioEl.value),
             label: (labelEl && labelEl.value) || "",
             note: (noteEl && noteEl.value || "").trim(),
             done: false
         };
         tasks.unshift(newTask);
+        sortTasksByPriority();
+
         titleEl.value = "";
+        if (prioEl) prioEl.value = "";
         if (noteEl) noteEl.value = "";
         saveTasks();
         renderSummary(false);
@@ -639,13 +772,14 @@
             const firstRects = captureRowPositions(listEl);
             const rowEl = createTaskRowEl(newTask, 0, true);
             listEl.prepend(rowEl);
+            syncDOMOrder(listEl);
             playFLIP(listEl, firstRects);
         }
     });
 
     document.querySelectorAll("#td-status-pills .todo-mini-filter").forEach((btn) => {
         btn.addEventListener("click", () => {
-            playSFX("click");
+            playSFX("tick");
             activeStatusFilter = btn.getAttribute("data-status") || "all";
             document.querySelectorAll("#td-status-pills .todo-mini-filter").forEach((b) =>
                 b.classList.toggle("active", b === btn)
@@ -685,6 +819,7 @@
         playSFX("add");
         const restored = undoPayload.task;
         tasks.splice(Math.min(undoPayload.idx, tasks.length), 0, restored);
+        sortTasksByPriority();
         undoPayload = null;
         clearTimeout(undoTimer);
         document.getElementById("td-undo-toast")?.classList.add("hidden");
