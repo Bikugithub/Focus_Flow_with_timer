@@ -1,7 +1,8 @@
 // ==========================================
-// FOCUSFLOW MINDFULNESS ENGINE (zen.js — v38)
+// FOCUSFLOW GARDEN SPACE ENGINE (zen.js — v52)
 // 12 Pixel-Art Tree Species • Continuous Growth Terrarium • 10-Tree Living Grove
-// Real Acoustic MP3 + Special Soundscapes + Sleep Waves Mixer • Smooth Repeat
+// Garden Space Audio Studio: Featured Mindfulness (Breathing, Meditation) + 4 Other Experiences
+// 10 Curated Presets • Optional Minimal Visual Breathing Guide • Independent Mixer Controls
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
@@ -28,6 +29,18 @@
     const AUTO_RETURN_MS = 3500;
     const GROVE_PAGE_SIZE = 10;
 
+    // Optional silent visual breathing guide rhythms
+    const GUIDE_RHYTHMS = {
+        "4-4":     [{ label: "INHALE", sec: 4, scale: 1.75 }, { label: "EXHALE", sec: 4, scale: 0.92 }],
+        "4-6":     [{ label: "INHALE", sec: 4, scale: 1.75 }, { label: "EXHALE", sec: 6, scale: 0.92 }],
+        "4-4-4-4": [
+            { label: "INHALE", sec: 4, scale: 1.75 },
+            { label: "HOLD",   sec: 4, scale: 1.75 },
+            { label: "EXHALE", sec: 4, scale: 0.92 },
+            { label: "HOLD",   sec: 4, scale: 0.92 }
+        ]
+    };
+
     function readJSON(key, fb) {
         try {
             const raw = localStorage.getItem(key);
@@ -37,6 +50,13 @@
 
     function writeJSON(key, val) {
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    function esc(str) {
+        if (typeof escapeHTML === "function") return escapeHTML(str);
+        return String(str || "")
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function pad2(n) { return String(Math.floor(Math.max(0, n))).padStart(2, "0"); }
@@ -108,8 +128,12 @@
     let lastSeenStageIdx = 0;
     let grovePage = 0;
 
-    let sleepTimerMins = 0;
-    let sleepTimerEndAt = null;
+    // Garden Space Audio Studio state
+    let selectedCategoryFilter = "all"; // "all" | category.id
+    let sessionFadeMins = 0;
+    let sessionFadeEndAt = null;
+    let breathGuideRhythm = "off"; // "off" | "4-4" | "4-6" | "4-4-4-4"
+    let breathGuideStartedAt = 0;
 
     function saveZen() {
         if (window.FocusFlowCloud && typeof window.FocusFlowCloud.saveField === "function") {
@@ -208,14 +232,236 @@
     }
 
     // ==========================================
-    // 2. SOUNDSCAPE MIXER UI (sleep-audio.js)
+    // 2. GARDEN SPACE AUDIO STUDIO (sleep-audio.js v52)
     // ==========================================
     const SA = window.FocusFlowSleepAudio || null;
+    const CAT_MAP = {};
+    if (SA && Array.isArray(SA.CATEGORIES)) {
+        SA.CATEGORIES.forEach((c) => { CAT_MAP[c.id] = c; });
+    }
 
     if (SA) {
         SA.setMasterVolume(zen.volume);
         if (typeof SA.setSmoothRepeat === "function") SA.setSmoothRepeat(zen.smoothRepeat);
         if (typeof SA.onChange === "function") SA.onChange(() => syncMixerUI());
+    }
+
+    function buildCategoryHierarchyDOM() {
+        if (!SA || !Array.isArray(SA.CATEGORIES)) return;
+        const mindWrap = document.getElementById("gs-mindfulness-cats");
+        const otherWrap = document.getElementById("gs-other-cats");
+        const allBtn = document.getElementById("gs-btn-all-presets");
+        if (!mindWrap || !otherWrap) return;
+
+        mindWrap.innerHTML = "";
+        otherWrap.innerHTML = "";
+
+        SA.CATEGORIES.forEach((cat) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.role = "tab";
+            btn.className = `gs-cat-btn${cat.featured ? " is-primary-cat" : ""}`;
+            btn.style.setProperty("--cat-accent", cat.accent);
+            btn.setAttribute("data-cat-id", cat.id);
+            btn.setAttribute("data-no-tap-sfx", "1");
+            btn.innerHTML = `<span class="gs-cat-dot" aria-hidden="true"></span><span>${cat.icon} ${esc(cat.name)}</span>`;
+            btn.addEventListener("click", () => {
+                selectedCategoryFilter = (selectedCategoryFilter === cat.id) ? "all" : cat.id;
+                renderCategoryStates();
+                renderPresetCards();
+                syncOptionalBreathGuideVisibility();
+            });
+
+            if (cat.group === "mindfulness") mindWrap.appendChild(btn);
+            else otherWrap.appendChild(btn);
+        });
+
+        allBtn?.addEventListener("click", () => {
+            selectedCategoryFilter = "all";
+            renderCategoryStates();
+            renderPresetCards();
+            syncOptionalBreathGuideVisibility();
+        });
+
+        renderCategoryStates();
+    }
+
+    function renderCategoryStates() {
+        const allBtn = document.getElementById("gs-btn-all-presets");
+        if (allBtn) allBtn.classList.toggle("active", selectedCategoryFilter === "all");
+
+        document.querySelectorAll(".gs-cat-btn[data-cat-id]").forEach((btn) => {
+            const act = btn.getAttribute("data-cat-id") === selectedCategoryFilter;
+            btn.classList.toggle("active", act);
+            btn.setAttribute("aria-selected", String(act));
+        });
+    }
+
+    function syncOptionalBreathGuideVisibility() {
+        const guideEl = document.getElementById("gs-breath-guide");
+        if (!guideEl || !SA) return;
+        const snap = SA.getSnapshot();
+        const activePreset = snap.activePresetId ? SA.PRESET_MAP[snap.activePresetId] : null;
+        const showGuide = selectedCategoryFilter === "breathing" || Boolean(activePreset && activePreset.supportsBreathGuide);
+        guideEl.classList.toggle("hidden", !showGuide);
+    }
+
+    function tickOptionalBreathGuide() {
+        const guideEl = document.getElementById("gs-breath-guide");
+        const orbEl = document.getElementById("gs-breath-orb");
+        const phaseEl = document.getElementById("gs-breath-phase");
+        const subEl = document.getElementById("gs-breath-sub");
+        if (!guideEl || guideEl.classList.contains("hidden") || !orbEl || !phaseEl) return;
+
+        if (breathGuideRhythm === "off" || !GUIDE_RHYTHMS[breathGuideRhythm]) {
+            orbEl.style.transform = "scale(1)";
+            orbEl.style.opacity = "0.55";
+            phaseEl.textContent = "VISUAL GUIDE OFF";
+            if (subEl) subEl.textContent = "Optional silent visual pace for breathing awareness.";
+            return;
+        }
+
+        const steps = GUIDE_RHYTHMS[breathGuideRhythm];
+        const totalSec = steps.reduce((s, st) => s + st.sec, 0);
+        const elapsed = ((Date.now() - breathGuideStartedAt) / 1000) % totalSec;
+
+        let acc = 0;
+        let cur = steps[0];
+        let rem = cur.sec;
+        for (let i = 0; i < steps.length; i++) {
+            if (elapsed < acc + steps[i].sec) {
+                cur = steps[i];
+                rem = Math.max(1, Math.ceil(acc + steps[i].sec - elapsed));
+                break;
+            }
+            acc += steps[i].sec;
+        }
+
+        orbEl.style.transform = `scale(${cur.scale})`;
+        orbEl.style.opacity = cur.scale > 1.2 ? "0.95" : "0.68";
+        phaseEl.textContent = `${cur.label} • ${rem}s`;
+        if (subEl) subEl.textContent = `Silent visual rhythm (${breathGuideRhythm}) — follow comfortably or turn Off anytime.`;
+    }
+
+    document.querySelectorAll("#gs-breath-rhythms .gs-rhythm-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            breathGuideRhythm = btn.getAttribute("data-rhythm") || "off";
+            breathGuideStartedAt = Date.now();
+            document.querySelectorAll("#gs-breath-rhythms .gs-rhythm-btn").forEach((b) => {
+                b.classList.toggle("active", b === btn);
+            });
+            tickOptionalBreathGuide();
+        });
+    });
+
+    function buildOptionalAddonPills(preset, snap) {
+        const pills = [];
+        const opts = preset.options || {};
+
+        if (preset.optional13Hz) {
+            const id13 = preset.optional13Hz.id;
+            const on13 = Boolean(snap.layers[id13]);
+            pills.push({
+                id: id13,
+                vol: preset.optional13Hz.level,
+                label: on13 ? "13 Hz File: ON" : "+ 13 Hz File (Off)",
+                active: on13
+            });
+        }
+        if (opts.alpha) {
+            const on = Boolean(snap.layers.alpha);
+            pills.push({ id: "alpha", vol: 0.20, label: on ? "Alpha: ON" : "+ Alpha", active: on });
+        }
+        if (opts.theta) {
+            const on = Boolean(snap.layers.theta);
+            pills.push({ id: "theta", vol: 0.20, label: on ? "Theta: ON" : "+ Theta", active: on });
+        }
+        if (opts.cloud432) {
+            const on = Boolean(snap.layers.cloud432);
+            const lvl = opts.cloud432 === "optional-subtle" ? 0.14 : 0.18;
+            pills.push({ id: "cloud432", vol: lvl, label: on ? "432 Hz: ON" : "+ 432 Hz", active: on });
+        }
+        if (opts.bowl) {
+            const on = Boolean(snap.layers.bowl);
+            const lvl = opts.bowl === "optional-subtle" ? 0.15 : 0.20;
+            pills.push({ id: "bowl", vol: lvl, label: on ? "Bowl: ON" : "+ Bowl", active: on });
+        }
+        return pills;
+    }
+
+    function renderPresetCards() {
+        const grid = document.getElementById("gs-presets-grid");
+        if (!grid || !SA || !Array.isArray(SA.PRESETS)) return;
+        const snap = SA.getSnapshot();
+
+        const list = selectedCategoryFilter === "all"
+            ? SA.PRESETS
+            : SA.PRESETS.filter((p) => p.category === selectedCategoryFilter);
+
+        grid.innerHTML = "";
+
+        list.forEach((preset) => {
+            const cat = CAT_MAP[preset.category] || { name: preset.category, icon: "✦", accent: "#6aa86f", featured: false };
+            const isCurrent = snap.activePresetId === preset.id && snap.activeCount > 0;
+            const isPlaying = isCurrent && !snap.isPaused;
+
+            const card = document.createElement("article");
+            card.className = `gs-preset-card${cat.featured ? " is-featured-card" : ""}${isCurrent ? " is-active" : ""}`;
+            card.style.setProperty("--cat-accent", cat.accent);
+
+            const layerPillsHTML = Object.entries(preset.layers).map(([tid, vol]) => {
+                const meta = SA.TILE_MAP[tid];
+                const nm = meta ? meta.name : tid;
+                return `<span class="gs-layer-pill">${esc(nm)} ${Math.round(vol * 100)}%</span>`;
+            }).join("");
+
+            const optPills = buildOptionalAddonPills(preset, snap);
+            const showOptsRow = isCurrent && optPills.length > 0;
+
+            card.innerHTML = `
+                <div class="gs-preset-top">
+                    <div class="gs-preset-titles">
+                        <span class="gs-preset-cat-tag">${cat.icon} ${esc(cat.name.toUpperCase())} • ${preset.num}</span>
+                        <h3 class="gs-preset-name">${esc(preset.name)}</h3>
+                    </div>
+                    <button type="button" class="gs-preset-play-btn" data-no-tap-sfx="1" aria-pressed="${isPlaying}">
+                        ${isPlaying ? "⏸ Pause" : (isCurrent ? "▶ Resume" : "▶ Play")}
+                    </button>
+                </div>
+                <p class="gs-preset-purpose">${esc(preset.purpose)}</p>
+                <p class="gs-preset-desc">${esc(preset.description)}</p>
+                <div class="gs-preset-layers">${layerPillsHTML}</div>
+                ${showOptsRow ? `
+                    <div class="gs-preset-opt-row">
+                        <span>Optional:</span>
+                        <div class="mix-preset-row">
+                            ${optPills.map((op) => `<button type="button" class="gs-opt-toggle-btn${op.active ? " active" : ""}" data-opt-id="${op.id}" data-opt-vol="${op.vol}" data-no-tap-sfx="1">${esc(op.label)}</button>`).join("")}
+                        </div>
+                    </div>
+                ` : ""}
+            `;
+
+            card.querySelector(".gs-preset-play-btn")?.addEventListener("click", () => {
+                SA.togglePreset(preset.id);
+                syncMixerUI();
+            });
+
+            card.querySelectorAll(".gs-opt-toggle-btn").forEach((optBtn) => {
+                optBtn.addEventListener("click", () => {
+                    const oid = optBtn.getAttribute("data-opt-id");
+                    const ovol = Number(optBtn.getAttribute("data-opt-vol")) || 0.16;
+                    const curSnap = SA.getSnapshot();
+                    if (curSnap.layers[oid]) {
+                        SA.stopTile(oid, 1.4, true);
+                    } else {
+                        SA.startTile(oid, ovol, 2.2, true);
+                    }
+                    syncMixerUI();
+                });
+            });
+
+            grid.appendChild(card);
+        });
     }
 
     function buildSoundscapeGroupsDOM() {
@@ -251,10 +497,10 @@
                 card.innerHTML = `
                     <div class="mix-tile-top">
                         <span class="mix-tile-ico" aria-hidden="true">${tile.icon}</span>
-                        <span class="mix-tile-name">${tile.name}</span>
+                        <span class="mix-tile-name">${esc(tile.name)}</span>
                     </div>
                     <div class="mix-tile-slider-wrap">
-                        <input type="range" class="mix-tile-vol" min="5" max="100" value="${defPct}" aria-label="${tile.name} volume" data-no-tap-sfx="1">
+                        <input type="range" class="mix-tile-vol" min="5" max="100" value="${defPct}" aria-label="${esc(tile.name)} volume" data-no-tap-sfx="1">
                         <span class="mix-tile-pct">${defPct}%</span>
                     </div>
                 `;
@@ -286,9 +532,9 @@
                     if (pctEl) pctEl.textContent = `${Math.round(v * 100)}%`;
                     const snap = SA.getSnapshot();
                     if (!snap.layers[tile.id]) {
-                        SA.startTile(tile.id, v);
+                        SA.startTile(tile.id, v, 1.2, false);
                     } else {
-                        SA.setTileVolume(tile.id, v);
+                        SA.setTileVolume(tile.id, v, 0.12);
                     }
                     syncMixerUI();
                 });
@@ -301,96 +547,80 @@
         });
     }
 
-    function renderStarterAndSavedMixes() {
+    function renderSavedMixes() {
         if (!SA) return;
-        const starterList = document.getElementById("mix-starter-list");
-        if (starterList) {
-            starterList.innerHTML = "";
-            SA.STARTER_MIXES.forEach((m) => {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "mix-preset-chip";
-                btn.setAttribute("data-no-tap-sfx", "1");
-                btn.textContent = m.name;
-                btn.addEventListener("click", () => {
-                    SA.applyMix(m.layers);
-                    syncMixerUI();
-                });
-                starterList.appendChild(btn);
-            });
-        }
-
         const savedList = document.getElementById("mix-saved-list");
-        if (savedList) {
-            savedList.innerHTML = "";
-            if (!zen.savedMixes.length) {
-                savedList.innerHTML = `<span class="mix-empty-note">No saved mixes yet — layer sounds and tap "+ Save Mix".</span>`;
-            } else {
-                zen.savedMixes.forEach((m, idx) => {
-                    const wrap = document.createElement("div");
-                    wrap.className = "mix-saved-chip-wrap";
+        if (!savedList) return;
+        savedList.innerHTML = "";
 
-                    const loadBtn = document.createElement("button");
-                    loadBtn.type = "button";
-                    loadBtn.className = "mix-preset-chip";
-                    loadBtn.setAttribute("data-no-tap-sfx", "1");
-                    loadBtn.textContent = m.name || `Mix ${idx + 1}`;
-                    loadBtn.addEventListener("click", () => {
-                        SA.applyMix(m.layers || {});
-                        syncMixerUI();
-                    });
-
-                    const delBtn = document.createElement("button");
-                    delBtn.type = "button";
-                    delBtn.className = "mix-saved-del";
-                    delBtn.setAttribute("aria-label", `Delete ${m.name || "mix"}`);
-                    delBtn.textContent = "✕";
-                    delBtn.addEventListener("click", () => {
-                        zen.savedMixes.splice(idx, 1);
-                        saveZen();
-                        renderStarterAndSavedMixes();
-                    });
-
-                    wrap.appendChild(loadBtn);
-                    wrap.appendChild(delBtn);
-                    savedList.appendChild(wrap);
-                });
-            }
+        if (!zen.savedMixes.length) {
+            savedList.innerHTML = `<span class="mix-empty-note">No saved mixes yet — customize any soundscape and tap "+ Save Mix".</span>`;
+            return;
         }
+
+        zen.savedMixes.forEach((m, idx) => {
+            const wrap = document.createElement("div");
+            wrap.className = "mix-saved-chip-wrap";
+
+            const loadBtn = document.createElement("button");
+            loadBtn.type = "button";
+            loadBtn.className = "mix-preset-chip";
+            loadBtn.setAttribute("data-no-tap-sfx", "1");
+            loadBtn.textContent = m.name || `Mix ${idx + 1}`;
+            loadBtn.addEventListener("click", () => {
+                SA.applyMix(m.layers || {}, null, 3.5);
+                syncMixerUI();
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "mix-saved-del";
+            delBtn.setAttribute("aria-label", `Delete ${m.name || "mix"}`);
+            delBtn.textContent = "✕";
+            delBtn.addEventListener("click", () => {
+                zen.savedMixes.splice(idx, 1);
+                saveZen();
+                renderSavedMixes();
+            });
+
+            wrap.appendChild(loadBtn);
+            wrap.appendChild(delBtn);
+            savedList.appendChild(wrap);
+        });
     }
 
-    function syncSleepTimerUI() {
+    function syncSessionTimerUI() {
         document.querySelectorAll("#mix-sleep-timer-group .mix-timer-btn").forEach((b) => {
-            b.classList.toggle("active", parseInt(b.getAttribute("data-sleep-mins"), 10) === sleepTimerMins);
+            b.classList.toggle("active", parseInt(b.getAttribute("data-sleep-mins"), 10) === sessionFadeMins);
         });
         const statusEl = document.getElementById("mix-timer-status");
         if (!statusEl) return;
-        if (!sleepTimerEndAt || sleepTimerMins <= 0) {
+        if (!sessionFadeEndAt || sessionFadeMins <= 0) {
             statusEl.textContent = "Off";
             return;
         }
-        const remSec = Math.max(0, Math.ceil((sleepTimerEndAt - Date.now()) / 1000));
+        const remSec = Math.max(0, Math.ceil((sessionFadeEndAt - Date.now()) / 1000));
         statusEl.textContent = `${pad2(Math.floor(remSec / 60))}:${pad2(remSec % 60)} left`;
     }
 
-    function tickSleepTimer() {
-        if (!SA || !sleepTimerEndAt || sleepTimerMins <= 0) return;
+    function tickSessionTimer() {
+        if (!SA || !sessionFadeEndAt || sessionFadeMins <= 0) return;
         const snap = SA.getSnapshot();
         if (snap.activeCount === 0 || snap.isPaused) return;
 
-        const remSec = (sleepTimerEndAt - Date.now()) / 1000;
+        const remSec = (sessionFadeEndAt - Date.now()) / 1000;
         if (remSec <= 0) {
-            SA.clearAll(0.5);
-            sleepTimerMins = 0;
-            sleepTimerEndAt = null;
+            SA.clearAll(0.6);
+            sessionFadeMins = 0;
+            sessionFadeEndAt = null;
             syncMixerUI();
-            showBanner("SLEEP TIMER", "Soundscape faded out gently.");
+            showBanner("AUDIO TIMER", "Garden Space audio faded out gently.");
             return;
         }
         if (remSec <= 30) {
             SA.setFadeMultiplier(Math.max(0.02, remSec / 30));
         }
-        syncSleepTimerUI();
+        syncSessionTimerUI();
     }
 
     function syncMixerUI() {
@@ -411,7 +641,12 @@
 
         // Modal header pill & master buttons
         const pill = document.getElementById("mix-active-pill");
-        if (pill) pill.textContent = activeCount > 0 ? `${activeCount} ACTIVE${snap.isPaused ? " • PAUSED" : ""}` : "0 ACTIVE";
+        if (pill) {
+            const pName = snap.activePresetId && SA.PRESET_MAP[snap.activePresetId] ? SA.PRESET_MAP[snap.activePresetId].name : "";
+            pill.textContent = activeCount > 0
+                ? `${pName ? `${pName.toUpperCase()} • ` : ""}${activeCount} ACTIVE${snap.isPaused ? " (PAUSED)" : ""}`
+                : "0 ACTIVE";
+        }
 
         const playPauseBtn = document.getElementById("btn-mix-playpause");
         const repeatBtn = document.getElementById("btn-mix-repeat");
@@ -424,7 +659,7 @@
         }
         if (repeatBtn) {
             const on = Boolean(zen.smoothRepeat);
-            repeatBtn.textContent = on ? "🔁 Smooth Repeat: ON" : "🔁 Smooth Repeat: OFF";
+            repeatBtn.textContent = on ? "🔁 Seamless Loop: ON" : "🔁 Seamless Loop: OFF";
             repeatBtn.setAttribute("aria-pressed", String(on));
             repeatBtn.classList.toggle("btn-primary", on);
             repeatBtn.classList.toggle("btn-mini", !on);
@@ -439,7 +674,7 @@
         if (mSlider) mSlider.value = String(pctVal);
         if (mPct) mPct.textContent = `${pctVal}%`;
 
-        // Sync tiles
+        // Sync fine-tune tiles
         document.querySelectorAll("#mix-groups-container .mix-tile").forEach((card) => {
             const id = card.getAttribute("data-tile-id");
             const isActive = Object.prototype.hasOwnProperty.call(snap.layers, id);
@@ -458,7 +693,7 @@
         const np = document.getElementById("mix-now-playing");
         if (np) {
             if (activeCount === 0) {
-                np.innerHTML = `<span class="mix-empty-note">Tap any soundscape tile below to layer your custom mix.</span>`;
+                np.innerHTML = `<span class="mix-empty-note">Select a curated Garden Space preset below or fine-tune individual layers.</span>`;
             } else {
                 np.innerHTML = "";
                 Object.entries(snap.layers).forEach(([id, v]) => {
@@ -466,9 +701,9 @@
                     if (!meta) return;
                     const chip = document.createElement("span");
                     chip.className = "mix-np-chip";
-                    chip.innerHTML = `${meta.icon} ${meta.name} <b>${Math.round(v * 100)}%</b> <button type="button" class="mix-np-x" aria-label="Stop ${meta.name}">✕</button>`;
+                    chip.innerHTML = `${meta.icon} ${esc(meta.name)} <b>${Math.round(v * 100)}%</b> <button type="button" class="mix-np-x" aria-label="Turn off ${esc(meta.name)}">✕</button>`;
                     chip.querySelector(".mix-np-x")?.addEventListener("click", () => {
-                        SA.stopTile(id);
+                        SA.stopTile(id, 1.0, false);
                         syncMixerUI();
                     });
                     np.appendChild(chip);
@@ -476,10 +711,12 @@
             }
         }
 
-        syncSleepTimerUI();
+        renderPresetCards();
+        syncOptionalBreathGuideVisibility();
+        syncSessionTimerUI();
     }
 
-    // Wire Soundscape Mixer controls
+    // Wire Audio Studio controls
     document.getElementById("btn-mix-playpause")?.addEventListener("click", () => {
         if (!SA) return;
         const snap = SA.getSnapshot();
@@ -498,9 +735,9 @@
 
     document.getElementById("btn-mix-clear")?.addEventListener("click", () => {
         if (!SA) return;
-        SA.clearAll(0.35);
-        sleepTimerMins = 0;
-        sleepTimerEndAt = null;
+        SA.clearAll(1.2);
+        sessionFadeMins = 0;
+        sessionFadeEndAt = null;
         syncMixerUI();
     });
 
@@ -508,7 +745,7 @@
         if (!SA) return;
         const snap = SA.getSnapshot();
         if (snap.activeCount === 0) return;
-        const name = (prompt("Name your custom soundscape mix:", `My Mix ${zen.savedMixes.length + 1}`) || "").trim();
+        const name = (prompt("Name your custom Garden Space mix:", `My Mix ${zen.savedMixes.length + 1}`) || "").trim();
         if (!name) return;
         zen.savedMixes.unshift({
             id: `mix_${Date.now()}`,
@@ -517,8 +754,8 @@
         });
         if (zen.savedMixes.length > 12) zen.savedMixes.length = 12;
         saveZen();
-        renderStarterAndSavedMixes();
-        showBanner("MIX SAVED", `Saved "${name.slice(0, 28)}" to your soundscapes.`);
+        renderSavedMixes();
+        showBanner("MIX SAVED", `Saved "${name.slice(0, 28)}" to Garden Space.`);
     });
 
     document.getElementById("mix-master-vol")?.addEventListener("input", (e) => {
@@ -532,10 +769,10 @@
     document.querySelectorAll("#mix-sleep-timer-group .mix-timer-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             const mins = parseInt(btn.getAttribute("data-sleep-mins"), 10) || 0;
-            sleepTimerMins = mins;
-            sleepTimerEndAt = mins > 0 ? Date.now() + mins * 60 * 1000 : null;
+            sessionFadeMins = mins;
+            sessionFadeEndAt = mins > 0 ? Date.now() + mins * 60 * 1000 : null;
             if (SA) SA.setFadeMultiplier(1.0);
-            syncSleepTimerUI();
+            syncSessionTimerUI();
         });
     });
 
@@ -1244,7 +1481,7 @@
         renderTreesModalGrid();
         renderTodayArticle();
         renderLivingGrove();
-        renderStarterAndSavedMixes();
+        renderSavedMixes();
         syncMixerUI();
     }
 
@@ -1258,8 +1495,9 @@
         if (id === "zen-trees-modal") renderTreesModalGrid();
         if (id === "zen-articles-modal") renderTodayArticle();
         if (id === "zen-music-modal") {
-            renderStarterAndSavedMixes();
+            renderSavedMixes();
             syncMixerUI();
+            tickOptionalBreathGuide();
         }
         if (id === "zen-garden-modal") {
             renderLivingGrove();
@@ -1434,13 +1672,15 @@
         }
         if (timer.running) renderDialUI();
         else syncTimePhasePills();
-        tickSleepTimer();
+        tickSessionTimer();
+        tickOptionalBreathGuide();
     }, 500);
 
     if (timer.running && timer.endTime && Date.now() >= timer.endTime) {
         completeZenSession();
     }
 
+    buildCategoryHierarchyDOM();
     buildSoundscapeGroupsDOM();
     renderAll();
 })();
