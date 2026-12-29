@@ -139,7 +139,8 @@
             <div id="asmr-now-bar" class="asmr-now-bar">
                 <div id="asmr-now-label" class="asmr-now-label">Select a Sleep Journey or tap star triggers below to begin.</div>
                 <div class="asmr-now-actions">
-                    <button type="button" id="btn-asmr-skip" class="asmr-stage-btn hidden" title="Crossfade to next trigger" data-no-tap-sfx="1">Next ⏭</button>
+                    <button type="button" id="btn-asmr-prev" class="asmr-stage-btn hidden" title="Crossfade to previous trigger" aria-label="Previous trigger" data-no-tap-sfx="1">⏮ Prev</button>
+                    <button type="button" id="btn-asmr-skip" class="asmr-stage-btn hidden" title="Crossfade to next trigger" aria-label="Next trigger" data-no-tap-sfx="1">Next ⏭</button>
                     <button type="button" id="btn-asmr-stop-all" class="asmr-stage-btn hidden" title="Fade out and stop all" data-no-tap-sfx="1">Stop All</button>
                 </div>
             </div>
@@ -189,7 +190,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
-    <script src="asmr.js?v=49"></script>
+    <script src="asmr.js?v=50"></script>
     <script src="timer-fx.js?v=49"></script>
 </body>
 </html>
