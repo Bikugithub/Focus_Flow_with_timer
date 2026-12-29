@@ -1,7 +1,8 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v24)
-// Global Left Sidebar (Achievements Tab) + Top-Right Settings Gear
-// Global Retro UI Tap SFX • 4 Dual-Tone Themes • Supabase Cross-Device Sync
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v46)
+// Offline-Safe Auth (Never Wipes Local Data on Null Session)
+// Global Left Sidebar + Top-Right Settings Gear • 4 Dual-Tone Themes
+// Global Retro UI Tap SFX • Supabase Cross-Device Sync
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -750,7 +751,7 @@ window.playGoalFanfare = playGoalFanfare;
 })();
 
 // ==========================================
-// MULTI-USER ISOLATED CROSS-DEVICE SUPABASE SYNC ENGINE (LOCK-SAFE)
+// MULTI-USER ISOLATED CROSS-DEVICE SUPABASE SYNC ENGINE (OFFLINE-SAFE)
 // ==========================================
 let pendingCloudTimer = null;
 let isApplyingCloudPull = false;
@@ -831,7 +832,7 @@ function buildCloudPrefsPayload() {
     const zenState = loadJSON("ff_zen_v1", {});
     return {
         user_id: currentUser.id,
-        theme: migrateThemeId(localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme")),
+        theme: migrateThemeId(localStorage.getItem("ff_theme_v4") || localStorage.getItem("ff_theme_v3") || document.documentElement.getAttribute("data-theme")),
         settings,
         labels: sessionLabels,
         label_colors: labelColors,
@@ -978,6 +979,7 @@ async function syncLogsFromCloud() {
                 created_at: row.created_at
             }));
             saveJSON("ff_history", historyLog);
+            cloudSyncListeners.forEach((fn) => { try { fn(null); } catch (e) {} });
         }
     } catch (e) {}
     return historyLog;
@@ -1061,18 +1063,17 @@ function hydrateSignedInSession(user, isExplicitFreshSignIn) {
     return activeHydrationPromise;
 }
 
+// Offline-Safe Auth Init: never wipes local data if getSession() returns null while offline or refreshing
 const authReady = (async function initAuth() {
     if (!db) return null;
     try {
         const isOAuthReturn = window.location.search.includes("code=") || window.location.hash.includes("access_token=");
-        const { data } = await db.auth.getSession();
+        const { data, error } = await db.auth.getSession();
+        if (error) return null;
         const sessionUser = data && data.session ? data.session.user : null;
-        const prevUid = localStorage.getItem("ff_last_user_id") || "";
 
         if (sessionUser) {
             await hydrateSignedInSession(sessionUser, isOAuthReturn);
-        } else if (prevUid && !isOAuthReturn) {
-            wipeLocalUserData();
         }
     } catch (e) {}
     return currentUser;
@@ -1111,6 +1112,7 @@ function applyTheme(themeId, shouldSync) {
     const valid = migrateThemeId(themeId);
     document.documentElement.setAttribute("data-theme", valid);
     try {
+        localStorage.setItem("ff_theme_v4", valid);
         localStorage.setItem("ff_theme_v3", valid);
         if (shouldSync !== false) {
             localStorage.setItem("ff_theme_updated_at", String(Date.now()));
@@ -1124,7 +1126,7 @@ function applyTheme(themeId, shouldSync) {
 }
 
 (function initThemePopover() {
-    const saved = migrateThemeId(localStorage.getItem("ff_theme_v3"));
+    const saved = migrateThemeId(localStorage.getItem("ff_theme_v4") || localStorage.getItem("ff_theme_v3"));
     applyTheme(saved, false);
 
     const toggleBtn = document.getElementById("theme-toggle");
