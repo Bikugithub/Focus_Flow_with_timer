@@ -1,10 +1,10 @@
 // ==========================================
-// FOCUSFLOW WELCOME ENGINE (welcome.js — v60)
-// Exact brain-pixel.png Sprite (Auto Transparent Edge Flood-Fill)
-// Animated Scrolling Pixel Smartphone Trap • Hexagonal Energy Shield
-// Proportional Golden Crown + "YOU (TOP 1%)" vs "OTHER PEOPLE" Pyramid
+// FOCUSFLOW WELCOME ENGINE (welcome.js — v61)
+// Full Multi-Device Responsive Layouts (Mobile, Tablet, Laptop, Desktop)
+// Exact brain-pixel.png Sprite • Progressive Animated Pixel Oval Shield
+// Highlighted "Days Lost" Calendar Callout • Animated Scrolling Phone Trap
+// Proportional Crown + "YOU (TOP 1%)" vs "OTHER PEOPLE" Pyramid
 // Choreographed Staggered Tags, Spotlight Cards & Right-Slide Three Bonds
-// Emotional Filtered Web Audio Engine (Zero Robotic Beeps)
 // ==========================================
 (function () {
     const stageEl = document.getElementById("ob-stage");
@@ -100,6 +100,16 @@
             calTick(idx) {
                 playTone(190 + idx * 14, 0, 0.09, "triangle", 0.05, 850);
             },
+            calSummary() {
+                playTone(164.81, 0.00, 0.34, "triangle", 0.075, 720);
+                playTone(196.00, 0.05, 0.36, "sine", 0.06, 780);
+            },
+            shieldLock() {
+                // Crisp harmonic lock-in chime when the oval barrier seals around the brain
+                [392.00, 523.25, 659.25].forEach((f, i) => {
+                    playTone(f, i * 0.05, 0.38, "triangle", 0.07, 2600);
+                });
+            },
             tagDrop(idx) {
                 playTone(320 - idx * 24, 0, 0.11, "triangle", 0.045, 900);
             },
@@ -142,7 +152,6 @@
 
     // ------------------------------------------
     // 2. PRELOAD brain-pixel.png & STRIP OUTER WHITE BACKGROUND (BFS FLOOD FILL)
-    // Preserves every internal pixel & highlight cleanly
     // ------------------------------------------
     let brainSpriteCanvas = null;
 
@@ -151,10 +160,10 @@
         img.src = "brain-pixel.png";
         img.onload = function () {
             try {
-                const maxW = 240;
-                const scale = Math.min(1, maxW / (img.naturalWidth || 240));
-                const w = Math.max(32, Math.round((img.naturalWidth || 240) * scale));
-                const h = Math.max(32, Math.round((img.naturalHeight || 180) * scale));
+                const maxW = 260;
+                const scale = Math.min(1, maxW / (img.naturalWidth || 260));
+                const w = Math.max(32, Math.round((img.naturalWidth || 260) * scale));
+                const h = Math.max(32, Math.round((img.naturalHeight || 195) * scale));
 
                 const off = document.createElement("canvas");
                 off.width = w;
@@ -193,7 +202,7 @@
 
                 while (head < tail) {
                     const cur = queue[head++];
-                    d[cur * 4 + 3] = 0; // Make outer background pixel transparent
+                    d[cur * 4 + 3] = 0;
                     const x = cur % w;
                     const y = (cur - x) / w;
                     if (x > 0) pushIfWhite(x - 1, y);
@@ -204,7 +213,6 @@
 
                 octx.putImageData(imgData, 0, 0);
 
-                // Tightly crop non-transparent bounding box
                 let minX = w, minY = h, maxX = 0, maxY = 0;
                 for (let y = 0; y < h; y++) {
                     for (let x = 0; x < w; x++) {
@@ -321,7 +329,6 @@
     // 4. PIXEL-ART SPRITES & CANVAS RENDERERS
     // ------------------------------------------
     const SPRITES = {
-        // Compact, Proportional 16-Bit Golden Crown (11x7)
         crown: [
             "Y....Y....Y",
             "Y1..Y1Y..1Y",
@@ -331,7 +338,6 @@
             "Y111111111Y",
             ".GGGGGGGGG."
         ],
-        // 3D Stepped Pixel Pyramid (29x14)
         pyramid: [
             ".............GGG.............",
             "............G111D............",
@@ -350,7 +356,7 @@
         ]
     };
 
-    function drawMatrix(ctx, matrix, palette, cx, cy, px, t) {
+    function drawMatrix(ctx, matrix, palette, cx, cy, px) {
         const rows = matrix.length;
         const cols = matrix[0].length;
         const sx = Math.round(cx - (cols * px) / 2);
@@ -369,43 +375,74 @@
         }
     }
 
-    // Crisp Pixelated Hexagonal Energy Shield
-    function drawPixelHexShield(ctx, cx, cy, rad, px, t) {
-        const pts = [];
-        for (let i = 0; i < 6; i++) {
-            const ang = (Math.PI / 3) * i - Math.PI / 6;
-            pts.push({
-                x: cx + Math.cos(ang) * rad,
-                y: cy + Math.sin(ang) * rad * 0.94
+    // Progressive Pixel-Stepped Oval Shield (Draws symmetrically from Top -> Bottom, then locks in)
+    function drawProgressivePixelOval(ctx, cx, cy, rx, ry, px, progress, t, sealElapsed) {
+        const totalHalfSteps = 44;
+        const eased = 1 - Math.pow(1 - Math.max(0, Math.min(1, progress)), 2.2);
+        const drawnSteps = Math.max(1, Math.round(eased * totalHalfSteps));
+        const pulse = 0.72 + 0.28 * Math.sin(t * 3.6);
+        const block = Math.max(3, px - 1);
+
+        // Soft inner dome fill fades in as the oval completes
+        if (eased > 0.25) {
+            const fillAlpha = Math.min(0.14, (eased - 0.25) * 0.19);
+            ctx.save();
+            ctx.fillStyle = `rgba(78, 196, 160, ${fillAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Draw symmetric left & right pixel arcs sweeping from top (-PI/2) to bottom (+PI/2)
+        for (let i = 0; i <= drawnSteps; i++) {
+            const frac = i / totalHalfSteps;
+            const dAng = frac * Math.PI;
+            const isLead = progress < 1 && i >= drawnSteps - 2;
+
+            [-1, 1].forEach((dir) => {
+                const ang = -Math.PI / 2 + dir * dAng;
+                const x = Math.round((cx + Math.cos(ang) * rx) / px) * px;
+                const y = Math.round((cy + Math.sin(ang) * ry) / px) * px;
+                ctx.fillStyle = isLead ? "#ffffff" : (i % 5 === 0 ? "#a8fae0" : `rgba(78, 196, 160, ${pulse.toFixed(2)})`);
+                ctx.fillRect(x, y, block, block);
             });
         }
 
-        const pulse = 0.70 + 0.30 * Math.sin(t * 3.8);
-        for (let i = 0; i < 6; i++) {
-            const a = pts[i];
-            const b = pts[(i + 1) % 6];
-            const steps = Math.max(10, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / px));
-            for (let s = 0; s <= steps; s++) {
-                const frac = s / steps;
-                const gx = Math.round((a.x + (b.x - a.x) * frac) / px) * px;
-                const gy = Math.round((a.y + (b.y - a.y) * frac) / px) * px;
-                const isCorner = s <= 1 || s >= steps - 1;
-                ctx.fillStyle = isCorner ? "#b8ffe8" : `rgba(78, 196, 160, ${pulse.toFixed(2)})`;
-                ctx.fillRect(gx, gy, px - 1, px - 1);
-            }
+        // Subtle inner secondary pixel highlight ring once sealed
+        if (progress >= 1) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(168, 250, 224, 0.22)";
+            ctx.lineWidth = Math.max(1.5, px * 0.32);
+            ctx.setLineDash([px * 1.5, px * 1.5]);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Soft expanding emerald lock-in flash right when the oval closes
+        if (sealElapsed > 0 && sealElapsed < 0.45) {
+            const fp = sealElapsed / 0.45;
+            const expand = 1 + fp * 0.16;
+            ctx.save();
+            ctx.strokeStyle = `rgba(184, 255, 232, ${(1 - fp) * 0.85})`;
+            ctx.lineWidth = Math.max(2, px * 0.6 * (1 - fp * 0.5));
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx * expand, ry * expand, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
         }
     }
 
-    // Crisp Unmistakable Pixel Smartphone with Live Scrolling Reels Feed & Notification Badges
+    // Crisp Pixel Smartphone with Live Scrolling Reels Feed & Notification Badges
     function drawPixelSmartphoneTrap(ctx, w, h, cx, cy, dpr, t, particles) {
-        // Warm crimson glow behind phone
-        const g = ctx.createRadialGradient(cx, cy, 12 * dpr, cx, cy, 120 * dpr);
+        const g = ctx.createRadialGradient(cx, cy, 12 * dpr, cx, cy, 130 * dpr);
         g.addColorStop(0, "rgba(232, 88, 69, 0.34)");
         g.addColorStop(1, "rgba(232, 88, 69, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
 
-        // Golden focus hours sucked into the smartphone from left & right
         particles.forEach((p, idx) => {
             const cyc = (t * p.sp + p.ph) % 1;
             const ang = idx * 1.65 + t * 0.4;
@@ -420,13 +457,12 @@
         ctx.globalAlpha = 1;
 
         const bob = Math.round(Math.sin(t * 2.3) * 3 * dpr);
-        const pw = Math.round(Math.min(w * 0.31, 108 * dpr));
-        const ph = Math.round(Math.min(h * 0.74, 178 * dpr));
+        const ph = Math.round(Math.min(h * 0.72, 210 * dpr));
+        const pw = Math.round(ph * 0.58);
         const x0 = Math.round(cx - pw / 2);
         const y0 = Math.round(cy - ph / 2 + bob);
-        const b = Math.max(3, Math.round(4 * dpr)); // Bezel width
+        const b = Math.max(3, Math.round(4 * dpr));
 
-        // Outer metallic pixel body + drop shadow
         ctx.fillStyle = "#06080b";
         ctx.fillRect(x0 + b, y0 + b, pw, ph);
         ctx.fillStyle = "#5c6b7a";
@@ -434,23 +470,19 @@
         ctx.fillStyle = "#141a24";
         ctx.fillRect(x0, y0, pw, ph);
 
-        // Side volume & power buttons
         ctx.fillStyle = "#7a8a9c";
         ctx.fillRect(x0 + pw + 2 * dpr, y0 + Math.round(ph * 0.24), Math.round(3 * dpr), Math.round(18 * dpr));
         ctx.fillRect(x0 - 5 * dpr, y0 + Math.round(ph * 0.20), Math.round(3 * dpr), Math.round(12 * dpr));
         ctx.fillRect(x0 - 5 * dpr, y0 + Math.round(ph * 0.34), Math.round(3 * dpr), Math.round(12 * dpr));
 
-        // Inner Screen Viewport
         const sx = x0 + b * 1.4;
         const sy = y0 + b * 2.2;
         const sw = pw - b * 2.8;
         const sh = ph - b * 4.4;
 
-        // Top speaker notch
         ctx.fillStyle = "#323d4d";
         ctx.fillRect(Math.round(cx - 12 * dpr), Math.round(y0 + b * 0.8), Math.round(24 * dpr), Math.round(3 * dpr));
 
-        // Screen background & clipped scrolling Reels feed
         ctx.save();
         ctx.beginPath();
         ctx.rect(sx, sy, sw, sh);
@@ -459,7 +491,6 @@
         ctx.fillStyle = "#0e121c";
         ctx.fillRect(sx, sy, sw, sh);
 
-        // Animated scrolling Reels / Shorts cards inside the phone
         const cardH = Math.round(sh * 0.72);
         const scrollOff = (t * 44 * dpr) % (cardH + 8 * dpr);
         const cardColors = ["#2d1b36", "#361822", "#1b283b"];
@@ -469,7 +500,6 @@
             ctx.fillStyle = cardColors[((k + 3) % cardColors.length)];
             ctx.fillRect(sx + 4 * dpr, cyCard, sw - 8 * dpr, cardH);
 
-            // Play triangle in center of Reel card
             ctx.fillStyle = "rgba(255,255,255,0.82)";
             const pxC = sx + sw * 0.44;
             const pyC = cyCard + cardH * 0.44;
@@ -480,21 +510,18 @@
             ctx.closePath();
             ctx.fill();
 
-            // Right-side Reels icons (Heart, Comment, Share pixels)
             ctx.fillStyle = "#ff5c6c";
             ctx.fillRect(sx + sw - 14 * dpr, cyCard + cardH * 0.44, 6 * dpr, 6 * dpr);
             ctx.fillStyle = "#dce6f2";
             ctx.fillRect(sx + sw - 14 * dpr, cyCard + cardH * 0.58, 6 * dpr, 5 * dpr);
             ctx.fillRect(sx + sw - 14 * dpr, cyCard + cardH * 0.70, 6 * dpr, 5 * dpr);
 
-            // Bottom caption bars
             ctx.fillStyle = "rgba(255,255,255,0.55)";
             ctx.fillRect(sx + 8 * dpr, cyCard + cardH - 14 * dpr, sw * 0.52, 3 * dpr);
             ctx.fillStyle = "rgba(255,255,255,0.32)";
             ctx.fillRect(sx + 8 * dpr, cyCard + cardH - 8 * dpr, sw * 0.36, 3 * dpr);
         }
 
-        // Top draining red "TIME LEFT" bar inside phone screen
         const drainFrac = 1 - ((t * 0.22) % 1);
         ctx.fillStyle = "rgba(8, 10, 14, 0.88)";
         ctx.fillRect(sx, sy, sw, 14 * dpr);
@@ -505,11 +532,9 @@
 
         ctx.restore();
 
-        // Bottom home pill indicator
         ctx.fillStyle = "#6b7280";
         ctx.fillRect(Math.round(cx - 14 * dpr), Math.round(y0 + ph - b * 1.4), Math.round(28 * dpr), Math.round(3 * dpr));
 
-        // Popping red notification badges flanking the phone ("99+", "!")
         const badgePulse = 1 + Math.sin(t * 6) * 0.08;
         ctx.save();
         ctx.translate(x0 + pw + 6 * dpr, y0 + 18 * dpr);
@@ -526,7 +551,6 @@
         ctx.fillText("99+", 0, 1 * dpr);
         ctx.restore();
 
-        // Left floating "REELS" ping badge
         ctx.save();
         ctx.translate(x0 - 18 * dpr, y0 + ph * 0.62 + Math.sin(t * 4) * 4 * dpr);
         ctx.fillStyle = "#ff4733";
@@ -558,6 +582,7 @@
         }));
 
         let startTs = 0;
+        let shieldLockPlayed = false;
 
         function frame(ts) {
             if (!document.getElementById("ob-pixel-canvas")) {
@@ -592,17 +617,15 @@
             if (mode === "phoneTrap") {
                 drawPixelSmartphoneTrap(ctx, w, h, cx, cy, dpr, t, particles);
             } else if (mode === "brainAttack") {
-                // Crimson danger glow behind the exact brain-pixel.png sprite
                 const g = ctx.createRadialGradient(cx, cy, px * 2, cx, cy, px * 15);
                 g.addColorStop(0, "rgba(232, 88, 69, 0.38)");
                 g.addColorStop(1, "rgba(232, 88, 69, 0)");
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
-                // Draw exact brain-pixel.png with subtle attack jolt
                 if (brainSpriteCanvas) {
                     const maxH = h * 0.62;
-                    const maxW = w * 0.52;
+                    const maxW = w * 0.54;
                     const aspect = (brainSpriteCanvas.width || 4) / (brainSpriteCanvas.height || 3);
                     let dw = maxW;
                     let dh = dw / aspect;
@@ -615,7 +638,6 @@
                     ctx.restore();
                 }
 
-                // Incoming red distraction bolts & draining crimson pixels
                 particles.forEach((p, idx) => {
                     const cyc = (t * 0.72 + p.ph) % 1;
                     if (idx < 22) {
@@ -631,57 +653,86 @@
                     }
                 });
             } else if (mode === "emeraldShield") {
+                // Phase 1 (0 -> 1.35s): Oval draws progressively around the brain
+                // Phase 2 (>= 1.35s): Oval seals with flash + blocks incoming red distraction bolts
+                const SEAL_TIME = 1.35;
+                const progress = Math.min(1, t / SEAL_TIME);
+                const sealElapsed = Math.max(0, t - SEAL_TIME);
+
+                if (progress >= 1 && !shieldLockPlayed) {
+                    shieldLockPlayed = true;
+                    SFX.shieldLock();
+                }
+
                 const g = ctx.createRadialGradient(cx, cy, px * 2, cx, cy, px * 16);
-                g.addColorStop(0, "rgba(78, 196, 160, 0.40)");
-                g.addColorStop(0.65, "rgba(78, 196, 160, 0.10)");
+                g.addColorStop(0, `rgba(78, 196, 160, ${(0.18 + progress * 0.24).toFixed(2)})`);
+                g.addColorStop(0.65, "rgba(78, 196, 160, 0.08)");
                 g.addColorStop(1, "rgba(78, 196, 160, 0)");
                 ctx.fillStyle = g;
                 ctx.fillRect(0, 0, w, h);
 
-                const shieldRad = Math.min(w, h) * 0.39;
-                drawPixelHexShield(ctx, cx, cy, shieldRad, px, t);
+                // Oval dimensions tailored cleanly to wrap the anatomical brain
+                const ovalRx = Math.min(w * 0.37, h * 0.46);
+                const ovalRy = ovalRx * 0.78;
 
-                // Exact brain-pixel.png floating calmly & safely inside the Hex Shield
+                // 1. Brain floating safely at center
                 if (brainSpriteCanvas) {
-                    const maxH = shieldRad * 1.18;
-                    const maxW = shieldRad * 1.32;
+                    const maxW = ovalRx * 1.44;
+                    const maxH = ovalRy * 1.40;
                     const aspect = (brainSpriteCanvas.width || 4) / (brainSpriteCanvas.height || 3);
                     let dw = maxW;
                     let dh = dw / aspect;
                     if (dh > maxH) { dh = maxH; dw = dh * aspect; }
-                    const bob = Math.round(Math.sin(t * 2.2) * 3 * dpr);
+                    const bob = Math.round(Math.sin(t * 2.2) * 2.8 * dpr);
                     ctx.save();
                     ctx.shadowColor = "rgba(78, 196, 160, 0.55)";
-                    ctx.shadowBlur = 14 * dpr;
+                    ctx.shadowBlur = (8 + progress * 8) * dpr;
                     ctx.drawImage(brainSpriteCanvas, Math.round(cx - dw / 2), Math.round(cy - dh / 2 + bob), Math.round(dw), Math.round(dh));
                     ctx.restore();
                 }
 
-                // Red bolts shattering against the hexagonal barrier + calm rising emerald sparks
-                particles.forEach((p, idx) => {
-                    const cyc = (t * 0.68 + p.ph) % 1;
-                    if (idx < 20) {
-                        const ang = (idx / 20) * Math.PI * 2;
-                        const hitDist = shieldRad * 1.05;
-                        if (cyc < 0.65) {
-                            const frac = cyc / 0.65;
-                            const dist = hitDist + (1 - frac) * (px * 10);
-                            ctx.fillStyle = "#ff5c47";
-                            ctx.fillRect(Math.round(cx + Math.cos(ang) * dist), Math.round(cy + Math.sin(ang) * dist * 0.92), Math.round(4 * dpr), Math.round(4 * dpr));
+                // 2. Progressive Animated Pixel Oval Barrier
+                drawProgressivePixelOval(ctx, cx, cy, ovalRx, ovalRy, px, progress, t, sealElapsed);
+
+                // 3. Once the oval seals, red bolts fly in, hit the oval wall & shatter into sparks
+                if (sealElapsed > 0) {
+                    const blockFade = Math.min(1, sealElapsed / 0.35);
+                    particles.forEach((p, idx) => {
+                        const cyc = (sealElapsed * 0.72 + p.ph) % 1;
+                        if (idx < 20) {
+                            const ang = (idx / 20) * Math.PI * 2;
+                            const wallX = cx + Math.cos(ang) * (ovalRx * 1.05);
+                            const wallY = cy + Math.sin(ang) * (ovalRy * 1.05);
+                            if (cyc < 0.62) {
+                                // Incoming red distraction bolt approaching the oval wall
+                                const frac = cyc / 0.62;
+                                const distExtra = (1 - frac) * (px * 11);
+                                const bx = wallX + Math.cos(ang) * distExtra;
+                                const by = wallY + Math.sin(ang) * distExtra;
+                                ctx.globalAlpha = blockFade;
+                                ctx.fillStyle = "#ff5c47";
+                                ctx.fillRect(Math.round(bx), Math.round(by), Math.round(4.5 * dpr), Math.round(4.5 * dpr));
+                            } else {
+                                // Shattered emerald spark deflecting off the oval wall
+                                const sp = (cyc - 0.62) / 0.38;
+                                const deflect = sp * px * 3.4;
+                                const sx = wallX + Math.cos(ang + 0.25) * deflect;
+                                const sy = wallY + Math.sin(ang + 0.25) * deflect;
+                                ctx.globalAlpha = (1 - sp) * blockFade;
+                                ctx.fillStyle = "#b8ffe8";
+                                ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(4 * dpr), Math.round(4 * dpr));
+                            }
                         } else {
-                            const sp = (cyc - 0.65) / 0.35;
-                            ctx.fillStyle = `rgba(168, 250, 224, ${(1 - sp).toFixed(2)})`;
-                            ctx.fillRect(Math.round(cx + Math.cos(ang) * (hitDist + sp * px * 2.5)), Math.round(cy + Math.sin(ang) * (hitDist + sp * px * 2.5) * 0.92), Math.round(4 * dpr), Math.round(4 * dpr));
+                            // Calm rising emerald sparks inside the protected zone
+                            const sx = cx + Math.sin(p.ph * 6) * ovalRx * 0.62;
+                            const sy = cy + ovalRy * 0.55 - cyc * ovalRy * 1.1;
+                            ctx.fillStyle = idx % 2 === 0 ? "#a8fae0" : "#f5c95d";
+                            ctx.globalAlpha = Math.sin(cyc * Math.PI) * 0.78 * blockFade;
+                            ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(3 * dpr), Math.round(3 * dpr));
                         }
-                    } else {
-                        const sx = cx + Math.sin(p.ph * 6) * shieldRad * 0.65;
-                        const sy = cy + shieldRad * 0.55 - cyc * shieldRad * 1.1;
-                        ctx.fillStyle = idx % 2 === 0 ? "#a8fae0" : "#f5c95d";
-                        ctx.globalAlpha = Math.sin(cyc * Math.PI) * 0.85;
-                        ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(3 * dpr), Math.round(3 * dpr));
-                    }
-                });
-                ctx.globalAlpha = 1;
+                    });
+                    ctx.globalAlpha = 1;
+                }
             } else if (mode === "pyramid") {
                 const g = ctx.createRadialGradient(cx, cy - px * 5, px, cx, cy, px * 16);
                 g.addColorStop(0, "rgba(245, 201, 93, 0.32)");
@@ -700,9 +751,8 @@
                     "3": "#1d2c29",
                     "4": "#16211f"
                 };
-                drawMatrix(ctx, SPRITES.pyramid, pyrPal, cx, pyrCy, px, t);
+                drawMatrix(ctx, SPRITES.pyramid, pyrPal, cx, pyrCy, px);
 
-                // Smaller, Proportional Golden Crown Floating Above the Apex
                 const crownPx = Math.max(2, Math.floor(px * 0.56));
                 const crownY = pyrCy - px * 9.2 + Math.round(Math.sin(t * 3.2) * px * 0.38);
                 const crownPal = {
@@ -712,14 +762,13 @@
                     "R": "#4ec4a0",
                     "G": "#c28b22"
                 };
-                drawMatrix(ctx, SPRITES.crown, crownPal, cx, crownY, crownPx, t);
+                drawMatrix(ctx, SPRITES.crown, crownPal, cx, crownY, crownPx);
 
-                // Crisp Callout 1: "★ YOU (TOP 1%)" pointing to the Golden Apex
                 const fontSize = Math.max(8, Math.round(9 * dpr));
                 ctx.font = `700 ${fontSize}px 'Silkscreen', monospace`;
                 ctx.textBaseline = "middle";
 
-                const youX = cx + px * 4.6;
+                const youX = Math.min(w - 115 * dpr, cx + px * 4.4);
                 const youY = crownY + px * 0.4;
                 ctx.strokeStyle = "#f5c95d";
                 ctx.lineWidth = 1.6 * dpr;
@@ -732,21 +781,18 @@
                 ctx.textAlign = "left";
                 ctx.fillText("★ YOU (TOP 1%)", youX, youY);
 
-                // Crisp Callout 2: "OTHER PEOPLE" pointing to the lower base tiers
                 const otherY = pyrCy + px * 4.2;
-                const otherLeftX = cx - px * 14.5;
                 ctx.strokeStyle = "rgba(157, 176, 168, 0.72)";
                 ctx.lineWidth = 1.4 * dpr;
                 ctx.beginPath();
                 ctx.moveTo(cx - px * 9.5, otherY);
-                ctx.lineTo(otherLeftX + 6 * dpr, otherY);
+                ctx.lineTo(Math.max(12 * dpr, cx - px * 13.5), otherY);
                 ctx.stroke();
 
                 ctx.fillStyle = "#9db0a8";
                 ctx.textAlign = "right";
-                ctx.fillText("OTHER PEOPLE", Math.max(92 * dpr, cx - px * 11.2), otherY - px * 2.2);
+                ctx.fillText("OTHER PEOPLE", Math.max(100 * dpr, cx - px * 10.8), otherY - px * 2.2);
 
-                // Rising golden stardust
                 particles.slice(0, 22).forEach((p, idx) => {
                     const cyc = (t * 0.45 + p.ph) % 1;
                     const sx = cx + Math.sin(p.ph * 6) * px * 11;
@@ -853,7 +899,7 @@
         const lostMonths = Math.max(1, Math.min(6, Math.round((ob.screenHrs * 365) / (16 * 30))));
         const lostDays = Math.round((ob.screenHrs * 365) / 16);
 
-        // STEP 0 — ACT 1: MEET BIKU (FULL-FRAME PORTRAIT)
+        // STEP 0 — ACT 1: MEET BIKU (RESPONSIVE HERO)
         if (ob.step === 0) {
             stageEl.innerHTML = `
                 <div class="ob-hero-wrap">
@@ -864,12 +910,14 @@
                             <img src="guide-boy.png" alt="Biku — FocusFlow Guardian" class="ob-biku-full">
                         </div>
                     </div>
-                    <span class="ob-kicker">YOUR PERSONAL ACCOUNTABILITY GUARDIAN</span>
-                    <h1 class="ob-title">Hi, I'm Biku.</h1>
-                    <p class="ob-lead">You didn't open FocusFlow by accident. You're here because your future matters—and you're done watching hours disappear into a glowing screen.</p>
-                    <div class="ob-name-box">
-                        <label for="ob-name-inp">YOUR NAME (FOR YOUR CHARTER)</label>
-                        <input type="text" id="ob-name-inp" class="ob-input" placeholder="Enter your name (optional)" maxlength="36" value="${esc(ob.name)}">
+                    <div class="ob-hero-copy">
+                        <span class="ob-kicker">YOUR PERSONAL ACCOUNTABILITY GUARDIAN</span>
+                        <h1 class="ob-title">Hi, I'm Biku.</h1>
+                        <p class="ob-lead">You didn't open FocusFlow by accident. You're here because your future matters—and you're done watching hours disappear into a glowing screen.</p>
+                        <div class="ob-name-box">
+                            <label for="ob-name-inp">YOUR NAME (FOR YOUR CHARTER)</label>
+                            <input type="text" id="ob-name-inp" class="ob-input" placeholder="Enter your name (optional)" maxlength="36" value="${esc(ob.name)}">
+                        </div>
                     </div>
                 </div>
             `;
@@ -1015,40 +1063,66 @@
         // STEP 5 — ACT 3A (RED ZONE): SCROLLING PIXEL SMARTPHONE TRAP
         if (ob.step === 5) {
             stageEl.innerHTML = `
-                <div class="ob-viz-card">
-                    <canvas id="ob-pixel-canvas"></canvas>
-                    <div class="ob-viz-overlay">
-                        <span class="ob-pill">WAKE-UP CALL</span>
-                        <span class="ob-pill">${ob.screenHrs}H / DAY LOST</span>
+                <div class="ob-scene-layout">
+                    <div class="ob-scene-visual">
+                        <div class="ob-viz-card">
+                            <canvas id="ob-pixel-canvas"></canvas>
+                            <div class="ob-viz-overlay">
+                                <span class="ob-pill">WAKE-UP CALL</span>
+                                <span class="ob-pill">${ob.screenHrs}H / DAY LOST</span>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="ob-viz-copy">
-                    <span class="ob-kicker">THE SILENT TRAP</span>
-                    <h2 class="ob-title">Your dream doesn't care how badly you want it.</h2>
-                    <p class="ob-lead">In <strong style="color:var(--ob-text);">${esc(track.name)}</strong> (${esc(track.crowd)} competing), every <span class="ob-highlight">${ob.screenHrs}-hour scroll day</span> quietly hands your seat to someone who kept their phone face down.</p>
+                    <div class="ob-scene-content">
+                        <div class="ob-viz-copy">
+                            <span class="ob-kicker">THE SILENT TRAP</span>
+                            <h2 class="ob-title">Your dream doesn't care how badly you want it.</h2>
+                            <p class="ob-lead">In <strong style="color:var(--ob-text);">${esc(track.name)}</strong> (${esc(track.crowd)} competing), every <span class="ob-highlight">${ob.screenHrs}-hour scroll day</span> quietly hands your seat to someone who kept their phone face down.</p>
+                        </div>
+                    </div>
                 </div>
             `;
             startPixelScene("phoneTrap");
             return;
         }
 
-        // STEP 6 — ACT 3B (RED ZONE): ANIMATED 12-MONTH CALENDAR WIPE
+        // STEP 6 — ACT 3B (RED ZONE): ANIMATED 12-MONTH CALENDAR WIPE + HIGHLIGHTED DAYS-LOST CALLOUT
         if (ob.step === 6) {
             stageEl.innerHTML = `
-                <div class="ob-viz-card">
-                    <div class="ob-cal-grid" id="ob-cal-grid">
-                        ${MONTHS.map((mo, idx) => `
-                            <div class="ob-cal-mo" data-mo-idx="${idx}">
-                                <div class="ob-cal-mo-name"><span>${mo}</span><span class="ob-mo-tag">OK</span></div>
-                                <div class="ob-cal-dots">${'<span class="ob-cal-dot"></span>'.repeat(10)}</div>
+                <div class="ob-scene-layout">
+                    <div class="ob-scene-visual">
+                        <div class="ob-viz-card">
+                            <div class="ob-cal-grid" id="ob-cal-grid">
+                                ${MONTHS.map((mo, idx) => `
+                                    <div class="ob-cal-mo" data-mo-idx="${idx}">
+                                        <div class="ob-cal-mo-name"><span>${mo}</span><span class="ob-mo-tag">OK</span></div>
+                                        <div class="ob-cal-dots">${'<span class="ob-cal-dot"></span>'.repeat(10)}</div>
+                                    </div>
+                                `).join("")}
                             </div>
-                        `).join("")}
+                        </div>
                     </div>
-                </div>
-                <div class="ob-viz-copy">
-                    <span class="ob-kicker">DO THE MATH ON ${esc(dist.label.toUpperCase())}</span>
-                    <h2 class="ob-title"><span class="ob-highlight">${ob.screenHrs} hrs/day</span> = <span class="ob-highlight">${lostMonths} full months</span> erased every year.</h2>
-                    <p class="ob-lead">That is <strong style="color:var(--ob-text);">${lostDays} waking days</strong> every single year vanished into a screen—days that could have finished your entire syllabus twice over.</p>
+                    <div class="ob-scene-content">
+                        <div class="ob-lost-callout" id="ob-lost-callout">
+                            <div class="ob-lost-stat">
+                                <span class="ob-lost-num">${ob.screenHrs}H/DAY</span>
+                                <span class="ob-lost-lbl">SCREEN LEAK</span>
+                            </div>
+                            <div class="ob-lost-stat">
+                                <span class="ob-lost-num">${lostMonths} MO</span>
+                                <span class="ob-lost-lbl">WIPED / YEAR</span>
+                            </div>
+                            <div class="ob-lost-stat is-peak">
+                                <span class="ob-lost-num">${lostDays} DAYS</span>
+                                <span class="ob-lost-lbl">ERASED / YEAR</span>
+                            </div>
+                        </div>
+                        <div class="ob-viz-copy">
+                            <span class="ob-kicker">DO THE MATH ON ${esc(dist.label.toUpperCase())}</span>
+                            <h2 class="ob-title"><span class="ob-highlight">${ob.screenHrs} hrs/day</span> = <span class="ob-highlight">${lostDays} waking days</span> gone every year.</h2>
+                            <p class="ob-lead">That is <strong style="color:var(--ob-text);">${lostMonths} full months</strong> vanished into a glowing screen—enough time to finish and revise your entire syllabus twice over.</p>
+                        </div>
+                    </div>
                 </div>
             `;
 
@@ -1064,30 +1138,42 @@
                 }, 220 + i * 240);
                 stepTimers.push(tid);
             }
+
+            // Highlight the "Days Lost" stat strip right after the final month turns crimson
+            stepTimers.push(setTimeout(() => {
+                document.getElementById("ob-lost-callout")?.classList.add("is-revealed");
+                SFX.calSummary();
+            }, 260 + lostMonths * 240));
             return;
         }
 
-        // STEP 7 — ACT 3C (RED ZONE): EXACT PIXEL BRAIN UNDER ATTACK + 5 TAGS DROPPING ONE BY ONE + BULLETS
+        // STEP 7 — ACT 3C (RED ZONE): EXACT PIXEL BRAIN UNDER ATTACK + 5 TAGS DROPPING + BULLETS
         if (ob.step === 7) {
             const downTags = ["↓ MARKS", "↓ FOCUS", "↓ MEMORY", "↓ SLEEP", "↓ DISCIPLINE"];
             stageEl.innerHTML = `
-                <div class="ob-viz-card">
-                    <canvas id="ob-pixel-canvas"></canvas>
-                    <div class="ob-viz-overlay">
-                        <span class="ob-pill">ATTENTION FRACTURED</span>
-                        <span class="ob-pill">HIGH RISK</span>
+                <div class="ob-scene-layout">
+                    <div class="ob-scene-visual">
+                        <div class="ob-viz-card">
+                            <canvas id="ob-pixel-canvas"></canvas>
+                            <div class="ob-viz-overlay">
+                                <span class="ob-pill">ATTENTION FRACTURED</span>
+                                <span class="ob-pill">HIGH RISK</span>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="ob-tags-row">
-                    ${downTags.map((lbl, i) => `<span class="ob-metric-tag is-down" style="--tag-i:${i};">${lbl}</span>`).join("")}
-                </div>
-                <div class="ob-viz-copy">
-                    <h2 class="ob-title">Half-focused hours <span class="ob-highlight">kill retention</span>.</h2>
-                    <ul class="ob-bullets">
-                        <li>Every ping resets your brain—taking 20+ minutes to regain deep focus.</li>
-                        <li>You finish the night exhausted, behind syllabus, and stuck in guilt.</li>
-                        <li>Late-night scrolling ruins sleep, erasing what you studied all day.</li>
-                    </ul>
+                    <div class="ob-scene-content">
+                        <div class="ob-tags-row">
+                            ${downTags.map((lbl, i) => `<span class="ob-metric-tag is-down" style="--tag-i:${i};">${lbl}</span>`).join("")}
+                        </div>
+                        <div class="ob-viz-copy">
+                            <h2 class="ob-title">Half-focused hours <span class="ob-highlight">kill retention</span>.</h2>
+                            <ul class="ob-bullets">
+                                <li>Every ping resets your brain—taking 20+ minutes to regain deep focus.</li>
+                                <li>You finish the night exhausted, behind syllabus, and stuck in guilt.</li>
+                                <li>Late-night scrolling ruins sleep, erasing what you studied all day.</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             `;
             startPixelScene("brainAttack");
@@ -1098,33 +1184,39 @@
             return;
         }
 
-        // STEP 8 — ACT 4A (EMERALD SHIFT): EXACT PIXEL BRAIN INSIDE HEX SHIELD + 5 TAGS RISING ONE BY ONE + BULLETS
+        // STEP 8 — ACT 4A (EMERALD SHIFT): PROGRESSIVE ANIMATED OVAL SHIELD + 5 TAGS RISING + BULLETS
         if (ob.step === 8) {
             const upTags = ["↑ MARKS", "↑ DEEP FOCUS", "↑ RETENTION", "↑ DEEP SLEEP", "↑ GRIP"];
             stageEl.innerHTML = `
-                <div class="ob-viz-card">
-                    <canvas id="ob-pixel-canvas"></canvas>
-                    <div class="ob-viz-overlay">
-                        <span class="ob-pill">FOCUSFLOW SHIELD</span>
-                        <span class="ob-pill">HOURS RECLAIMED</span>
+                <div class="ob-scene-layout">
+                    <div class="ob-scene-visual">
+                        <div class="ob-viz-card">
+                            <canvas id="ob-pixel-canvas"></canvas>
+                            <div class="ob-viz-overlay">
+                                <span class="ob-pill">FOCUSFLOW SHIELD</span>
+                                <span class="ob-pill">HOURS RECLAIMED</span>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="ob-tags-row">
-                    ${upTags.map((lbl, i) => `<span class="ob-metric-tag is-up" style="--tag-i:${i};">${lbl}</span>`).join("")}
-                </div>
-                <div class="ob-viz-copy">
-                    <span class="ob-kicker">THE TURNING POINT</span>
-                    <h2 class="ob-title">FocusFlow takes back your <span class="ob-highlight">lost hours</span>.</h2>
-                    <ul class="ob-bullets">
-                        <li>Replaces fragile willpower with locked-in Strict Mode study blocks.</li>
-                        <li>Resets tired focus in Garden Space so retention stays sharp.</li>
-                        <li>Protects your 10 PM wind-down in Sleep Space so memory sticks overnight.</li>
-                    </ul>
+                    <div class="ob-scene-content">
+                        <div class="ob-tags-row">
+                            ${upTags.map((lbl, i) => `<span class="ob-metric-tag is-up" style="--tag-i:${i};">${lbl}</span>`).join("")}
+                        </div>
+                        <div class="ob-viz-copy">
+                            <span class="ob-kicker">THE TURNING POINT</span>
+                            <h2 class="ob-title">FocusFlow takes back your <span class="ob-highlight">lost hours</span>.</h2>
+                            <ul class="ob-bullets">
+                                <li>Replaces fragile willpower with locked-in Strict Mode study blocks.</li>
+                                <li>Resets tired focus in Garden Space so retention stays sharp.</li>
+                                <li>Protects your 10 PM wind-down in Sleep Space so memory sticks overnight.</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             `;
             startPixelScene("emeraldShield");
             for (let i = 0; i < upTags.length; i++) {
-                stepTimers.push(setTimeout(() => SFX.tagRise(i), 140 + i * 240));
+                stepTimers.push(setTimeout(() => SFX.tagRise(i), 1080 + i * 220));
             }
             nextBtn.textContent = "Why FocusFlow Wins →";
             return;
@@ -1133,30 +1225,36 @@
         // STEP 9 — ACT 4B (EMERALD SHIFT): PYRAMID + "YOU" vs "OTHER PEOPLE" + 4 SPOTLIGHT CARDS + RIGHT-SLIDE LINE
         if (ob.step === 9) {
             const pillars = [
-                { title: "🔒 STRICT MODE",   desc: "Locks 50/10 Pomodoro & 60m Flow so you stop quitting mid-session." },
-                { title: "🎯 PRIORITY #1",   desc: "Deadline alerts + auto-credited study hours on your most critical task." },
-                { title: "🛡️ BIKU CO-PILOT", desc: "Tracks every section, catches where grip slips, and coaches your exact goal." },
+                { title: "🔒 STRICT MODE",    desc: "Locks 50/10 Pomodoro & 60m Flow so you stop quitting mid-session." },
+                { title: "🎯 PRIORITY #1",    desc: "Deadline alerts + auto-credited study hours on your most critical task." },
+                { title: "🛡️ BIKU CO-PILOT",  desc: "Tracks every section, catches where grip slips, and coaches your exact goal." },
                 { title: "🌿 GARDEN & SLEEP", desc: "Box breathing resets burnout; 10 PM Sleep Space locks in memory overnight." }
             ];
 
             stageEl.innerHTML = `
-                <div class="ob-viz-card">
-                    <canvas id="ob-pixel-canvas"></canvas>
-                    <div class="ob-viz-overlay">
-                        <span class="ob-pill">TOP 1% SYSTEM</span>
-                        <span class="ob-pill">BUILT FOR RESULTS</span>
-                    </div>
-                </div>
-                <div class="ob-pillars-grid">
-                    ${pillars.map((p, i) => `
-                        <div class="ob-pillar" style="--card-i:${i};">
-                            <strong>${p.title}</strong>
-                            <span>${p.desc}</span>
+                <div class="ob-scene-layout">
+                    <div class="ob-scene-visual">
+                        <div class="ob-viz-card">
+                            <canvas id="ob-pixel-canvas"></canvas>
+                            <div class="ob-viz-overlay">
+                                <span class="ob-pill">TOP 1% SYSTEM</span>
+                                <span class="ob-pill">BUILT FOR RESULTS</span>
+                            </div>
                         </div>
-                    `).join("")}
-                </div>
-                <div class="ob-viz-copy ob-slide-right-last">
-                    <h2 class="ob-title">One workspace. <span class="ob-highlight">Zero excuses.</span></h2>
+                    </div>
+                    <div class="ob-scene-content">
+                        <div class="ob-pillars-grid">
+                            ${pillars.map((p, i) => `
+                                <div class="ob-pillar" style="--card-i:${i};">
+                                    <strong>${p.title}</strong>
+                                    <span>${p.desc}</span>
+                                </div>
+                            `).join("")}
+                        </div>
+                        <div class="ob-viz-copy ob-slide-right-last">
+                            <h2 class="ob-title">One workspace. <span class="ob-highlight">Zero excuses.</span></h2>
+                        </div>
+                    </div>
                 </div>
             `;
             startPixelScene("pyramid");
@@ -1168,7 +1266,7 @@
             return;
         }
 
-        // STEP 10 — ACT 5: DAILY GOAL + THE THREE BONDS (SLIDING IN ONE BY ONE FROM RIGHT)
+        // STEP 10 — ACT 5: DAILY GOAL + THE THREE BONDS (RESPONSIVE 2-COL ON DESKTOP)
         if (ob.step === 10) {
             const todayStr = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
             const signer = ob.name.trim() || "Focused Aspirant";
@@ -1179,67 +1277,72 @@
             ob.bondsAnimated = true;
 
             stageEl.innerHTML = `
-                <div class="ob-goal-grid" role="radiogroup" aria-label="Daily Study Target">
-                    ${GOALS.map((g) => `
-                        <button type="button" class="ob-goal-card ${ob.goalMins === g.mins ? "selected" : ""}" data-goal="${g.mins}">
-                            <strong>${g.label}</strong>
-                            <span>${esc(g.sub)}</span>
-                        </button>
-                    `).join("")}
+                <div class="ob-charter-layout">
+                    <div class="ob-charter-side">
+                        <span class="ob-kicker">DAILY STUDY TARGET</span>
+                        <div class="ob-goal-grid" role="radiogroup" aria-label="Daily Study Target">
+                            ${GOALS.map((g) => `
+                                <button type="button" class="ob-goal-card ${ob.goalMins === g.mins ? "selected" : ""}" data-goal="${g.mins}">
+                                    <strong>${g.label}</strong>
+                                    <span>${esc(g.sub)}</span>
+                                </button>
+                            `).join("")}
+                        </div>
+
+                        ${allSealed ? `
+                            <div class="ob-sealed-biku">
+                                <div class="ob-biku-frame">
+                                    <img src="guide-boy.png" alt="Biku" class="ob-biku-full">
+                                </div>
+                                <div>
+                                    <span class="ob-kicker" style="color: var(--ob-sage);">ALL THREE BONDS SEALED</span>
+                                    <p class="ob-lead" style="font-size:0.74rem; color: var(--ob-text); margin-top:3px;">
+                                        Locked in, ${esc(signer)}. Your ${hrsText} target &amp; ${esc(track.name)} coach are armed. Let's win back your hours starting now.
+                                    </p>
+                                </div>
+                            </div>
+                        ` : ""}
+                    </div>
+
+                    <div class="ob-parchment">
+                        <div class="ob-parch-head">
+                            <span class="ob-parch-title">THE THREE BONDS (${stampedCount}/3)</span>
+                            <span class="ob-parch-date">${esc(todayStr)}</span>
+                        </div>
+
+                        <div class="ob-bonds-list">
+                            <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.study ? "is-stamped" : ""}" style="--bond-i:0;">
+                                <div class="ob-bond-copy">
+                                    <span class="ob-bond-kicker">BOND I • STUDY CONTRACT</span>
+                                    <span class="ob-bond-text">I, ${esc(signer)}, will protect ${hrsText}/day for ${esc(track.name)} and show up even when motivation is low.</span>
+                                </div>
+                                <button type="button" class="ob-wax-btn ${ob.bonds.study ? "is-stamped" : ""}" data-bond="study" aria-pressed="${ob.bonds.study}">
+                                    ${ob.bonds.study ? "SEALED<br>✓" : "STAMP<br>BOND I"}
+                                </button>
+                            </div>
+
+                            <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.focus ? "is-stamped" : ""}" style="--bond-i:1;">
+                                <div class="ob-bond-copy">
+                                    <span class="ob-bond-kicker">BOND II • FOCUS CONTRACT</span>
+                                    <span class="ob-bond-text">No mid-session phone scrolling. I will attack Priority #1 and use Strict Mode whenever distraction creeps in.</span>
+                                </div>
+                                <button type="button" class="ob-wax-btn ${ob.bonds.focus ? "is-stamped" : ""}" data-bond="focus" aria-pressed="${ob.bonds.focus}">
+                                    ${ob.bonds.focus ? "SEALED<br>✓" : "STAMP<br>BOND II"}
+                                </button>
+                            </div>
+
+                            <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.sleep ? "is-stamped" : ""}" style="--bond-i:2;">
+                                <div class="ob-bond-copy">
+                                    <span class="ob-bond-kicker">BOND III • SLEEP CYCLE CONTRACT</span>
+                                    <span class="ob-bond-text">I will respect my 10 PM wind-down and protect deep sleep so my brain retains what I study every day.</span>
+                                </div>
+                                <button type="button" class="ob-wax-btn ${ob.bonds.sleep ? "is-stamped" : ""}" data-bond="sleep" aria-pressed="${ob.bonds.sleep}">
+                                    ${ob.bonds.sleep ? "SEALED<br>✓" : "STAMP<br>BOND III"}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="ob-parchment">
-                    <div class="ob-parch-head">
-                        <span class="ob-parch-title">THE THREE BONDS (${stampedCount}/3)</span>
-                        <span class="ob-parch-date">${esc(todayStr)}</span>
-                    </div>
-
-                    <div class="ob-bonds-list">
-                        <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.study ? "is-stamped" : ""}" style="--bond-i:0;">
-                            <div class="ob-bond-copy">
-                                <span class="ob-bond-kicker">BOND I • STUDY CONTRACT</span>
-                                <span class="ob-bond-text">I, ${esc(signer)}, will protect ${hrsText}/day for ${esc(track.name)} and show up even when motivation is low.</span>
-                            </div>
-                            <button type="button" class="ob-wax-btn ${ob.bonds.study ? "is-stamped" : ""}" data-bond="study" aria-pressed="${ob.bonds.study}">
-                                ${ob.bonds.study ? "SEALED<br>✓" : "STAMP<br>BOND I"}
-                            </button>
-                        </div>
-
-                        <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.focus ? "is-stamped" : ""}" style="--bond-i:1;">
-                            <div class="ob-bond-copy">
-                                <span class="ob-bond-kicker">BOND II • FOCUS CONTRACT</span>
-                                <span class="ob-bond-text">No mid-session phone scrolling. I will attack Priority #1 and use Strict Mode whenever distraction creeps in.</span>
-                            </div>
-                            <button type="button" class="ob-wax-btn ${ob.bonds.focus ? "is-stamped" : ""}" data-bond="focus" aria-pressed="${ob.bonds.focus}">
-                                ${ob.bonds.focus ? "SEALED<br>✓" : "STAMP<br>BOND II"}
-                            </button>
-                        </div>
-
-                        <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.sleep ? "is-stamped" : ""}" style="--bond-i:2;">
-                            <div class="ob-bond-copy">
-                                <span class="ob-bond-kicker">BOND III • SLEEP CYCLE CONTRACT</span>
-                                <span class="ob-bond-text">I will respect my 10 PM wind-down and protect deep sleep so my brain retains what I study every day.</span>
-                            </div>
-                            <button type="button" class="ob-wax-btn ${ob.bonds.sleep ? "is-stamped" : ""}" data-bond="sleep" aria-pressed="${ob.bonds.sleep}">
-                                ${ob.bonds.sleep ? "SEALED<br>✓" : "STAMP<br>BOND III"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                ${allSealed ? `
-                    <div class="ob-sealed-biku">
-                        <div class="ob-biku-frame">
-                            <img src="guide-boy.png" alt="Biku" class="ob-biku-full">
-                        </div>
-                        <div>
-                            <span class="ob-kicker" style="color: var(--ob-sage);">ALL THREE BONDS SEALED</span>
-                            <p class="ob-lead" style="font-size:0.74rem; color: var(--ob-text); margin-top:3px;">
-                                Locked in, ${esc(signer)}. Your ${hrsText} target &amp; ${esc(track.name)} coach are armed. Let's win back your hours starting now.
-                            </p>
-                        </div>
-                    </div>
-                ` : ""}
             `;
 
             if (shouldAnimateBonds) {
