@@ -1,78 +1,423 @@
 // ==========================================
-// FOCUSFLOW SOUNDSCAPE ENGINE (sleep-audio.js — v38)
-// Real Acoustic MP3s + Special Soundscapes + Pure Sleep Waves & Pads
-// Dual-Deck A/B 3.5s Crossfade Smooth Repeat (Never-Ending Seamless Loop)
+// FOCUSFLOW GARDEN SPACE AUDIO ENGINE (sleep-audio.js — v52)
+// 15 Verified MP3 Assets + Separated Tonal, Atmospheric & Frequency Controls
+// 10 Handpicked Garden Space Presets (Featured: Breathing & Meditation First)
+// 3.5s–4s Smooth Crossfades • Zero Duplicate Instances • Mutual Frequency Guards
 // ==========================================
 (function () {
-    const SLEEP_GROUPS = [
+    // ------------------------------------------
+    // 1. CATEGORY HIERARCHY (FEATURED MINDFULNESS FIRST)
+    // ------------------------------------------
+    const GARDEN_CATEGORIES = [
+        {
+            id: "breathing",
+            group: "mindfulness",
+            featured: true,
+            name: "Breathing",
+            icon: "🌬️",
+            accent: "#3fa796",
+            tagline: "Calm awareness & gentle breathing support"
+        },
+        {
+            id: "meditation",
+            group: "mindfulness",
+            featured: true,
+            name: "Meditation",
+            icon: "🪷",
+            accent: "#8e7cc3",
+            tagline: "Spacious stillness for sitting mindfulness"
+        },
+        {
+            id: "mindful-escape",
+            group: "other",
+            featured: false,
+            name: "Mindful Escape",
+            icon: "🧭",
+            accent: "#d48c46",
+            tagline: "Immersive environments for imaginative calm"
+        },
+        {
+            id: "light-relaxation",
+            group: "other",
+            featured: false,
+            name: "Light Relaxation",
+            icon: "🍃",
+            accent: "#6aa86f",
+            tagline: "Refreshing acoustic breaks between tasks"
+        },
+        {
+            id: "focus",
+            group: "other",
+            featured: false,
+            name: "Focus",
+            icon: "📖",
+            accent: "#4e89ae",
+            tagline: "Steady ambience for reading, writing & study"
+        },
+        {
+            id: "concentration",
+            group: "other",
+            featured: false,
+            name: "Concentration",
+            icon: "🎯",
+            accent: "#607d8b",
+            tagline: "Minimal, stable soundscapes for analytical work"
+        }
+    ];
+
+    // ------------------------------------------
+    // 2. AUDIO ASSET LIBRARY (15 VERIFIED MP3s + INDEPENDENT CONTROLS)
+    // ------------------------------------------
+    const AUDIO_GROUPS = [
+        {
+            id: "nature",
+            title: "NATURE & ENVIRONMENTS (MP3)",
+            note: "Seamless 4s crossfade loop • Original audio preserved",
+            tiles: [
+                { id: "mp3-ocean",           name: "Ocean Waves",              icon: "🌊", defVol: 0.35, type: "mp3", src: "audio/ocean-waves.mp3" },
+                { id: "mp3-underwater",      name: "Underwater Loop",          icon: "🫧", defVol: 0.30, type: "mp3", src: "audio/underwater-loop.mp3" },
+                { id: "mp3-mountain-forest", name: "Mountain Forest",          icon: "🌲", defVol: 0.35, type: "mp3", src: "audio/mountain-forest-high-quality.mp3" },
+                { id: "mp3-cuckoo-crickets", name: "Cuckoo, Wind & Crickets",  icon: "🌿", defVol: 0.25, type: "mp3", src: "audio/cuckoo-wind-and-crickets-for-deep-relaxation.mp3" },
+                { id: "mp3-rainy-window",    name: "Rainy Window",             icon: "🪟", defVol: 0.30, type: "mp3", src: "audio/rainy-window.mp3" },
+                { id: "mp3-rainforest",      name: "Rain & Rainforest",        icon: "🌧️", defVol: 0.25, type: "mp3", src: "audio/rain-sound-and-rainforest.mp3" }
+            ]
+        },
         {
             id: "acoustic",
-            title: "REAL ACOUSTIC (MP3)",
-            note: "Lazy-loaded • Smooth crossfade loop",
+            title: "ACOUSTIC & ATMOSPHERIC (MP3)",
+            note: "Warm tonal & spatial layers",
             tiles: [
-                { id: "mp3-piano",        name: "Peaceful Piano",   icon: "🎹", defVol: 0.72, type: "mp3", src: "audio/piano.mp3" },
-                { id: "mp3-guitar",       name: "Folk Guitar",      icon: "🎸", defVol: 0.70, type: "mp3", src: "audio/folk-guitar.mp3" },
-                { id: "mp3-flute",        name: "Bamboo Flute",     icon: "🪈", defVol: 0.65, type: "mp3", src: "audio/flute.mp3" },
-                { id: "mp3-ocean",        name: "Ocean Waves HD",   icon: "🌊", defVol: 0.72, type: "mp3", src: "audio/ocean-waves.mp3" },
-                { id: "mp3-pad",          name: "Warm Ambient Pad", icon: "🌌", defVol: 0.65, type: "mp3", src: "audio/pad_sound.mp3" },
-                { id: "mp3-rainy-window", name: "Rainy Window",     icon: "🪟", defVol: 0.70, type: "mp3", src: "audio/rainy-window.mp3" }
+                { id: "mp3-ambient-calm", name: "Pure Ambient Calm", icon: "✨", defVol: 0.25, type: "mp3", src: "audio/pure-ambient-calm.mp3" },
+                { id: "mp3-pad",          name: "Pad Sound",         icon: "🌌", defVol: 0.20, type: "mp3", src: "audio/pad_sound.mp3" },
+                { id: "mp3-flute",        name: "Flute",             icon: "🪈", defVol: 0.15, type: "mp3", src: "audio/flute.mp3" },
+                { id: "mp3-piano",        name: "Piano",             icon: "🎹", defVol: 0.25, type: "mp3", src: "audio/piano.mp3" },
+                { id: "mp3-guitar",       name: "Folk Guitar",       icon: "🎸", defVol: 0.25, type: "mp3", src: "audio/folk-guitar.mp3" },
+                { id: "mp3-ethereal",     name: "Ethereal Voice",    icon: "🕊️", defVol: 0.15, type: "mp3", src: "audio/ethereal-voice.mp3" },
+                { id: "mp3-arabian",      name: "Arabian Desert",    icon: "🏜️", defVol: 0.25, type: "mp3", src: "audio/arabian-desert.mp3" },
+                { id: "mp3-bubble",       name: "Exotic Bubble",     icon: "🔮", defVol: 0.15, type: "mp3", src: "audio/exotic-bubble.mp3" },
+                { id: "mp3-binaural13",   name: "13 Hz Ocean (Experimental)", icon: "🎧", defVol: 0.10, type: "mp3", isBinauralFile: true, src: "audio/purebinaural-13-hz-with-ocean-waves.mp3" }
             ]
         },
         {
-            id: "special",
-            title: "SPECIAL SOUNDSCAPES",
-            note: "Signature atmospheric journeys",
+            id: "tonal-atmos",
+            title: "OPTIONAL TONAL & ATMOSPHERIC LAYERS",
+            note: "Not brainwave generators • Independent ON/OFF",
             tiles: [
-                { id: "mp3-arabian", name: "Arabian Desert Magic", icon: "🏜️", defVol: 0.68, type: "mp3", src: "audio/arabian-desert.mp3" },
-                { id: "mp3-bubble",  name: "Exotic Bubble",        icon: "🫧", defVol: 0.65, type: "mp3", src: "audio/exotic-bubble.mp3" }
+                { id: "cloud432", name: "432 Hz Tonal Layer",    icon: "☁️", defVol: 0.18, type: "tonal", roleLabel: "Tonal Frequency" },
+                { id: "bowl",     name: "Distant Singing Bowl",  icon: "🔔", defVol: 0.20, type: "atmos", roleLabel: "Atmospheric Layer" }
             ]
         },
         {
-            id: "waves",
-            title: "SLEEP WAVES & PADS",
-            note: "Best with earphones",
+            id: "frequencies",
+            title: "OPTIONAL FREQUENCY GENERATORS (BINAURAL)",
+            note: "Mutually exclusive (only one active at a time) • Always optional",
             tiles: [
-                { id: "delta",    name: "Delta 4Hz",    icon: "🌙", defVol: 0.45, type: "wave" },
-                { id: "theta",    name: "Theta 6Hz",    icon: "✨", defVol: 0.45, type: "wave" },
-                { id: "alpha",    name: "Alpha 10Hz",   icon: "🧘", defVol: 0.42, type: "wave" },
-                { id: "cloud432", name: "432Hz Cloud",  icon: "☁️", defVol: 0.48, type: "wave" },
-                { id: "bowl",     name: "Distant Bowl", icon: "🔔", defVol: 0.50, type: "wave" }
+                { id: "alpha", name: "Alpha (10 Hz)", icon: "〰️", defVol: 0.22, type: "binaural", freqHz: 10 },
+                { id: "theta", name: "Theta (6 Hz)",  icon: "〰️", defVol: 0.22, type: "binaural", freqHz: 6 },
+                { id: "delta", name: "Delta (4 Hz)",  icon: "〰️", defVol: 0.22, type: "binaural", freqHz: 4, disabledInPresets: true }
             ]
         }
     ];
 
-    const ALL_TILES = SLEEP_GROUPS.reduce((acc, g) => acc.concat(g.tiles), []);
+    const ALL_TILES = AUDIO_GROUPS.reduce((acc, g) => acc.concat(g.tiles), []);
     const TILE_MAP = {};
     ALL_TILES.forEach((t) => { TILE_MAP[t.id] = t; });
 
-    const STARTER_MIXES = [
-        { id: "piano-rain",     name: "Piano & Rain",     layers: { "mp3-piano": 0.64, "mp3-rainy-window": 0.68 } },
-        { id: "desert-magic",   name: "Desert Magic",     layers: { "mp3-arabian": 0.68, "mp3-pad": 0.34, theta: 0.36 } },
-        { id: "coastal-guitar", name: "Coastal Guitar",   layers: { "mp3-ocean": 0.66, "mp3-guitar": 0.58 } },
-        { id: "delta-drift",    name: "Deep Delta Drift", layers: { "mp3-rainy-window": 0.56, delta: 0.42, cloud432: 0.34 } }
+    // Mutually exclusive binaural group (never overlap Alpha, Theta, Delta, or 13Hz MP3)
+    const MUTUAL_BINAURAL_IDS = new Set(["alpha", "theta", "delta", "mp3-binaural13"]);
+
+    // ------------------------------------------
+    // 3. EXACTLY 10 CURATED GARDEN SPACE PRESETS
+    // (Delta is OFF in all 10; Alpha & Theta never auto-activate together)
+    // ------------------------------------------
+    const GARDEN_PRESETS = [
+        // CATEGORY 01: BREATHING (Featured Mindfulness)
+        {
+            id: "ocean-breath",
+            num: "01",
+            category: "breathing",
+            name: "Ocean Breath",
+            purpose: "Breathing awareness & gentle breathing exercises",
+            description: "Gentle ocean waves, spacious underwater ambience, and soft atmospheric textures for a refreshing pace.",
+            supportsBreathGuide: true,
+            layers: {
+                "mp3-ocean": 0.35,
+                "mp3-underwater": 0.20,
+                "mp3-ambient-calm": 0.20,
+                "mp3-pad": 0.15,
+                "mp3-flute": 0.10
+            },
+            options: {
+                alpha: false,
+                theta: false,
+                delta: false,
+                cloud432: "optional-subtle",
+                bowl: false
+            }
+        },
+        {
+            id: "forest-breath",
+            num: "02",
+            category: "breathing",
+            name: "Forest Breath",
+            purpose: "Natural breathing awareness in a peaceful forest",
+            description: "Fresh mountain air, subtle birdsong, natural wind, and soft woodland textures.",
+            supportsBreathGuide: true,
+            layers: {
+                "mp3-mountain-forest": 0.35,
+                "mp3-cuckoo-crickets": 0.25,
+                "mp3-ambient-calm": 0.20,
+                "mp3-pad": 0.10,
+                "mp3-flute": 0.10
+            },
+            options: {
+                alpha: false,
+                theta: false,
+                delta: false,
+                cloud432: "optional-subtle",
+                bowl: false
+            }
+        },
+
+        // CATEGORY 02: MEDITATION (Featured Mindfulness)
+        {
+            id: "ethereal-temple",
+            num: "03",
+            category: "meditation",
+            name: "Ethereal Temple",
+            purpose: "Dedicated meditation soundscape for peaceful stillness",
+            description: "Soft, spacious, ethereal textures designed for unhurried mindfulness without abrupt shifts.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-ambient-calm": 0.30,
+                "mp3-pad": 0.25,
+                "mp3-flute": 0.15,
+                "mp3-ethereal": 0.10,
+                "mp3-ocean": 0.10,
+                "mp3-arabian": 0.10
+            },
+            options: {
+                alpha: false,
+                theta: "optional",
+                delta: false,
+                cloud432: "optional-subtle",
+                bowl: "optional-subtle"
+            }
+        },
+        {
+            id: "quiet-temple-meditation",
+            num: "04",
+            category: "meditation",
+            name: "Quiet Temple Meditation",
+            purpose: "Warm, immersive environment for sitting meditation",
+            description: "Grounded ambient textures and gentle wind instruments with zero dramatic musical changes.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-pad": 0.25,
+                "mp3-ambient-calm": 0.25,
+                "mp3-flute": 0.15,
+                "mp3-arabian": 0.15,
+                "mp3-ethereal": 0.10,
+                "mp3-ocean": 0.10
+            },
+            options: {
+                alpha: false,
+                theta: "optional",
+                delta: false,
+                cloud432: "optional-subtle",
+                bowl: "optional-gentle"
+            }
+        },
+
+        // CATEGORY 03: MINDFUL ESCAPE
+        {
+            id: "arabian-desert-escape",
+            num: "05",
+            category: "mindful-escape",
+            name: "Arabian Desert Escape",
+            purpose: "Immersive environmental exploration & imaginative calm",
+            description: "Warm, mysterious desert horizon layered with subtle flute and spacious ambient air.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-arabian": 0.35,
+                "mp3-flute": 0.20,
+                "mp3-pad": 0.15,
+                "mp3-ambient-calm": 0.15,
+                "mp3-ethereal": 0.10,
+                "mp3-bubble": 0.05
+            },
+            options: {
+                alpha: false,
+                theta: "optional",
+                delta: false,
+                cloud432: "optional",
+                bowl: "optional"
+            }
+        },
+        {
+            id: "subaquatic-explorer",
+            num: "06",
+            category: "mindful-escape",
+            name: "Subaquatic Explorer",
+            purpose: "Peaceful underwater world for imaginative escape",
+            description: "Gentle underwater motion, floating bubbles, and refreshing aquatic ambience—calm without drowsiness.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-underwater": 0.35,
+                "mp3-ocean": 0.25,
+                "mp3-bubble": 0.15,
+                "mp3-pad": 0.15,
+                "mp3-ambient-calm": 0.10
+            },
+            options: {
+                alpha: false,
+                theta: "optional",
+                delta: false,
+                cloud432: "optional-subtle",
+                bowl: "optional"
+            }
+        },
+
+        // CATEGORY 04: LIGHT RELAXATION
+        {
+            id: "gentle-acoustic-reset",
+            num: "07",
+            category: "light-relaxation",
+            name: "Gentle Acoustic Reset",
+            purpose: "Short refreshing break between tasks & mental unwinding",
+            description: "Warm folk guitar and piano resting inside natural forest ambience for a light daytime reset.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-guitar": 0.25,
+                "mp3-piano": 0.25,
+                "mp3-mountain-forest": 0.15,
+                "mp3-ambient-calm": 0.15,
+                "mp3-flute": 0.10,
+                "mp3-pad": 0.10
+            },
+            options: {
+                alpha: "optional",
+                theta: "optional",
+                delta: false,
+                cloud432: "optional-subtle",
+                bowl: false
+            }
+        },
+
+        // CATEGORY 05: FOCUS
+        {
+            id: "rainy-desk-focus",
+            num: "08",
+            category: "focus",
+            name: "Rainy Desk Focus",
+            purpose: "Reading, everyday studying, writing & calm attention",
+            description: "Cozy rainy afternoon at the desk with understated piano and steady rain acoustics.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-rainy-window": 0.30,
+                "mp3-piano": 0.20,
+                "mp3-ambient-calm": 0.20,
+                "mp3-rainforest": 0.15,
+                "mp3-pad": 0.10,
+                "mp3-mountain-forest": 0.05
+            },
+            options: {
+                alpha: "optional",
+                theta: false,
+                delta: false,
+                cloud432: "optional",
+                bowl: false
+            }
+        },
+        {
+            id: "forest-focus",
+            num: "09",
+            category: "focus",
+            name: "Forest Focus",
+            purpose: "Maintaining attention during study & work without distractions",
+            description: "Immersive mountain forest soundscape with steady natural wind and minimal acoustic support.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-mountain-forest": 0.40,
+                "mp3-cuckoo-crickets": 0.20,
+                "mp3-ambient-calm": 0.15,
+                "mp3-pad": 0.15,
+                "mp3-guitar": 0.10
+            },
+            options: {
+                alpha: "optional",
+                theta: false,
+                delta: false,
+                cloud432: "optional",
+                bowl: false
+            }
+        },
+
+        // CATEGORY 06: CONCENTRATION
+        {
+            id: "precision-concentration",
+            num: "10",
+            category: "concentration",
+            name: "Precision Concentration",
+            purpose: "Minimal experimental soundscape for longer analytical work",
+            description: "Clean, stable, minimal ambience without distracting changes. Optional 13 Hz track stays OFF by default.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-ambient-calm": 0.25,
+                "mp3-mountain-forest": 0.20,
+                "mp3-piano": 0.20,
+                "mp3-pad": 0.15,
+                "mp3-guitar": 0.10
+            },
+            optional13Hz: {
+                id: "mp3-binaural13",
+                level: 0.10,
+                note: "Optional 13 Hz ocean file (OFF by default; stereo binaural properties unverified)."
+            },
+            options: {
+                alpha: false,
+                theta: false,
+                delta: false,
+                cloud432: false,
+                bowl: false
+            }
+        }
     ];
 
+    const PRESET_MAP = {};
+    GARDEN_PRESETS.forEach((p) => { PRESET_MAP[p.id] = p; });
+
     // ==========================================
-    // CLEAN DUAL-BUS AUDIO ENGINE
+    // 4. WEB AUDIO DUAL-BUS ENGINE (SMOOTH 3.5–4s FADES, ZERO DUPLICATES)
     // ==========================================
     let ctx = null;
     let masterGain = null;
     let mp3Bus = null;
-    let waveBus = null;
+    let synthBus = null;
+    let synthWarmFilter = null;
     let compressor = null;
 
-    const activeLayers = new Map();
+    const activeLayers = new Map(); // id -> layerObj
     const changeListeners = new Set();
 
     let masterVolume = 0.80;
     let isPaused = false;
     let smoothRepeat = true;
     let fadeMultiplier = 1.0;
+    let activePresetId = null;
 
     function notifyChange() {
         changeListeners.forEach((fn) => {
             try { fn(); } catch (e) {}
         });
+    }
+
+    function stopCompetingAudio() {
+        try {
+            if (window.FocusFlowASMR && typeof window.FocusFlowASMR.stopAll === "function") {
+                window.FocusFlowASMR.stopAll(0.6);
+            }
+        } catch (e) {}
     }
 
     function ensureContext() {
@@ -86,22 +431,29 @@
             }
 
             masterGain = ctx.createGain();
-            masterGain.gain.value = masterVolume * 0.85;
+            masterGain.gain.value = masterVolume * 0.90;
 
             compressor = ctx.createDynamicsCompressor();
-            compressor.threshold.value = -14;
-            compressor.knee.value = 18;
+            compressor.threshold.value = -16;
+            compressor.knee.value = 24;
             compressor.ratio.value = 2.8;
-            compressor.attack.value = 0.012;
-            compressor.release.value = 0.24;
+            compressor.attack.value = 0.018;
+            compressor.release.value = 0.30;
 
             mp3Bus = ctx.createGain();
             mp3Bus.gain.value = 1.0;
             mp3Bus.connect(masterGain);
 
-            waveBus = ctx.createGain();
-            waveBus.gain.value = 1.0;
-            waveBus.connect(masterGain);
+            // Warm low-pass filter on all tonal/atmospheric/binaural layers
+            synthWarmFilter = ctx.createBiquadFilter();
+            synthWarmFilter.type = "lowpass";
+            synthWarmFilter.frequency.value = 1600;
+            synthWarmFilter.Q.value = 0.55;
+
+            synthBus = ctx.createGain();
+            synthBus.gain.value = 1.0;
+            synthBus.connect(synthWarmFilter);
+            synthWarmFilter.connect(masterGain);
 
             masterGain.connect(compressor);
             compressor.connect(ctx.destination);
@@ -110,31 +462,47 @@
         return ctx;
     }
 
+    // Intelligent headroom scaling so 5–6 layered presets stay warm, full, and distortion-free
+    function getAutoHeadroomScale() {
+        const count = Math.max(1, activeLayers.size);
+        // Preset percentages sum near ~1.0, so gentle lift for multi-layer mixes without clipping
+        let sumVol = 0;
+        activeLayers.forEach((l) => { sumVol += (l.vol || 0); });
+        if (sumVol <= 0.01) return 1.0;
+        if (sumVol > 1.35) return 1.35 / sumVol;
+        if (count >= 4 && sumVol <= 1.05) return 1.18;
+        return 1.0;
+    }
+
     function applyMasterGain(rampSec) {
         if (!ctx || !masterGain) return;
         const now = ctx.currentTime;
-        const target = isPaused ? 0.0001 : Math.max(0.0001, masterVolume * 0.85 * fadeMultiplier);
+        const headroom = getAutoHeadroomScale();
+        const target = isPaused
+            ? 0.0001
+            : Math.max(0.0001, masterVolume * 0.92 * fadeMultiplier * headroom);
         masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(target, now, rampSec || 0.08);
+        masterGain.gain.setTargetAtTime(target, now, rampSec || 0.14);
     }
 
-    // ==========================================
-    // DUAL-DECK A/B SMOOTH CROSSFADE MP3 PLAYER
-    // ==========================================
-    function buildMp3Layer(tile, initVol) {
+    // ------------------------------------------
+    // DUAL-DECK A/B 4s CROSSFADE MP3 PLAYER
+    // ------------------------------------------
+    function buildMp3Layer(tile, initVol, fadeInSec) {
         const c = ensureContext();
         if (!c) return null;
 
+        const ramp = Math.max(0.4, Number(fadeInSec) || 3.2);
         const layerGain = c.createGain();
         const now = c.currentTime;
         layerGain.gain.setValueAtTime(0.0001, now);
-        layerGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, initVol), now + 0.85);
+        layerGain.gain.linearRampToValueAtTime(Math.max(0.0001, initVol), now + ramp);
         layerGain.connect(mp3Bus);
 
         function createDeck() {
             const el = new Audio();
             el.src = tile.src;
-            el.loop = false; // Handled smoothly via A/B crossfade
+            el.loop = false;
             el.preload = "auto";
             el.crossOrigin = "anonymous";
 
@@ -153,13 +521,12 @@
         let alive = true;
         const timers = [];
 
-        // Start Deck A at full layer level
         decks[0].deckGain.gain.setValueAtTime(1.0, now);
         decks[0].el.play().catch((err) => {
-            console.warn("MP3 playback error for", tile.src, err);
+            console.warn("Garden Space audio load error:", tile.src, err);
         });
 
-        // Silently prime Deck B inside the user tap so Android never blocks crossfade playback
+        // Silently prime Deck B inside user gesture for seamless mobile crossfades
         decks[1].el.muted = true;
         decks[1].el.play().then(() => {
             if (!alive) return;
@@ -170,13 +537,12 @@
             decks[1].el.muted = false;
         });
 
-        function handleTrackEnded(idx) {
+        function handleEnded(idx) {
             if (!alive || idx !== activeIdx) return;
             if (!smoothRepeat) {
-                stopTile(tile.id);
+                stopTile(tile.id, 1.0);
                 notifyChange();
             } else if (!isCrossfading) {
-                // Fallback restart if timer missed the crossfade window
                 const d = decks[activeIdx];
                 d.el.currentTime = 0;
                 d.deckGain.gain.setValueAtTime(1.0, c.currentTime);
@@ -184,20 +550,20 @@
             }
         }
 
-        decks[0].el.addEventListener("ended", () => handleTrackEnded(0));
-        decks[1].el.addEventListener("ended", () => handleTrackEnded(1));
+        decks[0].el.addEventListener("ended", () => handleEnded(0));
+        decks[1].el.addEventListener("ended", () => handleEnded(1));
 
-        // Monitor playback position for smooth 3.5s A/B crossfade
+        // 4.0s seamless A/B crossfade loop monitor
         const pollId = setInterval(() => {
             if (!alive || isPaused || !smoothRepeat || isCrossfading) return;
             const cur = decks[activeIdx];
             const dur = cur.el.duration;
-            if (!dur || !isFinite(dur) || dur < 4) return;
+            if (!dur || !isFinite(dur) || dur < 5) return;
 
-            const cfSec = Math.min(3.5, dur * 0.25);
+            const cfSec = Math.min(4.0, dur * 0.25);
             const remaining = dur - cur.el.currentTime;
 
-            if (remaining <= cfSec && remaining > 0.15) {
+            if (remaining <= cfSec && remaining > 0.18) {
                 isCrossfading = true;
                 const nextIdx = 1 - activeIdx;
                 const next = decks[nextIdx];
@@ -223,7 +589,7 @@
                     } catch (e) {}
                     activeIdx = nextIdx;
                     isCrossfading = false;
-                }, Math.round((cfSec + 0.18) * 1000));
+                }, Math.round((cfSec + 0.2) * 1000));
                 timers.push(() => clearTimeout(finishTid));
             }
         }, 220);
@@ -248,18 +614,19 @@
         };
     }
 
-    // ==========================================
-    // PURE SINE SLEEP WAVES & PADS (ZERO STATIC NOISE)
-    // ==========================================
-    function buildWaveLayer(id, initVol) {
+    // ------------------------------------------
+    // WARM TONAL, ATMOSPHERIC & BINAURAL LAYERS
+    // ------------------------------------------
+    function buildSynthLayer(id, initVol, fadeInSec) {
         const c = ensureContext();
         if (!c) return null;
 
+        const ramp = Math.max(0.5, Number(fadeInSec) || 3.0);
         const layerGain = c.createGain();
         const now = c.currentTime;
         layerGain.gain.setValueAtTime(0.0001, now);
-        layerGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, initVol), now + 0.85);
-        layerGain.connect(waveBus);
+        layerGain.gain.linearRampToValueAtTime(Math.max(0.0001, initVol), now + ramp);
+        layerGain.connect(synthBus);
 
         const nodes = [layerGain];
         const timers = [];
@@ -306,12 +673,23 @@
                 oR.type = "sine"; oR.frequency.value = baseFreq + beatHz;
                 const g = c.createGain();
                 g.gain.value = level;
+
+                // Subtle slow breathing so oscillators feel warm, never rigid or robotic
+                const lfo = c.createOscillator();
+                const lg = c.createGain();
+                lfo.type = "sine";
+                lfo.frequency.value = 0.065;
+                lg.gain.value = level * 0.12;
+                lfo.connect(lg);
+                lg.connect(g.gain);
+                lfo.start();
+
                 oL.connect(merger, 0, 0);
                 oR.connect(merger, 0, 1);
                 merger.connect(g);
                 g.connect(layerGain);
                 oL.start(); oR.start();
-                nodes.push(oL, oR, merger, g);
+                nodes.push(oL, oR, merger, g, lfo, lg);
             } else {
                 addSine(baseFreq, level * 0.5, -0.8);
                 addSine(baseFreq + beatHz, level * 0.5, 0.8);
@@ -334,52 +712,60 @@
             timers.push(() => { alive = false; clearTimeout(tid); });
         }
 
-        if (id === "delta") {
-            addBinaural(128, 4.0, 0.14);
+        if (id === "alpha") {
+            addBinaural(184, 10.0, 0.14);
         } else if (id === "theta") {
-            addBinaural(150, 6.0, 0.13);
-        } else if (id === "alpha") {
-            addBinaural(184, 10.0, 0.12);
+            addBinaural(150, 6.0, 0.14);
+        } else if (id === "delta") {
+            addBinaural(128, 4.0, 0.14);
         } else if (id === "cloud432") {
-            addSine(108.0, 0.11, 0, 0.05, 0.02);
-            addSine(216.0, 0.11, -0.35, 0.067, 0.02);
-            addSine(324.0, 0.065, 0.35, 0.053, 0.015);
-            addSine(432.0, 0.055, 0, 0.079, 0.015);
+            // Subtle, warm 432 Hz tonal layer (not a brainwave)
+            addSine(108.0, 0.09, 0, 0.045, 0.016);
+            addSine(216.0, 0.08, -0.35, 0.06, 0.014);
+            addSine(432.0, 0.045, 0.35, 0.052, 0.01);
         } else if (id === "bowl") {
-            addSine(174.0, 0.08, 0, 0.05, 0.015);
-            const strikeBowl = () => {
+            // Distant Singing Bowl: soft filtered atmospheric layer, never metallic or sharp
+            const bowlFilter = c.createBiquadFilter();
+            bowlFilter.type = "lowpass";
+            bowlFilter.frequency.value = 980;
+            bowlFilter.Q.value = 0.5;
+            bowlFilter.connect(layerGain);
+            nodes.push(bowlFilter);
+
+            const strikeDistantBowl = () => {
                 const t0 = c.currentTime;
-                [[174, 0.18, 7.4], [348.8, 0.075, 5.8], [522.4, 0.035, 4.2]].forEach(([f, pk, dur]) => {
+                // Slow soft attack (0.24s) removes harsh metallic transient
+                [[174, 0.15, 9.5], [348.4, 0.045, 7.2]].forEach(([f, pk, dur]) => {
                     const osc = c.createOscillator();
                     const g = c.createGain();
                     osc.type = "sine";
                     osc.frequency.setValueAtTime(f, t0);
                     g.gain.setValueAtTime(0.0001, t0);
-                    g.gain.exponentialRampToValueAtTime(pk, t0 + 0.07);
+                    g.gain.linearRampToValueAtTime(pk, t0 + 0.26);
                     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
                     osc.connect(g);
-                    g.connect(layerGain);
+                    g.connect(bowlFilter);
                     osc.start(t0);
-                    osc.stop(t0 + dur + 0.12);
+                    osc.stop(t0 + dur + 0.15);
                 });
             };
-            const initTid = setTimeout(() => { if (activeLayers.has(id) && !isPaused) strikeBowl(); }, 350);
+            const initTid = setTimeout(() => { if (activeLayers.has(id) && !isPaused) strikeDistantBowl(); }, 900);
             timers.push(() => clearTimeout(initTid));
-            scheduleRandom(9000, 15000, strikeBowl);
+            scheduleRandom(14000, 22000, strikeDistantBowl);
         }
 
-        return { type: "wave", gainNode: layerGain, nodes, timers, vol: initVol };
+        return { type: "synth", gainNode: layerGain, nodes, timers, vol: initVol };
     }
 
     function teardownLayer(layer, fadeSec) {
         if (!layer) return;
         layer.timers.forEach((stopFn) => { try { stopFn(); } catch (e) {} });
-        const fade = fadeSec || 0.45;
+        const fade = Math.max(0.25, Number(fadeSec) || 1.2);
         try {
             const now = ctx.currentTime;
             layer.gainNode.gain.cancelScheduledValues(now);
             layer.gainNode.gain.setValueAtTime(Math.max(0.0001, layer.gainNode.gain.value), now);
-            layer.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + fade);
+            layer.gainNode.gain.linearRampToValueAtTime(0.0001, now + fade);
         } catch (e) {}
 
         setTimeout(() => {
@@ -396,53 +782,80 @@
                 try { if (n.stop) n.stop(); } catch (e) {}
                 try { n.disconnect(); } catch (e) {}
             });
-        }, Math.round((fade + 0.15) * 1000));
+        }, Math.round((fade + 0.22) * 1000));
     }
 
-    function startTile(id, vol) {
+    // ------------------------------------------
+    // 5. LAYER & PRESET PLAYBACK CONTROLS
+    // ------------------------------------------
+    function enforceMutualBinaural(incomingId) {
+        if (!MUTUAL_BINAURAL_IDS.has(incomingId)) return;
+        MUTUAL_BINAURAL_IDS.forEach((otherId) => {
+            if (otherId !== incomingId && activeLayers.has(otherId)) {
+                stopTile(otherId, 1.5);
+            }
+        });
+    }
+
+    function startTile(id, vol, fadeInSec, keepPresetTag) {
         const tile = TILE_MAP[id];
         if (!tile) return;
-        const targetVol = typeof vol === "number" ? Math.max(0.05, Math.min(1, vol)) : tile.defVol;
+        stopCompetingAudio();
+        enforceMutualBinaural(id);
+
+        const targetVol = typeof vol === "number" ? Math.max(0.02, Math.min(1, vol)) : tile.defVol;
+        if (!keepPresetTag) activePresetId = null;
+
         if (activeLayers.has(id)) {
-            setTileVolume(id, targetVol);
+            setTileVolume(id, targetVol, fadeInSec ? fadeInSec * 0.45 : 0.25);
             return;
         }
+
         isPaused = false;
         fadeMultiplier = 1.0;
-        const layer = tile.type === "mp3" ? buildMp3Layer(tile, targetVol) : buildWaveLayer(id, targetVol);
+        const fade = fadeInSec != null ? fadeInSec : 1.4;
+        const layer = tile.type === "mp3"
+            ? buildMp3Layer(tile, targetVol, fade)
+            : buildSynthLayer(id, targetVol, fade);
+
         if (layer) {
             activeLayers.set(id, layer);
-            applyMasterGain(0.12);
+            applyMasterGain(0.18);
         }
     }
 
-    function stopTile(id) {
+    function stopTile(id, fadeOutSec, keepPresetTag) {
         const layer = activeLayers.get(id);
         if (!layer) return;
+        if (!keepPresetTag) activePresetId = null;
         activeLayers.delete(id);
-        teardownLayer(layer, 0.45);
+        teardownLayer(layer, fadeOutSec != null ? fadeOutSec : 1.0);
+        applyMasterGain(0.2);
     }
 
     function toggleTile(id) {
         if (activeLayers.has(id)) {
-            stopTile(id);
+            stopTile(id, 1.0, false);
             return false;
         }
-        startTile(id);
+        startTile(id, undefined, 1.4, false);
         return true;
     }
 
-    function setTileVolume(id, vol) {
+    function setTileVolume(id, vol, smoothSec) {
         const layer = activeLayers.get(id);
         if (!layer || !ctx) return;
-        const v = Math.max(0.02, Math.min(1, Number(vol) || 0.5));
+        const v = Math.max(0.02, Math.min(1, Number(vol) || 0.2));
         layer.vol = v;
-        layer.gainNode.gain.setTargetAtTime(v, ctx.currentTime, 0.08);
+        const now = ctx.currentTime;
+        layer.gainNode.gain.cancelScheduledValues(now);
+        layer.gainNode.gain.setTargetAtTime(v, now, smoothSec || 0.12);
+        applyMasterGain(0.18);
     }
 
     function setMasterVolume(vol) {
         masterVolume = Math.max(0, Math.min(1, Number(vol) || 0));
-        applyMasterGain(0.08);
+        applyMasterGain(0.10);
     }
 
     function setSmoothRepeat(enabled) {
@@ -461,7 +874,7 @@
     function setPaused(paused) {
         isPaused = Boolean(paused);
         if (ctx && !isPaused && ctx.state === "suspended") ctx.resume().catch(() => {});
-        applyMasterGain(0.2);
+        applyMasterGain(0.35);
 
         activeLayers.forEach((layer) => {
             if (!layer.decks) return;
@@ -470,7 +883,7 @@
                     if (isPaused && layer.decks) {
                         layer.decks.forEach((d) => { try { d.el.pause(); } catch (e) {} });
                     }
-                }, 220);
+                }, 420);
             } else {
                 const activeDeck = layer.getActiveDeck();
                 if (activeDeck) activeDeck.el.play().catch(() => {});
@@ -479,21 +892,77 @@
     }
 
     function clearAll(fadeSec) {
+        activePresetId = null;
+        const fade = fadeSec != null ? fadeSec : 1.2;
         Array.from(activeLayers.keys()).forEach((id) => {
             const layer = activeLayers.get(id);
             activeLayers.delete(id);
-            teardownLayer(layer, fadeSec || 0.4);
+            teardownLayer(layer, fade);
         });
         fadeMultiplier = 1.0;
         isPaused = false;
     }
 
-    function applyMix(layersObj) {
-        clearAll(0.3);
-        if (!layersObj || typeof layersObj !== "object") return;
+    // Smooth 3.5s crossfade into a preset or custom layer map (zero duplicate instances)
+    function applyMix(layersObj, presetId, crossfadeSec) {
+        const cf = crossfadeSec != null ? crossfadeSec : 3.5;
+        if (!layersObj || typeof layersObj !== "object") {
+            clearAll(cf);
+            return;
+        }
+
+        stopCompetingAudio();
+        isPaused = false;
+        fadeMultiplier = 1.0;
+
+        // Guarantee Delta is never auto-activated in any preset, and Alpha/Theta never overlap
+        const cleanLayers = {};
+        let binauralSeen = false;
         Object.entries(layersObj).forEach(([id, v]) => {
-            if (TILE_MAP[id]) startTile(id, Number(v));
+            if (!TILE_MAP[id]) return;
+            if (presetId && id === "delta") return;
+            if (MUTUAL_BINAURAL_IDS.has(id)) {
+                if (binauralSeen) return;
+                binauralSeen = true;
+            }
+            cleanLayers[id] = Math.max(0.02, Math.min(1, Number(v) || TILE_MAP[id].defVol));
         });
+
+        // 1. Fade out layers not in target mix
+        Array.from(activeLayers.keys()).forEach((id) => {
+            if (!Object.prototype.hasOwnProperty.call(cleanLayers, id)) {
+                stopTile(id, cf, true);
+            }
+        });
+
+        // 2. Smoothly ramp existing shared layers OR fade in new layers
+        Object.entries(cleanLayers).forEach(([id, targetVol]) => {
+            if (activeLayers.has(id)) {
+                const layer = activeLayers.get(id);
+                if (layer.decks) {
+                    const ad = layer.getActiveDeck();
+                    if (ad && ad.el.paused) ad.el.play().catch(() => {});
+                }
+                setTileVolume(id, targetVol, cf * 0.35);
+            } else {
+                startTile(id, targetVol, cf, true);
+            }
+        });
+
+        activePresetId = presetId || null;
+        applyMasterGain(0.25);
+        notifyChange();
+    }
+
+    function togglePreset(presetId) {
+        const preset = PRESET_MAP[presetId];
+        if (!preset) return;
+        if (activePresetId === presetId && activeLayers.size > 0) {
+            setPaused(!isPaused);
+            notifyChange();
+            return;
+        }
+        applyMix(preset.layers, preset.id, 3.5);
     }
 
     function getSnapshot() {
@@ -502,6 +971,7 @@
         return {
             layers,
             activeCount: activeLayers.size,
+            activePresetId,
             masterVolume,
             isPaused,
             smoothRepeat
@@ -513,13 +983,16 @@
         return () => changeListeners.delete(fn);
     }
 
-    window.addEventListener("beforeunload", () => clearAll(0.1));
+    window.addEventListener("beforeunload", () => clearAll(0.15));
 
     window.FocusFlowSleepAudio = {
-        GROUPS: SLEEP_GROUPS,
+        CATEGORIES: GARDEN_CATEGORIES,
+        PRESETS: GARDEN_PRESETS,
+        PRESET_MAP,
+        GROUPS: AUDIO_GROUPS,
         TILES: ALL_TILES,
         TILE_MAP,
-        STARTER_MIXES,
+        STARTER_MIXES: GARDEN_PRESETS,
         ensureContext,
         startTile,
         stopTile,
@@ -532,6 +1005,7 @@
         setPaused,
         clearAll,
         applyMix,
+        togglePreset,
         getSnapshot,
         onChange
     };
