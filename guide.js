@@ -1,1569 +1,915 @@
 // ==========================================
-// FOCUSFLOW STUDY ASSISTANT & USER GUIDE (guide.js — v47)
-// Native Click (100% Reliable in Mobile & Desktop Mode — Zero Drag/Tap Conflict)
-// Crash-Safe Data Guards • Global Sidebar Blur Fix • Quiet Mode • Edge Dock
+// FOCUSFLOW BIKU CO-PILOT UI & SMART GUIDE (guide.js — v57)
+// Permanent Top-Right Navbar Button (Install App -> BIKU -> Settings -> Themes)
+// Anchored Text Popup Bubble • Desktop Right Panel & Mobile Bottom Sheet
+// Local PWA Guardian Notifications Toggle & Test • 4 Tabs (Status, Solve, Coach, Guide)
+// 100% Offline-First • Text-Only (Zero Voice/TTS)
 // ==========================================
 (function () {
-    if (window.FocusFlowGuide) return;
+    if (window.FocusFlowGuide && window.FocusFlowGuide.__v57) return;
 
-    const CHAPTERS = [
+    const ASSET_VER = "57";
+    const AVATAR_SRC = "guideboyface.png";
+
+    function esc(str) {
+        if (typeof escapeHTML === "function") return escapeHTML(str);
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // ------------------------------------------
+    // 1. AUTO-LOAD biku.css & biku-engine.js
+    // ------------------------------------------
+    function ensureBikuCSS() {
+        if (document.querySelector('link[href*="biku.css"]')) return;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = `biku.css?v=${ASSET_VER}`;
+        document.head.appendChild(link);
+    }
+
+    function ensureBikuEngine() {
+        if (window.FocusFlowBikuEngine && window.FocusFlowBikuEngine.__v57 && window.FocusFlowBikuBridge) {
+            return Promise.resolve(true);
+        }
+        return new Promise((resolve) => {
+            const s = document.createElement("script");
+            s.src = `biku-engine.js?v=${ASSET_VER}`;
+            s.onload = () => resolve(Boolean(window.FocusFlowBikuEngine));
+            s.onerror = () => resolve(false);
+            document.head.appendChild(s);
+        });
+    }
+
+    // ------------------------------------------
+    // 2. SMART APP GUIDE INDEX (LOCAL SEARCHABLE, PAGE-AWARE)
+    // ------------------------------------------
+    const GUIDE_SECTIONS = [
         {
-            id: "welcome",
-            num: "01",
-            tab: "Welcome",
-            title: "Welcome to FocusFlow",
-            speech: "FocusFlow brings your study timer, task list, daily habits, mindfulness tools, and progress reports into one offline workspace.",
-            points: [
+            page: "index.html",
+            pageName: "Study Timer",
+            topics: [
                 {
-                    head: "One Workspace for Studying",
-                    html: "Manage your <mark class='biku-hl'>study timer, tasks, habits, and audio</mark> in one place instead of switching between separate apps."
+                    title: "Pomodoro & Focus Flow",
+                    body: "Use Pomodoro for structured study/break intervals (default 25/5) or switch to Focus Flow for an open-ended stopwatch that logs when you tap Finish & Save."
                 },
                 {
-                    head: "Built for Low Distraction",
-                    html: "Clean layouts, optional <mark class='biku-hl'>Strict Mode</mark>, and rest-day streak protection help you stay consistent without clutter."
+                    title: "Strict Mode Lock",
+                    body: "Strict Pomodoro locks a 50m study + 10m break cycle; Strict Flow enforces a 60m minimum before saving. Biku stays completely silent while your timer runs."
                 },
                 {
-                    head: "Offline-First &amp; Ad-Free",
-                    html: "All sessions, tasks, habits, and <mark class='biku-hl'>30 achievement badges</mark> save locally first so the app works reliably offline."
-                },
-                {
-                    head: "Quick Access on Every Page",
-                    html: "Tap the <mark class='biku-hl'>Biku</mark> icon on any screen to view your <mark class='biku-hl'>Daily Summary</mark>, add a task, or open the User Guide."
+                    title: "Subjects & Daily Goal",
+                    body: "Pick or manage custom color-coded subjects before starting. Tap any goal preset (2h–10h or custom) to track daily progress on your Home bar."
                 }
             ]
         },
         {
-            id: "timer",
-            num: "02",
-            tab: "Timer",
-            title: "Study Timer",
-            speech: "Track your daily study hours, choose a session mode, assign a subject, and enter a distraction-free study view.",
-            points: [
+            page: "todo.html",
+            pageName: "To-Do & Habits",
+            topics: [
                 {
-                    head: "2-Hour Stage Indicator",
-                    html: "The clock border shifts color every <mark class='biku-hl'>2 hours</mark> across 6 stages — from Emerald (0–2h) up to Gold (10–12h+)."
+                    title: "Priority Numbering (#1–#6)",
+                    body: "Tag tasks with #1 (Red) through #6 (Blue) so the most important work always sorts to the top. Tap any # badge to reprioritize instantly."
                 },
                 {
-                    head: "Normal &amp; Strict Modes",
-                    html: "Choose <mark class='biku-hl'>Pomodoro</mark> or <mark class='biku-hl'>Focus Flow</mark>. Enable <mark class='biku-hl'>Strict Mode</mark> to lock exits until your planned block finishes."
+                    title: "Deadlines & Timed Progress",
+                    body: "Set Today or Tomorrow deadlines (Green >12h, Yellow <=12h, Orange <=6h, Red <=3h) and estimated hours. Launching via Focus ▶ auto-credits study minutes back to the task."
                 },
                 {
-                    head: "Study Themes",
-                    html: "Preview or study inside <mark class='biku-hl'>Lone Boy</mark>, <mark class='biku-hl'>Pixel Express</mark>, or <mark class='biku-hl'>Skyline Observatory</mark>. The assistant automatically stays quiet while the timer runs."
-                },
-                {
-                    head: "Quick Dashboard Cards",
-                    html: "Check live previews of your <mark class='biku-hl'>Reports</mark>, <mark class='biku-hl'>To-Do</mark>, <mark class='biku-hl'>Habits</mark>, and <mark class='biku-hl'>Session Timeline</mark> below today's overview."
+                    title: "Habit Streaks & Dot Sheets",
+                    body: "Check off daily habits to light each flame and fill the 14–21 day dot grid. Completing every habit in a day builds your Perfect Day streak."
                 }
             ]
         },
         {
-            id: "todo",
-            num: "03",
-            tab: "To-Do &amp; Habits",
-            title: "To-Do &amp; Daily Habits",
-            speech: "Organize daily tasks by priority on the left and track recurring daily habits on the right.",
-            points: [
+            page: "zen.html",
+            pageName: "Garden Space (Mindfulness)",
+            topics: [
                 {
-                    head: "Numbered Task Priorities",
-                    html: "Tap <mark class='biku-hl'>#</mark> on any active task to assign a rank (<mark class='biku-hl'>#1, #2, #3</mark>). Ranked tasks automatically sort to the top of your list."
+                    title: "Meditation & Box Breathing",
+                    body: "Switch between Meditation (3–60m) and Box Breathing (5–20 cycles of 4-4-4-4). Finishing blooms a tree in your Living Grove; quitting early leaves a withered twig."
                 },
                 {
-                    head: "Swipe Controls &amp; Focus ▶",
-                    html: "<mark class='biku-hl'>Swipe right</mark> to complete, <mark class='biku-hl'>swipe left</mark> to delete (with Undo), or tap <mark class='biku-hl'>Focus ▶</mark> to start a timer for that task."
+                    title: "15 Harmonic Audio Presets",
+                    body: "Open Garden Audio for 15 curated presets led by Featured Mindfulness (Breathing & Meditation) plus Mindful Escape, Light Relaxation, Focus, and Concentration."
                 },
                 {
-                    head: "Habit Tracking &amp; Dot Grids",
-                    html: "Tap <mark class='biku-hl'>✓</mark> each day to log a habit and fill its history grid. Use <mark class='biku-hl'>✎</mark> to rename a habit or change its color without losing history."
-                },
-                {
-                    head: "Perfect Day Streak",
-                    html: "Complete every habit on your list in a single day to extend your <mark class='biku-hl'>Perfect Day Streak</mark>."
+                    title: "Living Zen Garden",
+                    body: "Pick from 12 tree species and browse your 10-tree Living Grove filtered by Today, Week, or All Time."
                 }
             ]
         },
         {
-            id: "zen",
-            num: "04",
-            tab: "Mindfulness",
-            title: "Mindfulness &amp; Audio",
-            speech: "Take structured breaks with meditation timers, box breathing, pixel trees, and background soundscapes.",
-            points: [
+            page: "sleep-space.html",
+            pageName: "Sleep Space",
+            topics: [
                 {
-                    head: "Meditation &amp; 12 Tree Species",
-                    html: "Select <mark class='biku-hl'>3m–60m</mark> and choose from 12 tree species. Completed sessions add a full-grown tree to your <mark class='biku-hl'>Zen Garden</mark>."
+                    title: "Auto-Flow ASMR Journeys",
+                    body: "Tap the A-S-M-R night-sky card to launch 4 curated journeys that smoothly crossfade across triggers with Prev/Next controls."
                 },
                 {
-                    head: "Box Breathing (4-4-4-4)",
-                    html: "Choose <mark class='biku-hl'>5× to 20×</mark> breathing cycles. Tap the breathing card to flip it and check your plant's growth stage."
+                    title: "Star Trigger Mixer (11 Sounds)",
+                    body: "Layer brushing, sensory foam, tapping, and soft mouth triggers independently with per-sound volume sliders."
                 },
                 {
-                    head: "Acoustic Soundscapes &amp; Smooth Repeat",
-                    html: "Open <mark class='biku-hl'>Music</mark> to combine acoustic tracks, special soundscapes, and sleep waves with <mark class='biku-hl'>Smooth Repeat</mark> and a 30s fade-out timer."
-                },
-                {
-                    head: "Daily Reading",
-                    html: "A short reflection unlocks each day (<mark class='biku-hl'>Day 1 to 62</mark>) under Inspiring Articles."
+                    title: "Sleep Timer & Bedside Dim",
+                    body: "Set a 15–60m fade-out timer (30s gentle fade) and tap ☽ Dim for a dark OLED bedside clock."
                 }
             ]
         },
         {
-            id: "analytics",
-            num: "05",
-            tab: "Analytics",
-            title: "Analytics &amp; Calendar",
-            speech: "Review your study history, daily averages, subject distribution, and streak records.",
-            points: [
+            page: "analytics.html",
+            pageName: "Analytics",
+            topics: [
                 {
-                    head: "Key Metrics",
-                    html: "Track your <mark class='biku-hl'>Current Streak</mark>, Total Focus Time, Completed Sessions, and daily averages at the top of the page."
+                    title: "Monthly Heatmap & Timeline",
+                    body: "Tap any past or current date to inspect its exact session timeline and vertical subject mix. Delete erroneous logs directly with ✕."
                 },
                 {
-                    head: "Study Activity Heatmap",
-                    html: "Each calendar tile is shaded by total study hours. Select any date to view its individual session logs."
+                    title: "Streaks & Day Off Quota (7/mo)",
+                    body: "Marking a planned Day Off (✈️) protects your study streak up to 7 times per calendar month."
                 },
                 {
-                    head: "Day Off Protection",
-                    html: "Mark planned rest days as <mark class='biku-hl'>Day Off</mark> so your study streak remains intact."
-                },
-                {
-                    head: "Subject Breakdown &amp; Yearly View",
-                    html: "Inspect your <mark class='biku-hl'>Subject Mix</mark> bar or select any month in the Yearly Overview to view that month's calendar."
+                    title: "Yearly Overview",
+                    body: "Tap any past or current month card in the 12-month grid to jump straight to that month's detailed calendar."
                 }
             ]
         },
         {
-            id: "report",
-            num: "06",
-            tab: "Reports",
-            title: "Study Reports",
-            speech: "Review weekly, monthly, and yearly summaries as animated recaps that you can replay or export.",
-            points: [
+            page: "report.html",
+            pageName: "Reports",
+            topics: [
                 {
-                    head: "Weekly, Monthly &amp; Yearly Views",
-                    html: "Switch report ranges and use the navigation arrows to review earlier periods."
+                    title: "9-Scene Retro Reports",
+                    body: "Switch between Weekly, Monthly, and Yearly animated recaps covering total time, heatmaps, weekday patterns, and top 5 labels."
                 },
                 {
-                    head: "Visual Themes &amp; Audio",
-                    html: "Choose a background scene and soundtrack to accompany your report playback."
-                },
-                {
-                    head: "Sample Preview",
-                    html: "Select <mark class='biku-hl'>Preview Sample</mark> at any time to see how a completed report looks."
-                },
-                {
-                    head: "Video Export",
-                    html: "Use <mark class='biku-hl'>Download Video</mark> to save a copy of your study summary to your device."
+                    title: "Video & Receipt Export",
+                    body: "Download the full 9-scene recap with retro audio as a .webm video, or save Scene 9's thermal summary receipt as a PNG."
                 }
             ]
         },
         {
-            id: "settings",
-            num: "07",
-            tab: "Settings",
-            title: "Settings &amp; Sync",
-            speech: "Configure timer durations, audio preferences, color themes, and cloud backup.",
-            points: [
+            page: "achievements.html",
+            pageName: "Achievements",
+            topics: [
                 {
-                    head: "Timer &amp; Sound Preferences",
-                    html: "Set custom <mark class='biku-hl'>Focus</mark>, <mark class='biku-hl'>Short Break</mark>, and <mark class='biku-hl'>Long Break</mark> intervals, daily goals, and notification chimes."
-                },
-                {
-                    head: "Color Themes",
-                    html: "Use the <mark class='biku-hl'>palette icon</mark> in the top bar to switch themes. Your selection is saved across reloads."
-                },
-                {
-                    head: "Cloud Sync",
-                    html: "Sign in through Settings to keep your <mark class='biku-hl'>sessions, tasks, habits, Day Off dates, and Zen Garden</mark> synced across devices."
-                },
-                {
-                    head: "Install as App",
-                    html: "Use <mark class='biku-hl'>Install App</mark> to add FocusFlow to your home screen for quick offline access."
+                    title: "Milestones & Badges",
+                    body: "Unlock badges automatically as your total focus hours, streaks, mindfulness trees, and habit consistency grow."
                 }
             ]
         }
     ];
 
-    // ==========================================
-    // DEFENSIVE DATA HELPERS (CRASH-SAFE)
-    // ==========================================
-    function readJSON(key, fb) {
-        try {
-            const raw = localStorage.getItem(key);
-            if (!raw) return fb;
-            const parsed = JSON.parse(raw);
-            return parsed === null || parsed === undefined ? fb : parsed;
-        } catch (e) { return fb; }
+    // ------------------------------------------
+    // 3. UI STATE & DOM REFERENCES
+    // ------------------------------------------
+    let activeTab = "status";
+    let selectedProblemId = "";
+    let guideQuery = "";
+    let isPanelOpen = false;
+    let isBubbleOpen = false;
+    let statusToastTimer = null;
+
+    let navBtnEl = null;
+    let bubbleEl = null;
+    let backdropEl = null;
+    let panelBodyEl = null;
+    let panelStatusEl = null;
+
+    function getEngine() { return window.FocusFlowBikuEngine || null; }
+    function getBridge() { return window.FocusFlowBikuBridge || null; }
+
+    function showPanelStatus(msg) {
+        if (!panelStatusEl || !msg) return;
+        panelStatusEl.textContent = msg;
+        panelStatusEl.classList.remove("hidden");
+        clearTimeout(statusToastTimer);
+        statusToastTimer = setTimeout(() => {
+            panelStatusEl?.classList.add("hidden");
+        }, 3800);
     }
 
-    function writeJSON(key, val) {
-        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
-    }
-
-    function esc(str) {
-        return String(str || "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-    }
-
-    function getLocalDateStr(dObj) {
-        if (typeof getLocalDateKey === "function") return getLocalDateKey(dObj);
-        const d = dObj ? new Date(dObj) : new Date();
-        const p = (n) => String(n).padStart(2, "0");
-        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-    }
-
-    function fmtMins(m) {
-        const mins = Math.max(0, Math.floor(Number(m) || 0));
-        const h = Math.floor(mins / 60);
-        const r = mins % 60;
-        if (h === 0) return `${r}m`;
-        return r === 0 ? `${h}h` : `${h}h ${r}m`;
-    }
-
-    function detectPageId() {
-        const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "index.html";
-        if (file === "welcome.html") return "welcome";
-        if (file === "todo.html") return "todo";
-        if (file === "zen.html") return "zen";
-        if (file === "analytics.html") return "analytics";
-        if (file === "report.html") return "report";
-        if (file === "achievements.html") return "achievements";
-        if (file === "settings.html") return "settings";
-        return "timer";
-    }
-
-    function isTimerActivelyRunning() {
-        if (document.body.classList.contains("timer-running")) return true;
-        if (window.FocusFlowEngine && typeof window.FocusFlowEngine.isRunning === "function") {
-            try { return Boolean(window.FocusFlowEngine.isRunning()); } catch (e) {}
-        }
-        const eng = readJSON("ff_unified_engine", {});
-        return Boolean(eng && (eng.flowRunning || eng.pomoRunning));
-    }
-
-    function getDailySummary() {
-        const fallback = {
-            todayStudyMins: 0, dailyGoalMins: 360, goalReached: false, streak: 0,
-            activeTasksCount: 0, doneTasksCount: 0, topTask: null,
-            habitsTotal: 0, habitsDoneToday: 0, habitsLeft: 0, allHabitsDone: false,
-            monthDayOffs: 0, savedMixes: [], nextBadge: null, nextStageMins: 120, nextStageLabel: "2–4h Stage"
-        };
-
-        try {
-            const today = getLocalDateStr();
-            const rawLogs = readJSON("ff_history", []);
-            const logs = Array.isArray(rawLogs) ? rawLogs : [];
-            const dateMinsMap = {};
-            let totalStudyMinsAll = 0;
-
-            for (let i = 0; i < logs.length; i++) {
-                const item = logs[i];
-                if (!item || !item.date) continue;
-                const m = Math.max(0, Number(item.minutes) || 0);
-                dateMinsMap[item.date] = (dateMinsMap[item.date] || 0) + m;
-                totalStudyMinsAll += m;
-            }
-
-            const eng = readJSON("ff_unified_engine", {});
-            let liveExtraSec = Math.max(0, Number(eng && eng.flowAccumSec) || 0);
-            if (eng && eng.flowRunning && eng.flowStartedAt) {
-                liveExtraSec += Math.max(0, Math.floor((Date.now() - eng.flowStartedAt) / 1000));
-            }
-
-            const todayStudyMins = (dateMinsMap[today] || 0) + Math.floor(liveExtraSec / 60);
-            const dailyGoalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
-
-            const rawOff = readJSON("ff_day_off_v1", {});
-            const offSet = new Set(
-                Array.isArray(rawOff)
-                    ? rawOff
-                    : (rawOff && typeof rawOff === "object" ? Object.keys(rawOff).filter((k) => Boolean(rawOff[k])) : [])
-            );
-            const monthPrefix = today.slice(0, 7);
-            let monthDayOffs = 0;
-            offSet.forEach((k) => { if (String(k).startsWith(monthPrefix)) monthDayOffs++; });
-
-            let streak = 0;
-            const dCursor = new Date();
-            if (!(todayStudyMins > 0 || offSet.has(today))) {
-                dCursor.setDate(dCursor.getDate() - 1);
-            }
-            for (let i = 0; i < 400; i++) {
-                const k = getLocalDateStr(dCursor);
-                const hasStudy = k === today ? todayStudyMins > 0 : (dateMinsMap[k] || 0) > 0;
-                if (hasStudy) {
-                    streak++;
-                    dCursor.setDate(dCursor.getDate() - 1);
-                } else if (offSet.has(k)) {
-                    dCursor.setDate(dCursor.getDate() - 1);
-                } else {
-                    break;
-                }
-            }
-
-            const rawTasks = readJSON("ff_todo_tasks_v1", []);
-            const tasks = Array.isArray(rawTasks) ? rawTasks : [];
-            const activeTasks = tasks.filter((t) => t && !t.done);
-            const doneTasksCount = tasks.filter((t) => t && t.done).length;
-            const topTask = activeTasks.slice().sort((a, b) => (a.priority || 9999) - (b.priority || 9999))[0] || null;
-
-            const hbStore = readJSON("ff_habits_v1", {});
-            const hbList = (hbStore && Array.isArray(hbStore.habits)) ? hbStore.habits : [];
-            const habitsDoneToday = hbList.filter((h) => h && h.history && h.history[today]).length;
-            const habitsLeft = Math.max(0, hbList.length - habitsDoneToday);
-            let totalHabitCheckins = 0;
-            hbList.forEach((h) => {
-                if (h && h.history && typeof h.history === "object") {
-                    Object.values(h.history).forEach((v) => { if (v) totalHabitCheckins++; });
-                }
-            });
-
-            const zenState = readJSON("ff_zen_v1", {});
-            const savedMixes = (zenState && Array.isArray(zenState.savedMixes)) ? zenState.savedMixes.filter((m) => m && typeof m === "object") : [];
-            let zenTrees = 0;
-            if (zenState && zenState.counts && typeof zenState.counts === "object") {
-                zenTrees = Object.values(zenState.counts).reduce((s, n) => s + (Number(n) || 0), 0);
-            }
-
-            let nextBadge = null;
-            if (window.FocusFlowBadges && typeof window.FocusFlowBadges.evaluate === "function") {
-                try {
-                    const ev = window.FocusFlowBadges.evaluate();
-                    const locked = (ev && Array.isArray(ev.items) ? ev.items : []).filter((x) => x && !x.unlocked);
-                    locked.sort((a, b) => (b.pct || 0) - (a.pct || 0));
-                    if (locked[0]) {
-                        nextBadge = {
-                            name: String(locked[0].name || "Badge"),
-                            pct: Number(locked[0].pct) || 0,
-                            cur: locked[0].unit === "h" ? `${(Number(locked[0].cur) || 0).toFixed(1)}h` : `${Math.floor(Number(locked[0].cur) || 0)}`,
-                            target: locked[0].unit === "h" ? `${locked[0].target}h` : `${locked[0].target} ${locked[0].unit || ""}`.trim()
-                        };
-                    }
-                } catch (e) {}
-            } else {
-                const studyHrs = (totalStudyMinsAll + Math.floor(liveExtraSec / 60)) / 60;
-                const candidates = [
-                    { name: "Hawkeye", cur: studyHrs, target: 1, unit: "h" },
-                    { name: "Black Widow", cur: studyHrs, target: 5, unit: "h" },
-                    { name: "Falcon", cur: studyHrs, target: 15, unit: "h" },
-                    { name: "Ant-Man", cur: studyHrs, target: 30, unit: "h" },
-                    { name: "Winter Soldier", cur: studyHrs, target: 60, unit: "h" },
-                    { name: "Spider-Man", cur: studyHrs, target: 100, unit: "h" },
-                    { name: "Black Panther", cur: studyHrs, target: 200, unit: "h" },
-                    { name: "Kate Bishop", cur: doneTasksCount, target: 5, unit: "tasks" },
-                    { name: "Ms. Marvel", cur: doneTasksCount, target: 25, unit: "tasks" },
-                    { name: "Okoye", cur: totalHabitCheckins, target: 7, unit: "check-ins" },
-                    { name: "Nebula", cur: totalHabitCheckins, target: 30, unit: "check-ins" },
-                    { name: "Baby Groot", cur: zenTrees, target: 1, unit: "trees" },
-                    { name: "Mantis", cur: zenTrees, target: 10, unit: "trees" }
-                ].filter((c) => c.cur < c.target).map((c) => ({
-                    name: c.name,
-                    pct: Math.min(99, Math.round((c.cur / c.target) * 100)),
-                    cur: c.unit === "h" ? `${c.cur.toFixed(1)}h` : `${Math.floor(c.cur)}`,
-                    target: c.unit === "h" ? `${c.target}h` : `${c.target} ${c.unit}`
-                }));
-                candidates.sort((a, b) => b.pct - a.pct);
-                nextBadge = candidates[0] || null;
-            }
-
-            const stageStep = Math.floor(todayStudyMins / 120);
-            const nextStageMins = stageStep >= 5 ? 0 : (stageStep + 1) * 120 - todayStudyMins;
-            const stageNames = ["0–2h Stage", "2–4h Stage", "4–6h Stage", "6–8h Stage", "8–10h Stage", "10–12h+ Stage"];
-            const nextStageLabel = stageNames[Math.min(5, stageStep + 1)];
-
-            return {
-                todayStudyMins,
-                dailyGoalMins,
-                goalReached: todayStudyMins >= dailyGoalMins,
-                streak,
-                activeTasksCount: activeTasks.length,
-                doneTasksCount,
-                topTask,
-                habitsTotal: hbList.length,
-                habitsDoneToday,
-                habitsLeft,
-                allHabitsDone: hbList.length > 0 && habitsLeft === 0,
-                monthDayOffs,
-                savedMixes,
-                nextBadge,
-                nextStageMins,
-                nextStageLabel
-            };
-        } catch (e) {
-            return fallback;
-        }
-    }
-
-    function buildPageStatus(pageId, summary) {
-        const topTaskTitle = summary.topTask ? String(summary.topTask.title || summary.topTask.text || "Task") : "";
-        const topTaskPrio = summary.topTask && summary.topTask.priority ? `#${summary.topTask.priority} ` : "";
-
-        if (pageId === "timer") {
-            if (summary.todayStudyMins === 0) {
-                return {
-                    tag: "STUDY STATUS",
-                    msg: topTaskTitle
-                        ? `Next up: ${topTaskPrio}"${esc(topTaskTitle.slice(0, 36))}".`
-                        : "No study time logged yet today. Start a Pomodoro or Focus Flow session when ready."
-                };
-            }
-            if (summary.goalReached) {
-                return {
-                    tag: "DAILY GOAL MET",
-                    msg: `You have reached your ${fmtMins(summary.dailyGoalMins)} daily target (${fmtMins(summary.todayStudyMins)} logged). Take a short break before your next session.`
-                };
-            }
-            if (summary.nextStageMins > 0) {
-                return {
-                    tag: "NEXT STAGE",
-                    msg: `${fmtMins(summary.nextStageMins)} remaining to reach the ${summary.nextStageLabel} (${fmtMins(summary.todayStudyMins)} / ${fmtMins(summary.dailyGoalMins)} daily goal).`
-                };
-            }
-            return {
-                tag: "MILESTONE REACHED",
-                msg: `${fmtMins(summary.todayStudyMins)} logged today (10–12h+ stage). Remember to rest your eyes between sessions.`
-            };
-        }
-
-        if (pageId === "todo") {
-            if (summary.allHabitsDone && summary.activeTasksCount === 0 && summary.doneTasksCount > 0) {
-                return { tag: "ALL COMPLETE", msg: "All scheduled tasks and daily habits for today are finished." };
-            }
-            if (summary.habitsLeft > 0) {
-                return {
-                    tag: "HABITS",
-                    msg: `${summary.habitsLeft} habit${summary.habitsLeft === 1 ? "" : "s"} remaining today.${topTaskTitle ? ` Top task: "${esc(topTaskTitle.slice(0, 28))}".` : ""}`
-                };
-            }
-            if (topTaskTitle) {
-                return {
-                    tag: "TOP PRIORITY",
-                    msg: `${topTaskPrio}"${esc(topTaskTitle.slice(0, 38))}" — tap Focus ▶ on the task to launch the timer.`
-                };
-            }
-            return { tag: "TO-DO LIST", msg: "Add your tasks and assign #1, #2, #3 priority numbers to keep key work at the top." };
-        }
-
-        if (pageId === "zen") {
-            if (summary.savedMixes.length > 0) {
-                const mixName = String(summary.savedMixes[0].name || "Saved Mix");
-                return {
-                    tag: "AUDIO READY",
-                    msg: `Resume your saved "${esc(mixName)}" mix or start a 2-minute Box Breathing break.`
-                };
-            }
-            return {
-                tag: "BREAK SUGGESTION",
-                msg: "A 2-minute Box Breathing session is a quick way to reset between study blocks."
-            };
-        }
-
-        if (pageId === "analytics") {
-            return {
-                tag: "STREAK STATUS",
-                msg: summary.streak > 0
-                    ? `Current study streak: ${summary.streak} day${summary.streak === 1 ? "" : "s"} (${summary.monthDayOffs} Day Off${summary.monthDayOffs === 1 ? "" : "s"} marked this month).`
-                    : "Complete a study session today to start a new streak."
-            };
-        }
-
-        if (pageId === "achievements") {
-            if (summary.nextBadge) {
-                return {
-                    tag: "NEXT BADGE",
-                    msg: `Closest unlock: ${esc(summary.nextBadge.name)} (${summary.nextBadge.cur} / ${summary.nextBadge.target} • ${summary.nextBadge.pct}%).`
-                };
-            }
-            return { tag: "ACHIEVEMENTS", msg: "Select any unlocked badge to replay its animation." };
-        }
-
-        return {
-            tag: "TODAY'S SUMMARY",
-            msg: `${fmtMins(summary.todayStudyMins)} studied today • ${summary.streak}d streak • ${summary.activeTasksCount} pending task${summary.activeTasksCount === 1 ? "" : "s"}.`
-        };
-    }
-
-    // ==========================================
-    // SELF-CONTAINED STYLES
-    // ==========================================
-    function injectBikuStyles() {
-        if (document.getElementById("biku-self-styles")) return;
-        const css = `
-            /* Global mobile sidebar stacking fix across all pages */
-            .app-frame {
-                z-index: auto !important;
-                isolation: auto !important;
-                transform: none !important;
-            }
-            .sidebar-backdrop { z-index: 850 !important; }
-            .app-sidebar { z-index: 950 !important; }
-            .modal-backdrop { z-index: 1500 !important; }
-
-            /* Hide floating Biku whenever mobile sidebar or study stage is open */
-            body.stage-open .biku-float-wrap,
-            body.sidebar-open .biku-float-wrap,
-            body.ff-drawer-open .biku-float-wrap {
-                opacity: 0 !important;
-                pointer-events: none !important;
-                transform: scale(0.84) !important;
-            }
-
-            /* Floating Biku stays cleanly below modals and sidebars */
-            .biku-float-wrap {
-                position: fixed;
-                bottom: 20px;
-                z-index: 780;
-                display: flex;
-                align-items: center;
-                user-select: none;
-                -webkit-user-select: none;
-                transition: opacity 0.2s ease, transform 0.2s ease;
-            }
-            .biku-float-wrap.is-side-right { right: 14px; left: auto; }
-            .biku-float-wrap.is-side-left  { left: 14px; right: auto; }
-            .biku-float-wrap.is-minimized.is-side-right { right: 2px; }
-            .biku-float-wrap.is-minimized.is-side-left  { left: 2px; }
-
-            .biku-float-wrap.is-quiet-mode {
-                opacity: 0.42;
-                filter: saturate(0.65);
-            }
-            .biku-float-wrap.is-quiet-mode:hover { opacity: 0.88; }
-            .biku-float-wrap.is-quiet-mode .biku-float-btn { animation: none !important; }
-
-            .biku-edge-tab {
-                display: none;
-                align-items: center;
-                justify-content: center;
-                padding: 9px 7px;
-                border-radius: 10px;
-                background: var(--surface);
-                color: var(--accent);
-                border: 2px solid var(--accent);
-                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-                font-family: "Silkscreen", monospace;
-                font-size: 0.52rem;
-                writing-mode: vertical-rl;
-                letter-spacing: 1px;
-                cursor: pointer;
-                touch-action: manipulation;
-            }
-            .biku-float-wrap.is-minimized .biku-float-btn { display: none !important; }
-            .biku-float-wrap.is-minimized .biku-edge-tab { display: inline-flex; }
-
-            .biku-float-btn {
-                position: relative;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 3px;
-                background: transparent;
-                border: none;
-                padding: 4px;
-                cursor: pointer;
-                touch-action: manipulation;
-                animation: bikuGentleBob 3.4s ease-in-out infinite;
-                transition: transform 0.14s ease;
-            }
-            .biku-float-btn:active { transform: scale(0.95); }
-            @keyframes bikuGentleBob {
-                0%, 100% { transform: translateY(0); }
-                50% { transform: translateY(-4px); }
-            }
-
-            .biku-face-ring {
-                width: 52px;
-                height: 52px;
-                border-radius: 50%;
-                background: #ffffff;
-                border: 3px solid var(--biku-ring-col, var(--accent));
-                outline: 2px solid var(--biku-outer, var(--ink, var(--border)));
-                box-shadow: 0 0 0 3px var(--biku-ring-glow, var(--accent-soft)), 0 6px 16px rgba(0, 0, 0, 0.24);
-                overflow: hidden;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                flex-shrink: 0;
-                transition: border-color 0.3s ease, box-shadow 0.3s ease;
-            }
-            .biku-float-wrap.state-streak .biku-face-ring {
-                --biku-ring-col: #2fbf8f;
-                --biku-ring-glow: rgba(47, 191, 143, 0.28);
-            }
-            .biku-float-wrap.state-goal .biku-face-ring {
-                --biku-ring-col: #f5b041;
-                --biku-ring-glow: rgba(245, 176, 65, 0.34);
-            }
-            .biku-float-wrap.state-focusing .biku-face-ring {
-                --biku-ring-col: #64748b;
-                --biku-ring-glow: rgba(100, 116, 139, 0.18);
-            }
-
-            .biku-face-ring.is-sm { width: 42px; height: 42px; border-width: 2.5px; }
-            .biku-face-img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                object-position: center 20%;
-                display: block;
-                pointer-events: none;
-            }
-            .biku-face-img.is-fallback-full {
-                object-position: 48% 10%;
-                transform-origin: 48% 12%;
-                transform: scale(2.45);
-            }
-
-            .biku-float-badge {
-                font-family: "Silkscreen", monospace;
-                font-size: 0.45rem;
-                letter-spacing: 0.5px;
-                padding: 2px 7px;
-                border-radius: 5px;
-                background: var(--biku-ring-col, var(--accent));
-                color: var(--accent-text, #fff);
-                border: 1.5px solid var(--biku-outer, var(--ink, var(--border)));
-                line-height: 1.1;
-            }
-
-            .biku-frosted-backdrop {
-                position: fixed;
-                inset: 0;
-                z-index: 1600;
-                background: rgba(12, 16, 22, 0.60);
-                backdrop-filter: blur(8px);
-                -webkit-backdrop-filter: blur(8px);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 12px;
-                box-sizing: border-box;
-                overflow: hidden;
-            }
-            .biku-frosted-backdrop.hidden { display: none !important; }
-            .biku-frosted-backdrop *,
-            .biku-frosted-backdrop *::before,
-            .biku-frosted-backdrop *::after {
-                box-sizing: border-box;
-            }
-
-            .biku-modal-shell {
-                width: min(560px, 100%);
-                max-width: 100%;
-                max-height: 88vh;
-                overflow-y: auto;
-                overflow-x: hidden;
-                border-radius: 14px;
-            }
-
-            .biku-stage-frame {
-                position: relative;
-                width: 100%;
-                max-width: 100%;
-                overflow-x: hidden;
-                background: var(--surface);
-                border: 2.5px solid var(--accent);
-                border-radius: 14px;
-                padding: 14px;
-                box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
-                display: flex;
-                flex-direction: column;
-                gap: 11px;
-            }
-            .biku-stage-frame.is-embedded { box-shadow: var(--shadow-card); }
-
-            .biku-hub-tabs {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 6px;
-                width: 100%;
-                padding-bottom: 8px;
-                border-bottom: 1.5px dashed var(--border);
-            }
-            .biku-hub-tab {
-                width: 100%;
-                padding: 8px;
-                border-radius: 8px;
-                border: 1.5px solid var(--border);
-                background: var(--surface-2);
-                color: var(--text);
-                font-family: "Silkscreen", monospace;
-                font-size: 0.56rem;
-                cursor: pointer;
-                text-align: center;
-            }
-            .biku-hub-tab.active {
-                background: var(--accent);
-                color: var(--accent-text, #fff);
-                border-color: var(--ink, var(--border));
-            }
-
-            .biku-summary-grid {
-                display: grid;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                gap: 7px;
-                width: 100%;
-            }
-            .biku-summary-stat {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 3px;
-                padding: 8px 4px;
-                border-radius: 9px;
-                border: 1.5px solid var(--border);
-                background: var(--surface-2);
-                text-align: center;
-                min-width: 0;
-            }
-            .biku-summary-val { font-family: "Silkscreen", monospace; font-size: 0.72rem; color: var(--text); }
-            .biku-summary-lbl { font-family: "Silkscreen", monospace; font-size: 0.43rem; color: var(--muted); }
-
-            .biku-status-box {
-                display: flex;
-                flex-direction: column;
-                gap: 4px;
-                padding: 10px 12px;
-                border-radius: 10px;
-                border: 1.5px solid var(--accent);
-                background: var(--accent-soft);
-                width: 100%;
-            }
-            .biku-status-tag { font-family: "Silkscreen", monospace; font-size: 0.48rem; color: var(--accent); }
-            .biku-status-msg { font-size: 0.78rem; color: var(--text); line-height: 1.45; overflow-wrap: break-word; }
-
-            .biku-quick-box {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                padding: 10px 12px;
-                border-radius: 10px;
-                border: 1.5px solid var(--border);
-                background: var(--surface-2);
-                width: 100%;
-            }
-            .biku-sec-kicker { font-family: "Silkscreen", monospace; font-size: 0.5rem; color: var(--muted); }
-            .biku-qadd-form {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) 62px auto;
-                gap: 6px;
-                align-items: stretch;
-                width: 100%;
-            }
-            .biku-qadd-input {
-                width: 100% !important;
-                min-width: 0 !important;
-                padding: 7px 9px;
-                border-radius: 7px;
-                border: 1.5px solid var(--border);
-                background: var(--surface);
-                color: var(--text);
-                font-size: 0.76rem;
-            }
-            .biku-qadd-prio {
-                width: 62px !important;
-                min-width: 62px !important;
-                max-width: 62px !important;
-                padding: 0 4px;
-                border-radius: 7px;
-                border: 1.5px solid var(--border);
-                background: var(--surface);
-                color: var(--text);
-                font-family: "Silkscreen", monospace;
-                font-size: 0.54rem;
-                text-align: center;
-            }
-            .biku-qadd-feedback { font-size: 0.7rem; color: #2fbf8f; min-height: 14px; }
-
-            .biku-actions-row {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-                gap: 7px;
-                width: 100%;
-            }
-            .biku-action-btn {
-                padding: 9px 10px;
-                border-radius: 9px;
-                border: 1.5px solid var(--border);
-                background: var(--surface-2);
-                color: var(--text);
-                font-size: 0.74rem;
-                font-weight: 700;
-                cursor: pointer;
-                text-align: left;
-                display: flex;
-                align-items: center;
-                gap: 7px;
-                min-width: 0;
-            }
-            .biku-action-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-
-            .biku-unlock-card {
-                display: flex;
-                flex-direction: column;
-                gap: 6px;
-                padding: 10px 12px;
-                border-radius: 10px;
-                border: 1.5px solid var(--border);
-                background: var(--surface-2);
-                width: 100%;
-            }
-            .biku-unlock-head {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: space-between;
-                align-items: center;
-                gap: 6px;
-                font-size: 0.75rem;
-                color: var(--text);
-            }
-            .biku-unlock-track {
-                width: 100%;
-                height: 7px;
-                border-radius: 4px;
-                background: var(--surface);
-                border: 1px solid var(--border);
-                overflow: hidden;
-            }
-            .biku-unlock-fill { height: 100%; background: var(--accent); transition: width 0.35s ease; }
-
-            .biku-hub-foot {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 6px;
-                flex-wrap: wrap;
-                padding-top: 6px;
-                border-top: 1.5px dashed var(--border);
-            }
-            .biku-hub-foot-left { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-
-            /* User Guide View */
-            .biku-stage-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-width: 0; }
-            .biku-head-id { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 auto; }
-            .biku-head-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-            .biku-chap-pill { font-family: "Silkscreen", monospace; font-size: 0.5rem; padding: 2px 7px; border-radius: 5px; background: var(--accent); color: var(--accent-text, #fff); width: fit-content; }
-            .biku-chapter-title { font-family: "Silkscreen", monospace; font-size: clamp(0.8rem, 3.2vw, 1.02rem); color: var(--text); line-height: 1.25; overflow-wrap: break-word; }
-            .biku-top-controls { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
-            .biku-showall-btn.is-on, .biku-sfx-btn.is-muted { background: var(--accent); color: var(--accent-text, #fff); border-color: var(--accent); }
-
-            .biku-chap-tabs { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; padding-bottom: 8px; border-bottom: 1.5px dashed var(--border); }
-            .biku-chap-tab-btn { padding: 5px 8px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); font-family: "Silkscreen", monospace; font-size: 0.5rem; line-height: 1.2; cursor: pointer; }
-            .biku-chap-tab-btn.active { background: var(--accent); color: var(--accent-text, #fff); border-color: var(--ink, var(--border)); }
-
-            .biku-speech-line { width: 100%; background: var(--surface-2); border: 1.5px solid var(--accent); border-radius: 10px; padding: 9px 11px; font-size: 0.76rem; color: var(--text); line-height: 1.5; overflow-wrap: break-word; }
-            .biku-welcome-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; width: 100%; }
-            @media (min-width: 680px) { .biku-welcome-grid { grid-template-columns: 1.55fr 0.72fr; align-items: end; } }
-            .biku-portrait-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-            .biku-portrait-frame { width: 100%; max-width: 190px; background: #ffffff; border: 3px solid var(--accent); border-radius: 12px; padding: 8px 8px 4px; display: flex; align-items: center; justify-content: center; }
-            .biku-full-img { width: 100%; max-height: 225px; object-fit: contain; display: block; }
-            .biku-name-tag { font-family: "Silkscreen", monospace; font-size: 0.52rem; padding: 2px 9px; border-radius: 6px; background: var(--surface-2); color: var(--accent); border: 1.5px solid var(--accent); }
-
-            .biku-points-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
-            .biku-point-card { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 9px; width: 100%; background: var(--surface-2); border: 1.5px solid var(--border); border-left: 4px solid var(--accent); border-radius: 9px; padding: 9px 10px; }
-            .biku-point-num { font-family: "Silkscreen", monospace; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--accent-text, #fff); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; flex-shrink: 0; }
-            .biku-point-copy { min-width: 0; overflow-wrap: break-word; }
-            .biku-point-copy strong { font-size: 0.78rem; color: var(--text); display: block; }
-            .biku-point-copy p { font-size: 0.74rem; color: var(--muted); line-height: 1.5; margin-top: 2px; overflow-wrap: break-word; }
-            .biku-hl { background: var(--accent-soft); color: var(--accent); border-bottom: 1.5px solid var(--accent); padding: 0 3px; border-radius: 3px; font-weight: 700; }
-
-            .biku-step-dots { display: inline-flex; align-items: center; gap: 5px; }
-            .biku-sdot { width: 8px; height: 8px; border-radius: 3px; background: var(--surface-2); border: 1.5px solid var(--border); }
-            .biku-sdot.is-filled { background: var(--accent); border-color: var(--accent); }
-            .biku-stage-footer { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1.5px dashed var(--border); width: 100%; }
-            .biku-progress-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-            .biku-progress-pct { font-family: "Silkscreen", monospace; font-size: 0.58rem; color: var(--accent); }
-            .biku-progress-track { width: 100%; height: 7px; border-radius: 4px; background: var(--surface-2); border: 1.5px solid var(--border); overflow: hidden; }
-            .biku-progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
-            .biku-nav-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
-            .biku-nav-left { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-            .biku-next-btn { height: 36px !important; padding: 0 14px !important; font-size: 0.74rem !important; }
-
-            @media (max-width: 480px) {
-                .biku-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-                .biku-stage-frame { padding: 12px; }
-            }
-        `;
-        const styleEl = document.createElement("style");
-        styleEl.id = "biku-self-styles";
-        styleEl.textContent = css;
-        document.head.appendChild(styleEl);
-    }
-
-    // ==========================================
-    // SOFT UI SOUNDS
-    // ==========================================
-    let sfxCtx = null;
-    let bikuMuted = localStorage.getItem("ff_biku_muted") === "1";
-
-    function isSfxAllowed() {
-        if (bikuMuted) return false;
-        const s = readJSON("ff_settings", { sound: true });
-        return s.sound !== false;
-    }
-
-    function playBikuSfx(kind, stepNum) {
-        try {
-            if (!isSfxAllowed()) return;
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return;
-            if (!sfxCtx) {
-                try { sfxCtx = new AC({ latencyHint: "interactive" }); } catch (e) { sfxCtx = new AC(); }
-            }
-            if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
-            const now = sfxCtx.currentTime;
-
-            function tone(f1, f2, off, dur, peak) {
-                const osc = sfxCtx.createOscillator();
-                const g = sfxCtx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(f1, now + off);
-                if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + off + dur);
-                g.gain.setValueAtTime(0.0001, now + off);
-                g.gain.exponentialRampToValueAtTime(peak || 0.055, now + off + 0.012);
-                g.gain.exponentialRampToValueAtTime(0.0001, now + off + dur);
-                osc.connect(g);
-                g.connect(sfxCtx.destination);
-                osc.start(now + off);
-                osc.stop(now + off + dur + 0.03);
-            }
-
-            if (kind === "open") {
-                tone(392, 392, 0, 0.13, 0.055);
-                tone(523.25, 523.25, 0.05, 0.16, 0.06);
-            } else if (kind === "add") {
-                tone(440, 587.33, 0, 0.09, 0.055);
-                tone(659.25, 659.25, 0.055, 0.13, 0.055);
-            } else if (kind === "next") {
-                const pitches = [440, 493.88, 554.37, 659.25];
-                const f = pitches[Math.min(3, Math.max(0, (stepNum || 1) - 1))];
-                tone(f, f * 1.05, 0, 0.07, 0.06);
-            } else if (kind === "close" || kind === "back") {
-                tone(420, 290, 0, 0.075, 0.045);
-            } else if (kind === "toggle") {
-                tone(520, 580, 0, 0.045, 0.045);
-            } else if (kind === "done") {
-                tone(523.25, 523.25, 0, 0.16, 0.06);
-                tone(659.25, 659.25, 0.07, 0.20, 0.06);
-                tone(783.99, 783.99, 0.14, 0.26, 0.065);
-            }
-        } catch (e) {}
-    }
-
-    function bindFaceFallback(imgEl) {
-        if (!imgEl) return;
-        imgEl.addEventListener("error", function onErr() {
-            imgEl.removeEventListener("error", onErr);
-            imgEl.src = "guide-boy.png";
-            imgEl.classList.add("is-fallback-full");
-        });
-    }
-
-    // ==========================================
-    // QUICK ACTIONS
-    // ==========================================
-    function quickAddTask(title, prioVal) {
-        const cleanTitle = String(title || "").trim().slice(0, 72);
-        if (!cleanTitle) return false;
-        const prio = parseInt(prioVal, 10);
-        const cleanPrio = (!isNaN(prio) && prio >= 1 && prio <= 99) ? prio : null;
-
-        const liveTitle = document.getElementById("td-input-title");
-        const livePrio = document.getElementById("td-input-priority");
-        const liveForm = document.getElementById("td-add-form");
-        if (liveTitle && liveForm) {
-            liveTitle.value = cleanTitle;
-            if (livePrio) livePrio.value = cleanPrio != null ? String(cleanPrio) : "";
-            liveForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
-            return true;
-        }
-
-        const tasks = readJSON("ff_todo_tasks_v1", []);
-        const list = Array.isArray(tasks) ? tasks : [];
-        list.unshift({
-            id: Date.now(),
-            title: cleanTitle,
-            priority: cleanPrio,
-            label: "",
-            note: "",
-            done: false
-        });
-        writeJSON("ff_todo_tasks_v1", list);
-        return true;
-    }
-
-    function launchQuickBreathing() {
-        const zenTimer = readJSON("ff_zen_timer_v1", {});
-        zenTimer.practice = "breathing";
-        zenTimer.cycles = 8;
-        zenTimer.running = false;
-        zenTimer.started = false;
-        zenTimer.endTime = null;
-        zenTimer.remainingSec = 8 * 16;
-        writeJSON("ff_zen_timer_v1", zenTimer);
-        window.location.href = "zen.html";
-    }
-
-    // ==========================================
-    // 7-CHAPTER USER GUIDE STAGE
-    // ==========================================
-    function createRetroStage(container, options) {
-        const isEmbedded = Boolean(options && options.embedded);
-        const onClose = (options && options.onClose) || null;
-        const onSwitchToSummary = (options && options.onSwitchToSummary) || null;
-
-        let chapterIdx = 0;
-        let revealedCount = 1;
-        let showAllMode = false;
-
-        function setChapter(idx) {
-            chapterIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
-            revealedCount = showAllMode ? CHAPTERS[chapterIdx].points.length : 1;
-            render();
-        }
-
-        function computeProgressPct() {
-            const totalSteps = CHAPTERS.reduce((s, c) => s + c.points.length, 0);
-            let done = 0;
-            for (let i = 0; i < chapterIdx; i++) done += CHAPTERS[i].points.length;
-            done += Math.min(revealedCount, CHAPTERS[chapterIdx].points.length);
-            return Math.min(100, Math.round((done / totalSteps) * 100));
-        }
-
-        function handleNext() {
-            const ch = CHAPTERS[chapterIdx];
-            if (revealedCount < ch.points.length) {
-                revealedCount++;
-                playBikuSfx("next", revealedCount);
-                render();
-            } else if (chapterIdx < CHAPTERS.length - 1) {
-                playBikuSfx("toggle");
-                setChapter(chapterIdx + 1);
-            } else {
-                playBikuSfx("done");
-                if (onClose) setTimeout(onClose, 160);
-                else {
-                    try { localStorage.setItem("ff_welcome_seen", "1"); } catch (e) {}
-                    setTimeout(() => { window.location.href = "index.html"; }, 160);
-                }
-            }
-        }
-
-        function handlePrev() {
-            if (revealedCount > 1 && !showAllMode) {
-                revealedCount--;
-                playBikuSfx("back");
-                render();
-            } else if (chapterIdx > 0) {
-                playBikuSfx("back");
-                chapterIdx--;
-                revealedCount = CHAPTERS[chapterIdx].points.length;
-                render();
-            }
-        }
-
-        function render() {
-            const ch = CHAPTERS[chapterIdx];
-            const pct = computeProgressPct();
-            const isLastChapter = chapterIdx === CHAPTERS.length - 1;
-            const isLastPoint = revealedCount >= ch.points.length;
-
-            let nextLabel = `Next (${revealedCount}/${ch.points.length}) →`;
-            if (isLastPoint && !isLastChapter) nextLabel = `Next: ${CHAPTERS[chapterIdx + 1].tab} →`;
-            else if (isLastPoint && isLastChapter) nextLabel = isEmbedded ? "Open FocusFlow →" : "Done";
-
-            const pointsHTML = ch.points.slice(0, revealedCount).map((pt, idx) => `
-                <div class="biku-point-card">
-                    <span class="biku-point-num">${idx + 1}</span>
-                    <div class="biku-point-copy">
-                        <strong>${pt.head}</strong>
-                        <p>${pt.html}</p>
-                    </div>
-                </div>
-            `).join("");
-
-            const stepDotsHTML = ch.points.map((_, i) =>
-                `<span class="biku-sdot ${i < revealedCount ? "is-filled" : ""}"></span>`
-            ).join("");
-
-            const bodyHTML = isEmbedded
-                ? `<div class="biku-welcome-grid">
-                        <div class="biku-points-list">${pointsHTML}</div>
-                        <div class="biku-portrait-col">
-                            <div class="biku-portrait-frame"><img src="guide-boy.png" alt="Biku" class="biku-full-img"></div>
-                            <span class="biku-name-tag">BIKU • GUIDE</span>
-                        </div>
-                   </div>`
-                : `<div class="biku-points-list">${pointsHTML}</div>`;
-
-            container.innerHTML = `
-                <div class="biku-stage-frame ${isEmbedded ? "is-embedded" : ""}">
-                    <div class="biku-stage-top">
-                        <div class="biku-head-id">
-                            <span class="biku-face-ring is-sm"><img src="guideboyface.png" alt="Biku" class="biku-face-img biku-head-face"></span>
-                            <div class="biku-head-titles">
-                                <span class="biku-chap-pill">CHAPTER ${ch.num} / 0${CHAPTERS.length}</span>
-                                <h2 class="biku-chapter-title">${ch.title}</h2>
-                            </div>
-                        </div>
-                        <div class="biku-top-controls">
-                            <button type="button" class="icon-btn-sm biku-sfx-btn ${bikuMuted ? "is-muted" : ""}" data-no-tap-sfx="1" aria-label="Toggle sound">${bikuMuted ? "🔇" : "🔊"}</button>
-                            <button type="button" class="btn-mini biku-showall-btn ${showAllMode ? "is-on" : ""}" data-no-tap-sfx="1">${showAllMode ? "1-by-1" : "Show All"}</button>
-                            ${!isEmbedded ? `<button type="button" class="icon-btn-sm biku-close-btn" data-no-tap-sfx="1" aria-label="Close">✕</button>` : ""}
-                        </div>
-                    </div>
-
-                    ${!isEmbedded && onSwitchToSummary ? `
-                        <div class="biku-hub-tabs" role="tablist">
-                            <button type="button" class="biku-hub-tab" data-hub-view="summary" data-no-tap-sfx="1">Summary</button>
-                            <button type="button" class="biku-hub-tab active" data-hub-view="manual" data-no-tap-sfx="1">User Guide</button>
-                        </div>
-                    ` : ""}
-
-                    <div class="biku-chap-tabs" role="tablist">
-                        ${CHAPTERS.map((c, i) => `
-                            <button type="button" role="tab" class="biku-chap-tab-btn ${i === chapterIdx ? "active" : ""}" data-chap-idx="${i}" data-no-tap-sfx="1">${c.num} ${c.tab}</button>
-                        `).join("")}
-                    </div>
-
-                    <div class="biku-speech-line">${ch.speech}</div>
-                    ${bodyHTML}
-
-                    <div class="biku-stage-footer">
-                        <div class="biku-progress-meta">
-                            <div class="biku-step-dots">${stepDotsHTML}</div>
-                            <span class="biku-progress-pct">${pct}%</span>
-                        </div>
-                        <div class="biku-progress-track"><div class="biku-progress-fill" style="width:${pct}%;"></div></div>
-                        <div class="biku-nav-row">
-                            <div class="biku-nav-left">
-                                <button type="button" class="btn-mini biku-prev-btn" data-no-tap-sfx="1" ${(chapterIdx === 0 && revealedCount <= 1) ? "disabled" : ""}>← Back</button>
-                                ${isEmbedded ? `<a href="index.html" class="btn-mini biku-skip-link">Skip to App</a>` : ""}
-                            </div>
-                            <button type="button" class="btn-primary biku-next-btn" data-no-tap-sfx="1">${nextLabel}</button>
-                        </div>
-                    </div>
-                </div>
+    // ------------------------------------------
+    // 4. PERMANENT NAVBAR BUTTON MOUNT
+    // Order: Install App -> BIKU -> Settings -> Themes
+    // ------------------------------------------
+    function mountNavbarButton() {
+        document.querySelectorAll("#biku-float-btn, .biku-float-wrap, .guide-float-btn").forEach((el) => el.remove());
+
+        const navActions = document.querySelector(".nav-actions");
+        if (!navActions) return null;
+
+        let btn = document.getElementById("btn-biku-nav");
+        if (!btn) {
+            btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "btn-biku-nav";
+            btn.className = "biku-nav-btn is-calm";
+            btn.title = "Open Biku Accountability Co-Pilot";
+            btn.setAttribute("aria-label", "Open Biku Co-Pilot");
+            btn.setAttribute("aria-expanded", "false");
+            btn.innerHTML = `
+                <img src="${AVATAR_SRC}" alt="" class="biku-nav-avatar" width="24" height="24">
+                <span class="biku-nav-label">BIKU</span>
+                <span class="biku-nav-dot" aria-hidden="true"></span>
             `;
-
-            bindFaceFallback(container.querySelector(".biku-head-face"));
-            container.querySelector('[data-hub-view="summary"]')?.addEventListener("click", () => {
-                playBikuSfx("toggle");
-                if (onSwitchToSummary) onSwitchToSummary();
-            });
-            container.querySelectorAll("[data-chap-idx]").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    const target = parseInt(btn.getAttribute("data-chap-idx"), 10);
-                    if (!isNaN(target) && target !== chapterIdx) {
-                        playBikuSfx("toggle");
-                        setChapter(target);
-                    }
-                });
-            });
-            container.querySelector(".biku-sfx-btn")?.addEventListener("click", () => {
-                bikuMuted = !bikuMuted;
-                try { localStorage.setItem("ff_biku_muted", bikuMuted ? "1" : "0"); } catch (e) {}
-                if (!bikuMuted) playBikuSfx("toggle");
-                render();
-            });
-            container.querySelector(".biku-showall-btn")?.addEventListener("click", () => {
-                playBikuSfx("toggle");
-                showAllMode = !showAllMode;
-                revealedCount = showAllMode ? CHAPTERS[chapterIdx].points.length : 1;
-                render();
-            });
-            container.querySelector(".biku-prev-btn")?.addEventListener("click", handlePrev);
-            container.querySelector(".biku-next-btn")?.addEventListener("click", handleNext);
-            container.querySelector(".biku-close-btn")?.addEventListener("click", () => {
-                playBikuSfx("close");
-                if (onClose) onClose();
-            });
-            container.querySelector(".biku-skip-link")?.addEventListener("click", () => {
-                try { localStorage.setItem("ff_welcome_seen", "1"); } catch (e) {}
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (isPanelOpen) closePanel();
+                else openPanel("status");
             });
         }
 
-        return {
-            jumpToId(id) {
-                const idx = CHAPTERS.findIndex((c) => c.id === id);
-                setChapter(idx >= 0 ? idx : 0);
-            },
-            next: handleNext,
-            prev: handlePrev,
-            render
-        };
+        const settingsBtn = document.getElementById("btn-nav-settings");
+        const themeBtn = document.getElementById("theme-toggle");
+        if (settingsBtn && settingsBtn.parentNode === navActions) {
+            navActions.insertBefore(btn, settingsBtn);
+        } else if (themeBtn && themeBtn.parentNode === navActions) {
+            navActions.insertBefore(btn, themeBtn);
+        } else {
+            navActions.appendChild(btn);
+        }
+
+        navBtnEl = btn;
+        return btn;
     }
 
-    // ==========================================
-    // ASSISTANT MODAL (DAILY SUMMARY + USER GUIDE)
-    // ==========================================
-    let modalBackdrop = null;
-    let modalMount = null;
-    let modalStage = null;
-    let activeHubView = "summary";
-    let setMinimizedFn = null;
-    let toggleSideFn = null;
-    let getSideFn = () => "right";
+    function syncNavbarVisualState() {
+        const eng = getEngine();
+        if (!eng || !navBtnEl) return;
+        const snap = eng.getSnapshot();
+        const diag = eng.evaluateAccountability(snap);
+        const vis = eng.getVisualState(snap, diag);
 
-    function ensureModal() {
-        if (modalBackdrop) return;
-        modalBackdrop = document.createElement("div");
-        modalBackdrop.id = "biku-guide-modal";
-        modalBackdrop.className = "biku-frosted-backdrop hidden";
-        modalBackdrop.setAttribute("role", "dialog");
-        modalBackdrop.setAttribute("aria-modal", "true");
-        modalBackdrop.setAttribute("aria-label", "Study Assistant");
+        navBtnEl.classList.remove("is-calm", "is-streak", "is-urgent", "is-wind-down", "is-timer-silent");
+        navBtnEl.classList.add(`is-${vis.replace(/_/g, "-")}`);
 
-        modalMount = document.createElement("div");
-        modalMount.className = "biku-modal-shell";
-        modalBackdrop.appendChild(modalMount);
-        document.body.appendChild(modalBackdrop);
-
-        modalBackdrop.addEventListener("click", (e) => {
-            if (e.target === modalBackdrop) {
-                playBikuSfx("close");
-                closeGuide();
-            }
-        });
+        if (vis === "timer_silent") {
+            navBtnEl.title = "Biku (Silent during active timer — tap to open)";
+            if (isBubbleOpen) hideBubble();
+        } else if (vis === "urgent") {
+            navBtnEl.title = `Biku: ${diag.badge}`;
+        } else if (vis === "wind_down") {
+            navBtnEl.title = "Biku: Late-Night Wind Down";
+        } else if (vis === "streak") {
+            navBtnEl.title = `Biku: ${snap.streak}-day streak active`;
+        } else {
+            navBtnEl.title = "Biku Accountability Co-Pilot";
+        }
     }
 
-    function renderSummaryView() {
-        if (!modalMount) return;
-        activeHubView = "summary";
-        const pageId = detectPageId();
-        const summary = getDailySummary();
-        const status = buildPageStatus(pageId, summary);
-        const canResumeMix = pageId === "zen" && window.FocusFlowSleepAudio && summary.savedMixes.length > 0;
-        const firstMixName = canResumeMix ? String(summary.savedMixes[0].name || "Saved Mix").slice(0, 14) : "";
-        const sideLabel = getSideFn() === "left" ? "Move Right" : "Move Left";
+    // ------------------------------------------
+    // 5. ANCHORED POPUP MESSAGE BUBBLE
+    // ------------------------------------------
+    function ensureBubbleDOM() {
+        if (bubbleEl) return bubbleEl;
+        const el = document.createElement("aside");
+        el.id = "biku-bubble";
+        el.className = "biku-bubble hidden";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-live", "polite");
+        document.body.appendChild(el);
+        bubbleEl = el;
+        return el;
+    }
 
-        modalMount.innerHTML = `
-            <div class="biku-stage-frame">
-                <div class="biku-stage-top">
-                    <div class="biku-head-id">
-                        <span class="biku-face-ring is-sm"><img src="guideboyface.png" alt="Biku" class="biku-face-img biku-head-face"></span>
-                        <div class="biku-head-titles">
-                            <span class="biku-chap-pill">STUDY ASSISTANT</span>
-                            <h2 class="biku-chapter-title">Daily Summary</h2>
-                        </div>
-                    </div>
-                    <div class="biku-top-controls">
-                        <button type="button" class="icon-btn-sm biku-sfx-btn ${bikuMuted ? "is-muted" : ""}" data-no-tap-sfx="1" aria-label="Toggle sound">${bikuMuted ? "🔇" : "🔊"}</button>
-                        <button type="button" class="icon-btn-sm biku-close-btn" data-no-tap-sfx="1" aria-label="Close">✕</button>
-                    </div>
-                </div>
+    function positionBubble() {
+        if (!bubbleEl || !navBtnEl || bubbleEl.classList.contains("hidden")) return;
+        const rect = navBtnEl.getBoundingClientRect();
+        const margin = 12;
+        const bWidth = Math.min(340, window.innerWidth - margin * 2);
+        let left = rect.right - bWidth;
+        if (left < margin) left = margin;
+        if (left + bWidth > window.innerWidth - margin) left = window.innerWidth - bWidth - margin;
+        const top = Math.min(window.innerHeight - 160, Math.max(56, rect.bottom + 10));
 
-                <div class="biku-hub-tabs" role="tablist">
-                    <button type="button" class="biku-hub-tab active" data-hub-view="summary" data-no-tap-sfx="1">Summary</button>
-                    <button type="button" class="biku-hub-tab" data-hub-view="manual" data-no-tap-sfx="1">User Guide</button>
-                </div>
+        bubbleEl.style.left = `${Math.round(left)}px`;
+        bubbleEl.style.top = `${Math.round(top)}px`;
+    }
 
-                <div class="biku-summary-grid">
-                    <div class="biku-summary-stat">
-                        <span class="biku-summary-val">${fmtMins(summary.todayStudyMins)}</span>
-                        <span class="biku-summary-lbl">STUDIED</span>
-                    </div>
-                    <div class="biku-summary-stat">
-                        <span class="biku-summary-val">${summary.streak}d</span>
-                        <span class="biku-summary-lbl">STREAK</span>
-                    </div>
-                    <div class="biku-summary-stat">
-                        <span class="biku-summary-val">${summary.activeTasksCount}</span>
-                        <span class="biku-summary-lbl">PENDING</span>
-                    </div>
-                    <div class="biku-summary-stat">
-                        <span class="biku-summary-val">${summary.habitsDoneToday}/${summary.habitsTotal}</span>
-                        <span class="biku-summary-lbl">HABITS</span>
-                    </div>
-                </div>
+    function hideBubble() {
+        if (!bubbleEl) return;
+        isBubbleOpen = false;
+        bubbleEl.classList.remove("is-visible");
+        setTimeout(() => {
+            if (!isBubbleOpen && bubbleEl) bubbleEl.classList.add("hidden");
+        }, 220);
+    }
 
-                <div class="biku-status-box">
-                    <span class="biku-status-tag">${status.tag}</span>
-                    <p class="biku-status-msg">${status.msg}</p>
-                </div>
+    function showProactiveBubbleIfAllowed() {
+        const eng = getEngine();
+        const bridge = getBridge();
+        if (!eng || !bridge || !navBtnEl || isPanelOpen) return;
 
-                <div class="biku-quick-box">
-                    <span class="biku-sec-kicker">QUICK ADD TASK</span>
-                    <form id="biku-qadd-form" class="biku-qadd-form">
-                        <input type="text" id="biku-qadd-input" class="biku-qadd-input" placeholder="Add a task to today's list..." maxlength="72" required>
-                        <select id="biku-qadd-prio" class="biku-qadd-prio" aria-label="Priority" data-no-tap-sfx="1">
-                            <option value="">#—</option>
-                            <option value="1">#1</option>
-                            <option value="2">#2</option>
-                            <option value="3">#3</option>
-                        </select>
-                        <button type="submit" class="btn-primary" style="padding: 0 12px; font-size: 0.72rem;" data-no-tap-sfx="1">Add</button>
-                    </form>
-                    <div id="biku-qadd-feedback" class="biku-qadd-feedback"></div>
-                </div>
+        const snap = eng.getSnapshot();
+        const diag = eng.evaluateAccountability(snap);
+        if (!eng.shouldShowProactivePopup(snap, diag)) return;
 
-                <div class="biku-actions-row">
-                    <button type="button" id="biku-act-breathe" class="biku-action-btn" data-no-tap-sfx="1">
-                        <span>🌬️</span><span>2-Min Box Breathing</span>
-                    </button>
-                    ${canResumeMix ? `
-                        <button type="button" id="biku-act-mix" class="biku-action-btn" data-no-tap-sfx="1">
-                            <span>🎵</span><span>Play "${esc(firstMixName)}"</span>
-                        </button>
-                    ` : `
-                        <button type="button" id="biku-act-badges" class="biku-action-btn" data-no-tap-sfx="1">
-                            <span>🏆</span><span>View Achievements</span>
-                        </button>
-                    `}
-                </div>
-
-                ${summary.nextBadge ? `
-                    <div class="biku-unlock-card">
-                        <div class="biku-unlock-head">
-                            <strong>Next Badge: ${esc(summary.nextBadge.name)}</strong>
-                            <span style="font-family:'Silkscreen',monospace;font-size:0.54rem;color:var(--accent);">${summary.nextBadge.cur} / ${summary.nextBadge.target} (${summary.nextBadge.pct}%)</span>
-                        </div>
-                        <div class="biku-unlock-track">
-                            <div class="biku-unlock-fill" style="width:${summary.nextBadge.pct}%;"></div>
-                        </div>
-                    </div>
-                ` : ""}
-
-                <div class="biku-hub-foot">
-                    <div class="biku-hub-foot-left">
-                        <button type="button" id="biku-btn-switch-side" class="btn-mini" data-no-tap-sfx="1">${sideLabel}</button>
-                        <button type="button" id="biku-btn-min-edge" class="btn-mini" data-no-tap-sfx="1">Dock to Edge</button>
-                    </div>
-                    <button type="button" class="btn-mini biku-close-btn" data-no-tap-sfx="1">Close</button>
-                </div>
+        eng.markWindowShown(snap.today, snap.timeWindow);
+        const el = ensureBubbleDOM();
+        el.className = `biku-bubble tone-${diag.tone || "calm"}`;
+        el.innerHTML = `
+            <div class="biku-bubble-head">
+                <span class="biku-bubble-id">
+                    <img src="${AVATAR_SRC}" alt="" class="biku-bubble-avatar" width="22" height="22">
+                    <span class="biku-bubble-tag">${esc(diag.badge)}</span>
+                </span>
+                <button type="button" class="biku-bubble-close" id="biku-bubble-dismiss" aria-label="Dismiss message">✕</button>
+            </div>
+            <p class="biku-bubble-msg">${esc(diag.message)}</p>
+            <div class="biku-bubble-actions">
+                ${diag.primaryAction ? `<button type="button" class="biku-btn-primary" id="biku-bubble-act">${esc(diag.primaryAction.label)}</button>` : ""}
+                <button type="button" class="biku-btn-ghost" id="biku-bubble-open">Open Biku</button>
             </div>
         `;
 
-        bindFaceFallback(modalMount.querySelector(".biku-head-face"));
-
-        modalMount.querySelector('[data-hub-view="manual"]')?.addEventListener("click", () => {
-            playBikuSfx("toggle");
-            renderManualView(detectPageId());
+        el.querySelector("#biku-bubble-dismiss")?.addEventListener("click", hideBubble);
+        el.querySelector("#biku-bubble-open")?.addEventListener("click", () => {
+            hideBubble();
+            openPanel("status");
+        });
+        el.querySelector("#biku-bubble-act")?.addEventListener("click", () => {
+            hideBubble();
+            if (diag.primaryAction) {
+                bridge.execute(diag.primaryAction.cmd, diag.primaryAction.payload);
+            }
         });
 
-        modalMount.querySelector(".biku-sfx-btn")?.addEventListener("click", () => {
-            bikuMuted = !bikuMuted;
-            try { localStorage.setItem("ff_biku_muted", bikuMuted ? "1" : "0"); } catch (e) {}
-            if (!bikuMuted) playBikuSfx("toggle");
-            renderSummaryView();
-        });
+        isBubbleOpen = true;
+        el.classList.remove("hidden");
+        positionBubble();
+        requestAnimationFrame(() => el.classList.add("is-visible"));
+    }
 
-        modalMount.querySelectorAll(".biku-close-btn").forEach((b) => {
-            b.addEventListener("click", () => {
-                playBikuSfx("close");
-                closeGuide();
+    // ------------------------------------------
+    // 6. FULL COMPANION PANEL (4 TABS)
+    // ------------------------------------------
+    function ensurePanelDOM() {
+        if (backdropEl) return backdropEl;
+
+        const bd = document.createElement("div");
+        bd.id = "biku-panel-backdrop";
+        bd.className = "biku-panel-backdrop hidden";
+        bd.setAttribute("role", "dialog");
+        bd.setAttribute("aria-modal", "true");
+        bd.setAttribute("aria-label", "Biku Accountability Co-Pilot");
+        bd.innerHTML = `
+            <div class="biku-panel" id="biku-panel">
+                <header class="biku-panel-head">
+                    <div class="biku-panel-brand">
+                        <img src="${AVATAR_SRC}" alt="Biku" class="biku-panel-avatar" width="34" height="34">
+                        <div class="biku-panel-title-wrap">
+                            <h2 class="biku-panel-title">BIKU CO-PILOT</h2>
+                            <span class="biku-panel-sub" id="biku-panel-subtitle">Observe accurately. Execute safely.</span>
+                        </div>
+                    </div>
+                    <button type="button" class="icon-btn-sm" id="biku-panel-close" aria-label="Close Biku">✕</button>
+                </header>
+
+                <nav class="biku-panel-tabs" role="tablist" aria-label="Biku Sections">
+                    <button type="button" class="biku-tab-btn active" data-biku-tab="status" role="tab" aria-selected="true">STATUS</button>
+                    <button type="button" class="biku-tab-btn" data-biku-tab="solve" role="tab" aria-selected="false">SOLVE</button>
+                    <button type="button" class="biku-tab-btn" data-biku-tab="coach" role="tab" aria-selected="false">COACH</button>
+                    <button type="button" class="biku-tab-btn" data-biku-tab="guide" role="tab" aria-selected="false">GUIDE</button>
+                </nav>
+
+                <div class="biku-panel-body" id="biku-panel-body"></div>
+                <div class="biku-panel-status hidden" id="biku-panel-status" role="status" aria-live="polite"></div>
+            </div>
+        `;
+
+        bd.addEventListener("click", (e) => {
+            if (e.target === bd) closePanel();
+        });
+        bd.querySelector("#biku-panel-close")?.addEventListener("click", closePanel);
+        bd.querySelectorAll(".biku-tab-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                activeTab = btn.getAttribute("data-biku-tab") || "status";
+                renderPanel();
             });
         });
 
-        modalMount.querySelector("#biku-qadd-form")?.addEventListener("submit", (e) => {
-            e.preventDefault();
-            const inp = modalMount.querySelector("#biku-qadd-input");
-            const pr = modalMount.querySelector("#biku-qadd-prio");
-            const fb = modalMount.querySelector("#biku-qadd-feedback");
-            if (!inp || !inp.value.trim()) return;
-            const addedTitle = inp.value.trim();
-            if (quickAddTask(addedTitle, pr ? pr.value : "")) {
-                playBikuSfx("add");
-                inp.value = "";
-                if (pr) pr.value = "";
-                if (fb) fb.textContent = `Added "${addedTitle.slice(0, 32)}" to Today's To-Do.`;
-                const updated = getDailySummary();
-                const vals = modalMount.querySelectorAll(".biku-summary-val");
-                if (vals[2]) vals[2].textContent = String(updated.activeTasksCount);
-            }
-        });
-
-        modalMount.querySelector("#biku-act-breathe")?.addEventListener("click", () => {
-            playBikuSfx("toggle");
-            launchQuickBreathing();
-        });
-
-        modalMount.querySelector("#biku-act-badges")?.addEventListener("click", () => {
-            playBikuSfx("toggle");
-            window.location.href = "achievements.html";
-        });
-
-        modalMount.querySelector("#biku-act-mix")?.addEventListener("click", () => {
-            if (window.FocusFlowSleepAudio && summary.savedMixes[0]) {
-                window.FocusFlowSleepAudio.applyMix(summary.savedMixes[0].layers || {});
-                playBikuSfx("add");
-                closeGuide();
-            }
-        });
-
-        modalMount.querySelector("#biku-btn-switch-side")?.addEventListener("click", () => {
-            playBikuSfx("toggle");
-            if (typeof toggleSideFn === "function") toggleSideFn();
-            renderSummaryView();
-        });
-
-        modalMount.querySelector("#biku-btn-min-edge")?.addEventListener("click", () => {
-            playBikuSfx("close");
-            closeGuide();
-            if (typeof setMinimizedFn === "function") setMinimizedFn(true);
-        });
+        document.body.appendChild(bd);
+        backdropEl = bd;
+        panelBodyEl = bd.querySelector("#biku-panel-body");
+        panelStatusEl = bd.querySelector("#biku-panel-status");
+        return bd;
     }
 
-    function renderManualView(pageId) {
-        activeHubView = "manual";
-        modalStage = createRetroStage(modalMount, {
-            embedded: false,
-            onClose: closeGuide,
-            onSwitchToSummary: renderSummaryView
-        });
-        modalStage.jumpToId(pageId === "achievements" ? "timer" : (pageId || detectPageId()));
-    }
-
-    function openGuide(pageId) {
-        try {
-            ensureModal();
-            playBikuSfx("open");
-            if (pageId) renderManualView(pageId);
-            else renderSummaryView();
-            modalBackdrop.classList.remove("hidden");
-        } catch (err) {
-            console.error("Biku open error:", err);
+    function runBridgeAction(cmd, payload, keepOpen) {
+        const bridge = getBridge();
+        if (!bridge) return;
+        const res = bridge.execute(cmd, payload);
+        if (res && res.message) showPanelStatus(res.message);
+        if (!keepOpen && (cmd === "start_timer" || cmd === "play_zen_preset" || cmd === "open_box_breathing" || cmd === "open_meditation" || cmd === "open_sleep_journey")) {
+            closePanel();
+        } else {
+            renderPanel();
+            syncNavbarVisualState();
         }
     }
 
-    function closeGuide() {
-        if (modalBackdrop) modalBackdrop.classList.add("hidden");
-    }
+    // TAB 1: STATUS (Today's Situation + Priority Intervention + Grip-Loss Audits + Guardian Alerts + Quick Commands)
+    function renderStatusTab(snap, diag) {
+        const eng = getEngine();
+        const audits = eng.buildGripLossAudits(snap);
+        const guard = eng.getGuardianState();
+        const guardStatus = !guard.supported
+            ? "UNSUPPORTED"
+            : (guard.permission === "denied" ? "BLOCKED" : (guard.enabled ? "ACTIVE" : "OFF"));
+        const topTaskPayload = snap.topTask ? { mode: "pomodoro", strictMode: false, task: snap.topTask } : { mode: "pomodoro", minutes: 25, strictMode: false };
 
-    // ==========================================
-    // FLOATING BIKU (PURE NATIVE CLICK — WORKS IN MOBILE & DESKTOP MODE)
-    // ==========================================
-    function mountFloatingBiku() {
-        if (detectPageId() === "welcome") return;
-        if (document.getElementById("biku-float-wrap")) return;
+        panelBodyEl.innerHTML = `
+            <section class="biku-section">
+                <div class="biku-section-kicker">
+                    <span>TODAY'S SITUATION</span>
+                    <span>${snap.isDayOffToday ? "✈️ DAY OFF" : `${snap.streak}D STREAK`}</span>
+                </div>
+                <div class="biku-sit-grid">
+                    <div class="biku-sit-card">
+                        <span class="biku-sit-lbl">STUDY TODAY</span>
+                        <strong class="biku-sit-val">${esc(eng.formatMins(snap.todayMins))}</strong>
+                        <span class="biku-sit-sub">${snap.todaySessions} session${snap.todaySessions === 1 ? "" : "s"}</span>
+                    </div>
+                    <div class="biku-sit-card">
+                        <span class="biku-sit-lbl">DAILY GOAL</span>
+                        <strong class="biku-sit-val">${snap.goalPct}%</strong>
+                        <span class="biku-sit-sub">${esc(eng.formatMins(snap.remainingGoalMins))} left of ${esc(eng.formatMins(snap.goalMins))}</span>
+                    </div>
+                    <div class="biku-sit-card">
+                        <span class="biku-sit-lbl">PENDING HABITS</span>
+                        <strong class="biku-sit-val">${snap.pendingHabits.length} / ${snap.habits.length}</strong>
+                        <span class="biku-sit-sub">${snap.openTasks.length} open task${snap.openTasks.length === 1 ? "" : "s"}</span>
+                    </div>
+                    <div class="biku-sit-card">
+                        <span class="biku-sit-lbl">DAY OFF QUOTA</span>
+                        <strong class="biku-sit-val">${snap.monthDayOffsUsed} / 7</strong>
+                        <span class="biku-sit-sub">Used this month</span>
+                    </div>
+                </div>
+            </section>
 
-        const wrap = document.createElement("div");
-        wrap.id = "biku-float-wrap";
-        wrap.className = "biku-float-wrap is-side-right";
-        wrap.innerHTML = `
-            <button type="button" id="biku-float-btn" class="biku-float-btn" title="Open Daily Summary &amp; User Guide" aria-label="Open Daily Summary and User Guide" data-no-tap-sfx="1">
-                <span class="biku-face-ring">
-                    <img src="guideboyface.png" alt="Biku" class="biku-face-img" id="biku-float-face-img">
-                </span>
-                <span class="biku-float-badge" id="biku-float-badge">BIKU</span>
-            </button>
-            <button type="button" id="biku-edge-tab" class="biku-edge-tab" title="Expand Biku" aria-label="Expand Biku" data-no-tap-sfx="1">BIKU</button>
+            <section class="biku-section biku-intervention tone-${esc(diag.tone || "calm")}">
+                <div class="biku-section-kicker">
+                    <span>PRIORITY INTERVENTION</span>
+                    <span>${esc(diag.badge)}</span>
+                </div>
+                <h3 class="biku-inter-title">${esc(diag.title)}</h3>
+                <p class="biku-inter-msg">${esc(diag.message)}</p>
+                <div class="biku-inter-actions">
+                    ${diag.primaryAction ? `<button type="button" class="biku-btn-primary" id="biku-inter-primary">${esc(diag.primaryAction.label)}</button>` : ""}
+                    ${diag.secondaryAction ? `<button type="button" class="biku-btn-ghost" id="biku-inter-secondary">${esc(diag.secondaryAction.label)}</button>` : ""}
+                </div>
+            </section>
+
+            ${audits.length ? `
+                <section class="biku-section">
+                    <div class="biku-section-kicker"><span>WHERE GRIP IS SLIPPING</span><span>${audits.length} NOTE${audits.length === 1 ? "" : "S"}</span></div>
+                    <ul class="biku-audit-list">
+                        ${audits.map((a) => `<li class="biku-audit-item">${esc(a)}</li>`).join("")}
+                    </ul>
+                </section>
+            ` : ""}
+
+            <section class="biku-section">
+                <div class="biku-section-kicker">
+                    <span>GUARDIAN PWA ALERTS</span>
+                    <span>${guardStatus}</span>
+                </div>
+                <span class="biku-sit-sub">Alerts after 3+ hrs unlogged or a missed full day. Always silent on Days Off, active timers, and 10 PM–7 AM (max 3/day).</span>
+                <div class="biku-inter-actions">
+                    <button type="button" class="${guard.enabled ? "biku-btn-ghost" : "biku-btn-primary"}" id="biku-guard-toggle" ${!guard.supported ? "disabled" : ""}>
+                        ${guard.enabled ? "Disable Alerts" : "Enable Guardian Alerts"}
+                    </button>
+                    <button type="button" class="biku-btn-ghost" id="biku-guard-test" ${!guard.supported ? "disabled" : ""}>
+                        Test Alert
+                    </button>
+                </div>
+            </section>
+
+            <section class="biku-section">
+                <div class="biku-section-kicker"><span>QUICK COMMANDS</span><span>1-TAP</span></div>
+                <div class="biku-cmd-grid">
+                    <button type="button" class="biku-cmd-btn" data-qcmd="sprint25">▶ 25m Sprint</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="focus1">🎯 Focus on #1</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="strict">🔒 Strict Mode</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="box5">🌬️ Box Breathing ×5</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="ocean">🌊 Ocean Breath</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="cabin">🎸 Acoustic Cabin</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="sleep">☽ Sleep Space</button>
+                    <button type="button" class="biku-cmd-btn" data-qcmd="addtask">+ Quick Add Task</button>
+                </div>
+            </section>
         `;
-        document.body.appendChild(wrap);
 
-        const faceBtn = document.getElementById("biku-float-btn");
-        const edgeTab = document.getElementById("biku-edge-tab");
-        const badgeEl = document.getElementById("biku-float-badge");
-        bindFaceFallback(document.getElementById("biku-float-face-img"));
-
-        let isMinimized = localStorage.getItem("ff_biku_minimized") === "1";
-        let side = localStorage.getItem("ff_biku_side") === "left" ? "left" : "right";
-
-        function applyDockClasses() {
-            wrap.classList.toggle("is-side-left", side === "left");
-            wrap.classList.toggle("is-side-right", side === "right");
-            wrap.classList.toggle("is-minimized", isMinimized);
-        }
-
-        setMinimizedFn = (val) => {
-            isMinimized = Boolean(val);
-            try { localStorage.setItem("ff_biku_minimized", isMinimized ? "1" : "0"); } catch (e) {}
-            applyDockClasses();
-        };
-
-        toggleSideFn = () => {
-            side = side === "left" ? "right" : "left";
-            try { localStorage.setItem("ff_biku_side", side); } catch (e) {}
-            applyDockClasses();
-        };
-
-        getSideFn = () => side;
-
-        // Pure native click handlers — zero pointer-capture or drag threshold issues
-        faceBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openGuide();
+        panelBodyEl.querySelector("#biku-inter-primary")?.addEventListener("click", () => {
+            if (diag.primaryAction) runBridgeAction(diag.primaryAction.cmd, diag.primaryAction.payload, false);
+        });
+        panelBodyEl.querySelector("#biku-inter-secondary")?.addEventListener("click", () => {
+            if (diag.secondaryAction) runBridgeAction(diag.secondaryAction.cmd, diag.secondaryAction.payload, false);
         });
 
-        edgeTab.addEventListener("click", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            playBikuSfx("toggle");
-            setMinimizedFn(false);
+        panelBodyEl.querySelector("#biku-guard-toggle")?.addEventListener("click", async () => {
+            const res = await eng.setGuardianEnabled(!guard.enabled);
+            showPanelStatus(res.message);
+            renderPanel();
         });
 
-        function syncBikuStatus() {
-            const focusing = isTimerActivelyRunning();
-            wrap.classList.toggle("is-quiet-mode", focusing);
-            wrap.classList.remove("state-focusing", "state-goal", "state-streak");
-
-            if (focusing) {
-                wrap.classList.add("state-focusing");
-                if (badgeEl) badgeEl.textContent = "FOCUS";
-                if (modalBackdrop && !modalBackdrop.classList.contains("hidden")) closeGuide();
-                return;
-            }
-
-            const s = getDailySummary();
-            if (s.goalReached || s.allHabitsDone) wrap.classList.add("state-goal");
-            else if (s.streak > 0) wrap.classList.add("state-streak");
-            if (badgeEl) badgeEl.textContent = "BIKU";
-        }
-
-        applyDockClasses();
-        syncBikuStatus();
-
-        new MutationObserver(syncBikuStatus).observe(document.body, {
-            attributes: true,
-            attributeFilter: ["class"]
+        panelBodyEl.querySelector("#biku-guard-test")?.addEventListener("click", async () => {
+            const res = await eng.sendTestGuardianNotification();
+            showPanelStatus(res.message);
+            renderPanel();
         });
-        setInterval(syncBikuStatus, 10000);
+
+        panelBodyEl.querySelectorAll("[data-qcmd]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const k = btn.getAttribute("data-qcmd");
+                if (k === "sprint25") runBridgeAction("start_timer", { mode: "pomodoro", minutes: 25, strictMode: false, task: snap.topTask }, false);
+                else if (k === "focus1") runBridgeAction("start_timer", topTaskPayload, false);
+                else if (k === "strict") runBridgeAction("start_timer", { mode: "pomodoro", strictMode: true, task: snap.topTask }, false);
+                else if (k === "box5") runBridgeAction("open_box_breathing", { cycles: 5 }, false);
+                else if (k === "ocean") runBridgeAction("play_zen_preset", { presetId: "ocean-breath" }, false);
+                else if (k === "cabin") runBridgeAction("play_zen_preset", { presetId: "acoustic-cabin" }, false);
+                else if (k === "sleep") runBridgeAction("open_sleep_journey", { journeyId: "tingle_drift" }, false);
+                else if (k === "addtask") {
+                    activeTab = "solve";
+                    renderPanel();
+                    setTimeout(() => document.getElementById("biku-qtask-title")?.focus(), 40);
+                }
+            });
+        });
     }
 
-    // ==========================================
-    // KEYBOARD SHORTCUTS
-    // ==========================================
-    let embeddedStageRef = null;
+    // TAB 2: SOLVE (9-Scenario Problem Solver + Quick Task & Habit Operations)
+    function renderSolveTab(snap) {
+        const eng = getEngine();
+        const solution = selectedProblemId ? eng.solveProblem(selectedProblemId, snap) : null;
 
-    document.addEventListener("keydown", (e) => {
-        const tag = (e.target && e.target.tagName || "").toLowerCase();
-        if (tag === "input" || tag === "textarea" || tag === "select") return;
+        panelBodyEl.innerHTML = `
+            <section class="biku-section">
+                <div class="biku-section-kicker"><span>WHAT'S BLOCKING YOU?</span><span>DATA-DRIVEN</span></div>
+                <div class="biku-blocker-grid">
+                    ${eng.PROBLEM_OPTIONS.map((opt) => `
+                        <button type="button" class="biku-blocker-btn ${selectedProblemId === opt.id ? "active" : ""}" data-prob-id="${opt.id}">
+                            ${esc(opt.label)}
+                        </button>
+                    `).join("")}
+                </div>
+                ${solution ? `
+                    <div class="biku-solution-box">
+                        <strong>${esc(solution.title)}</strong>
+                        <p>${esc(solution.message)}</p>
+                        <ol class="biku-solution-steps">
+                            ${solution.steps.map((st) => `<li>${esc(st)}</li>`).join("")}
+                        </ol>
+                        ${solution.action ? `<div><button type="button" class="biku-btn-primary" id="biku-sol-act">${esc(solution.action.label)}</button></div>` : ""}
+                    </div>
+                ` : `<span class="biku-sit-sub">Pick any blocker above for a direct plan built from your live FocusFlow data.</span>`}
+            </section>
 
-        const isModalOpen = modalBackdrop && !modalBackdrop.classList.contains("hidden");
-        if (e.key === "Escape" && isModalOpen) {
-            playBikuSfx("close");
-            closeGuide();
-            return;
+            <section class="biku-section">
+                <div class="biku-section-kicker"><span>QUICK ADD TASK</span><span>SAVES TO TO-DO</span></div>
+                <form id="biku-quick-task-form" style="display:flex; flex-direction:column; gap:7px;">
+                    <input type="text" id="biku-qtask-title" class="biku-input" placeholder="Task title (e.g., 25 Quantitative Aptitude PYQs)" maxlength="72" required>
+                    <div class="biku-form-row">
+                        <select id="biku-qtask-prio" class="biku-select" aria-label="Priority">
+                            <option value="1">Priority #1 (Top)</option>
+                            <option value="2">Priority #2</option>
+                            <option value="3">Priority #3</option>
+                            <option value="">No Priority</option>
+                        </select>
+                        <select id="biku-qtask-day" class="biku-select" aria-label="Deadline Day">
+                            <option value="">No Deadline</option>
+                            <option value="today">Today</option>
+                            <option value="tomorrow">Tomorrow</option>
+                        </select>
+                    </div>
+                    <div class="biku-form-row">
+                        <input type="time" id="biku-qtask-time" class="biku-input" value="21:00" disabled aria-label="Deadline Time">
+                        <button type="submit" class="biku-btn-primary">Add Task</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="biku-section">
+                <div class="biku-section-kicker"><span>PENDING HABITS TODAY</span><span>${snap.pendingHabits.length} LEFT</span></div>
+                ${snap.pendingHabits.length === 0
+                    ? `<span class="biku-sit-sub">${snap.habits.length ? "All daily habits completed for today." : "No habits added yet. Set up habits on To-Do & Habits or via the Coach tab."}</span>`
+                    : snap.pendingHabits.map((h) => `
+                        <div class="biku-habit-row">
+                            <span>${esc(h.title)}${h.streak > 0 ? ` <b>(${h.streak}d)</b>` : ""}</span>
+                            <button type="button" class="biku-btn-ghost" data-complete-habit="${esc(h.id)}">✓ Done</button>
+                        </div>
+                    `).join("")
+                }
+            </section>
+        `;
+
+        panelBodyEl.querySelectorAll("[data-prob-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                selectedProblemId = btn.getAttribute("data-prob-id") || "";
+                renderPanel();
+            });
+        });
+
+        panelBodyEl.querySelector("#biku-sol-act")?.addEventListener("click", () => {
+            if (solution && solution.action) {
+                runBridgeAction(solution.action.cmd, solution.action.payload, false);
+            }
+        });
+
+        const daySel = panelBodyEl.querySelector("#biku-qtask-day");
+        const timeInp = panelBodyEl.querySelector("#biku-qtask-time");
+        daySel?.addEventListener("change", () => {
+            if (timeInp) timeInp.disabled = daySel.value === "";
+        });
+
+        panelBodyEl.querySelector("#biku-quick-task-form")?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = panelBodyEl.querySelector("#biku-qtask-title")?.value || "";
+            const prio = panelBodyEl.querySelector("#biku-qtask-prio")?.value || "";
+            const day = daySel ? daySel.value : "";
+            const time = timeInp ? timeInp.value : "21:00";
+            const res = getBridge().addTask(title, prio, day, time);
+            showPanelStatus(res.message);
+            if (res.ok) {
+                renderPanel();
+                syncNavbarVisualState();
+            }
+        });
+
+        panelBodyEl.querySelectorAll("[data-complete-habit]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const hid = btn.getAttribute("data-complete-habit");
+                const res = getBridge().completeHabit(hid);
+                showPanelStatus(res.message);
+                renderPanel();
+                syncNavbarVisualState();
+            });
+        });
+    }
+
+    // TAB 3: COACH (Goal Track, Countdown Strategy, Evidence-Based Study Methods)
+    function renderCoachTab(snap) {
+        const eng = getEngine();
+        const track = snap.goalTrack;
+        const tracksArr = Object.values(eng.GOAL_TRACKS);
+        const phaseLabel = snap.goalPhase.toUpperCase();
+        const countdownText = snap.daysToTarget === null
+            ? "No target date set yet."
+            : (snap.daysToTarget > 0
+                ? `${snap.daysToTarget} day${snap.daysToTarget === 1 ? "" : "s"} remaining • ${phaseLabel} PHASE`
+                : "Target date reached — stay calm, review only core error notes.");
+
+        panelBodyEl.innerHTML = `
+            <section class="biku-section">
+                <div class="biku-section-kicker"><span>YOUR GOAL TRACK</span><span>${esc(track.short)}</span></div>
+                <div class="biku-form-row">
+                    <select id="biku-goal-track" class="biku-select" aria-label="Select Goal Track">
+                        ${tracksArr.map((t) => `<option value="${t.id}" ${t.id === track.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}
+                    </select>
+                    <input type="date" id="biku-target-date" class="biku-input" value="${esc(snap.bikuSettings.targetDate)}" aria-label="Target Exam or Goal Date">
+                </div>
+                <span class="biku-sit-sub"><strong>${esc(countdownText)}</strong></span>
+                <p class="biku-inter-msg">${esc(track.phases[snap.goalPhase])}</p>
+                <span class="biku-sit-sub">Recommended block: ${esc(track.recommendedMode)}</span>
+                <div class="biku-inter-actions">
+                    <button type="button" class="biku-btn-primary" id="biku-add-goal-habits">+ Add ${esc(track.name)} Habits</button>
+                    <button type="button" class="biku-btn-ghost" id="biku-coach-sprint">Start Recommended Block</button>
+                </div>
+            </section>
+
+            <section class="biku-section">
+                <div class="biku-section-kicker"><span>HIGH-RETENTION STUDY PLAYBOOK</span><span>PROVEN METHODS</span></div>
+                ${eng.STUDY_METHODS.map((m) => `
+                    <div class="biku-method-card">
+                        <strong>${esc(m.name)}</strong>
+                        <p>${esc(m.detail)}</p>
+                    </div>
+                `).join("")}
+            </section>
+        `;
+
+        panelBodyEl.querySelector("#biku-goal-track")?.addEventListener("change", (e) => {
+            eng.saveSettings({ goalTrack: e.target.value });
+            showPanelStatus("Goal track updated.");
+            renderPanel();
+        });
+
+        panelBodyEl.querySelector("#biku-target-date")?.addEventListener("change", (e) => {
+            eng.saveSettings({ targetDate: e.target.value });
+            showPanelStatus(e.target.value ? `Target date set to ${e.target.value}.` : "Target date cleared.");
+            renderPanel();
+        });
+
+        panelBodyEl.querySelector("#biku-add-goal-habits")?.addEventListener("click", () => {
+            const res = getBridge().applyGoalStarterHabits(track.id);
+            showPanelStatus(res.message);
+            renderPanel();
+        });
+
+        panelBodyEl.querySelector("#biku-coach-sprint")?.addEventListener("click", () => {
+            const useStrict = track.id === "competitive" || track.id === "engineering";
+            runBridgeAction("start_timer", {
+                mode: "pomodoro",
+                minutes: useStrict ? 50 : 25,
+                strictMode: useStrict,
+                task: snap.topTask,
+                fallbackTitle: `${track.name} Focus Block`
+            }, false);
+        });
+    }
+
+    // TAB 4: SMART APP GUIDE (Page-Aware + Instant Local Search)
+    function renderGuideTab(snap) {
+        const q = guideQuery.trim().toLowerCase();
+        const ordered = GUIDE_SECTIONS.slice().sort((a, b) => {
+            if (a.page === snap.page) return -1;
+            if (b.page === snap.page) return 1;
+            return 0;
+        });
+
+        const blocksHTML = ordered.map((sec) => {
+            const matchedTopics = sec.topics.filter((t) => {
+                if (!q) return true;
+                return (`${sec.pageName} ${t.title} ${t.body}`).toLowerCase().includes(q);
+            });
+            if (!matchedTopics.length) return "";
+            const isHere = sec.page === snap.page;
+            return `
+                <section class="biku-section">
+                    <div class="biku-section-kicker">
+                        <span>${esc(sec.pageName.toUpperCase())}${isHere ? " • CURRENT PAGE" : ""}</span>
+                        ${!isHere ? `<button type="button" class="biku-btn-ghost" style="padding:3px 7px;" data-open-href="${sec.page}">Open</button>` : ""}
+                    </div>
+                    ${matchedTopics.map((t) => `
+                        <div class="biku-guide-item">
+                            <strong>${esc(t.title)}</strong>
+                            <p>${esc(t.body)}</p>
+                        </div>
+                    `).join("")}
+                </section>
+            `;
+        }).filter(Boolean).join("");
+
+        panelBodyEl.innerHTML = `
+            <input type="search" id="biku-guide-search" class="biku-input" placeholder="Search features (e.g. Strict Mode, Day Off, ASMR, Priorities...)" value="${esc(guideQuery)}" aria-label="Search FocusFlow Guide">
+            ${blocksHTML || `<p class="biku-sit-sub">No guide topics matched "${esc(guideQuery)}".</p>`}
+        `;
+
+        const searchEl = panelBodyEl.querySelector("#biku-guide-search");
+        if (searchEl) {
+            searchEl.addEventListener("input", (e) => {
+                guideQuery = e.target.value || "";
+                renderGuideTab(snap);
+                const nextInp = panelBodyEl.querySelector("#biku-guide-search");
+                if (nextInp) {
+                    nextInp.focus();
+                    nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length);
+                }
+            });
         }
 
-        const activeStage = (isModalOpen && activeHubView === "manual") ? modalStage : embeddedStageRef;
-        if (!activeStage) return;
+        panelBodyEl.querySelectorAll("[data-open-href]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const href = btn.getAttribute("data-open-href");
+                if (href) window.location.href = href;
+            });
+        });
+    }
 
-        if (e.key === "ArrowRight") {
-            e.preventDefault();
-            activeStage.next();
-        } else if (e.key === "ArrowLeft") {
-            e.preventDefault();
-            activeStage.prev();
+    function renderPanel() {
+        const eng = getEngine();
+        if (!eng || !backdropEl || !panelBodyEl) return;
+
+        backdropEl.querySelectorAll(".biku-tab-btn").forEach((b) => {
+            const act = b.getAttribute("data-biku-tab") === activeTab;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-selected", String(act));
+        });
+
+        const snap = eng.getSnapshot();
+        const diag = eng.evaluateAccountability(snap);
+        const subEl = backdropEl.querySelector("#biku-panel-subtitle");
+        if (subEl) {
+            subEl.textContent = snap.timerRunning
+                ? "Study Timer active — proactive nudges paused"
+                : `${snap.goalTrack.name} • ${diag.badge}`;
         }
-    });
 
-    injectBikuStyles();
-    const welcomeMount = document.getElementById("welcome-biku-mount");
-    if (welcomeMount) {
-        embeddedStageRef = createRetroStage(welcomeMount, { embedded: true });
-        embeddedStageRef.jumpToId("welcome");
-    } else {
-        mountFloatingBiku();
+        if (activeTab === "solve") renderSolveTab(snap);
+        else if (activeTab === "coach") renderCoachTab(snap);
+        else if (activeTab === "guide") renderGuideTab(snap);
+        else renderStatusTab(snap, diag);
+    }
+
+    function openPanel(tabName) {
+        ensurePanelDOM();
+        hideBubble();
+        if (tabName && ["status", "solve", "coach", "guide"].includes(tabName)) {
+            activeTab = tabName;
+        }
+        isPanelOpen = true;
+        backdropEl.classList.remove("hidden");
+        navBtnEl?.setAttribute("aria-expanded", "true");
+        renderPanel();
+    }
+
+    function closePanel() {
+        if (!backdropEl) return;
+        isPanelOpen = false;
+        backdropEl.classList.add("hidden");
+        navBtnEl?.setAttribute("aria-expanded", "false");
+    }
+
+    // ------------------------------------------
+    // 7. BOOTSTRAP & EVENT LISTENERS
+    // ------------------------------------------
+    function bootBikuUI() {
+        ensureBikuCSS();
+        ensureBikuEngine().then((ready) => {
+            if (!ready) return;
+            const eng = getEngine();
+            mountNavbarButton();
+            syncNavbarVisualState();
+
+            if (window.FocusFlowBikuBridge) {
+                window.FocusFlowBikuBridge.consumePendingCommand();
+            }
+
+            setTimeout(() => {
+                syncNavbarVisualState();
+                showProactiveBubbleIfAllowed();
+                eng?.evaluateGuardianTick();
+            }, 1400);
+
+            // Live UI & timer-silence sync
+            setInterval(() => {
+                syncNavbarVisualState();
+                if (isBubbleOpen) positionBubble();
+            }, 2500);
+
+            // Local PWA Guardian check every 60 seconds while app is open/backgrounded
+            setInterval(() => {
+                eng?.evaluateGuardianTick();
+            }, 60000);
+
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) {
+                    syncNavbarVisualState();
+                    eng?.evaluateGuardianTick();
+                }
+            });
+
+            window.addEventListener("resize", () => {
+                if (isBubbleOpen) positionBubble();
+            });
+            window.addEventListener("orientationchange", () => {
+                setTimeout(() => { if (isBubbleOpen) positionBubble(); }, 120);
+            });
+            window.addEventListener("scroll", () => {
+                if (isBubbleOpen) positionBubble();
+            }, { passive: true });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    if (isPanelOpen) closePanel();
+                    else if (isBubbleOpen) hideBubble();
+                }
+            });
+
+            window.addEventListener("storage", () => {
+                syncNavbarVisualState();
+                if (isPanelOpen) renderPanel();
+            });
+
+            if (window.FocusFlowCloud && typeof window.FocusFlowCloud.onSynced === "function") {
+                window.FocusFlowCloud.onSynced(() => {
+                    syncNavbarVisualState();
+                    if (isPanelOpen) renderPanel();
+                });
+            }
+        });
     }
 
     window.FocusFlowGuide = {
-        open: openGuide,
-        close: closeGuide,
-        detectPageId
+        __v57: true,
+        open: openPanel,
+        close: closePanel,
+        refresh: () => {
+            syncNavbarVisualState();
+            if (isPanelOpen) renderPanel();
+        }
     };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootBikuUI);
+    } else {
+        bootBikuUI();
+    }
 })();
