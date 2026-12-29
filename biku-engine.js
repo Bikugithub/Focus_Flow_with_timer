@@ -1,21 +1,24 @@
 // ==========================================
-// FOCUSFLOW BIKU ACCOUNTABILITY & STUDY COACH ENGINE (biku-engine.js — v56)
+// FOCUSFLOW BIKU ACCOUNTABILITY & STUDY COACH ENGINE (biku-engine.js — v57)
 // Reads Real Normalized Snapshot (ff_history, ff_todo_tasks_v1, ff_habits_v1,
 // ff_zen_v1, ff_day_off_v1, ff_daily_goal, ff_unified_engine)
 // 6 Priority Rules • Grip-Loss Audits • Goal Tracks & Evidence-Based Study Coach
-// 9-Scenario Problem Solver • Anti-Spam Windows • Cross-Page Command Bus
+// 9-Scenario Problem Solver • Local PWA Guardian Notifications • Cross-Page Command Bus
 // ==========================================
 (function () {
-    if (window.FocusFlowBikuEngine) return;
+    if (window.FocusFlowBikuEngine && window.FocusFlowBikuEngine.__v57) return;
 
     const KEYS = {
         PROACTIVE: "ff_biku_proactive_v1",
         SETTINGS: "ff_biku_settings_v1",
         COMMAND: "ff_biku_command_v1",
-        LAST_ACTION: "ff_biku_last_action_v1"
+        LAST_ACTION: "ff_biku_last_action_v1",
+        GUARDIAN: "ff_biku_guardian_v1"
     };
 
     const MAX_DAYOFFS_PER_MONTH = 7;
+    const GUARDIAN_MAX_DAILY = 3;
+    const GUARDIAN_INACTIVITY_MS = 3 * 3600000; // 3 hours
 
     // ------------------------------------------
     // 1. SAFE LOCAL STORAGE & TIME HELPERS
@@ -82,6 +85,22 @@
             if (!isNaN(dt.getTime())) return dt.getHours() * 60 + dt.getMinutes();
         }
         return null;
+    }
+
+    function getLogTimestampMs(entry) {
+        if (entry && entry.created_at) {
+            const t = new Date(entry.created_at).getTime();
+            if (!isNaN(t)) return t;
+        }
+        if (entry && entry.date) {
+            const endM = parseLogEndMins(entry);
+            const parts = String(entry.date).split("-").map(Number);
+            if (parts.length === 3 && endM !== null) {
+                const dt = new Date(parts[0], parts[1] - 1, parts[2], Math.floor(endM / 60), endM % 60, 0);
+                if (!isNaN(dt.getTime())) return dt.getTime();
+            }
+        }
+        return 0;
     }
 
     function formatMins(mins) {
@@ -259,7 +278,6 @@
         intervals.sort((a, b) => a.start - b.start);
 
         let maxStretch = 0;
-        let curStart = intervals[0].start;
         let curEnd = intervals[0].end;
         let curSum = intervals[0].mins;
 
@@ -270,7 +288,6 @@
                 curSum += iv.mins;
             } else {
                 maxStretch = Math.max(maxStretch, curSum);
-                curStart = iv.start;
                 curEnd = iv.end;
                 curSum = iv.mins;
             }
@@ -301,18 +318,25 @@
         const nowMs = now.getTime();
         const hour = now.getHours();
         const today = localDateKey(now);
+        const yesterday = offsetDateKey(-1);
         const monthPrefix = today.slice(0, 7) + "-";
 
-        // 1. Logs & Study Metrics
         const logs = (typeof historyLog !== "undefined" && Array.isArray(historyLog))
             ? historyLog
             : readJSON("ff_history", []);
         const validLogs = Array.isArray(logs) ? logs.filter((x) => x && x.date) : [];
         const todayLogs = validLogs.filter((x) => x.date === today && Number(x.minutes) > 0);
+        const yesterdayLogs = validLogs.filter((x) => x.date === yesterday && Number(x.minutes) > 0);
         const todayMins = todayLogs.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
+        const yesterdayMins = yesterdayLogs.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
         const continuousStudyMins = computeContinuousStudyMins(todayLogs);
 
-        // 7-day subject neglect check
+        let latestLogMs = 0;
+        todayLogs.forEach((x) => {
+            const ts = getLogTimestampMs(x);
+            if (ts > latestLogMs) latestLogMs = ts;
+        });
+
         const weekKeys = new Set();
         for (let i = 0; i < 7; i++) weekKeys.add(offsetDateKey(-i));
         const weekSubjectMins = {};
@@ -323,14 +347,13 @@
             }
         });
 
-        // 2. Daily Goal & Day Off
         const goalMins = Math.min(960, Math.max(10, parseInt(localStorage.getItem("ff_daily_goal") || "360", 10) || 360));
-        const dayOffMap = (typeof window !== "undefined" && readJSON("ff_day_off_v1", {})) || {};
+        const dayOffMap = readJSON("ff_day_off_v1", {}) || {};
         const isDayOffToday = Boolean(dayOffMap[today]);
+        const isDayOffYesterday = Boolean(dayOffMap[yesterday]);
         const monthDayOffsUsed = Object.keys(dayOffMap).filter((k) => k.startsWith(monthPrefix) && dayOffMap[k]).length;
         const streak = computeStreakExact(validLogs, dayOffMap);
 
-        // 3. Active Timer State
         const eng = readJSON("ff_unified_engine", {});
         const timerRunning = Boolean(
             (window.FocusFlowEngine && typeof window.FocusFlowEngine.isRunning === "function" && window.FocusFlowEngine.isRunning()) ||
@@ -344,7 +367,6 @@
             (Number(eng.flowAccumSec) || 0) > 0
         );
 
-        // 4. Tasks & Priority #1 Deadlines
         const rawTasks = readJSON("ff_todo_tasks_v1", []);
         const tasks = Array.isArray(rawTasks) ? rawTasks : [];
         const openTasks = tasks.filter((t) => t && !t.done);
@@ -371,7 +393,6 @@
             }
         }
 
-        // 5. Habits
         const habitStore = readJSON("ff_habits_v1", { habits: [] });
         const habits = Array.isArray(habitStore.habits) ? habitStore.habits : [];
         const pendingHabits = habits.filter((h) => h && !(h.history && h.history[today])).map((h) => ({
@@ -381,13 +402,11 @@
         }));
         const atRiskHabit = pendingHabits.slice().sort((a, b) => b.streak - a.streak)[0] || null;
 
-        // 6. Mindfulness / Garden Space
         const zenStore = readJSON("ff_zen_v1", { trees: [] });
         const zenTrees = Array.isArray(zenStore.trees) ? zenStore.trees : [];
         const todayZenBloomed = zenTrees.filter((tr) => tr && tr.date === today && tr.status !== "withered").length;
         const todayZenWithered = zenTrees.filter((tr) => tr && tr.date === today && tr.status === "withered").length;
 
-        // 7. Biku Goal Settings & Countdown
         const bikuSettings = getBikuSettings();
         const track = GOAL_TRACKS[bikuSettings.goalTrack] || GOAL_TRACKS.competitive;
         let daysToTarget = null;
@@ -403,11 +422,15 @@
 
         return {
             now,
+            nowMs,
             hour,
             today,
+            yesterday,
             timeWindow: getTimeWindow(hour),
             page: currentPageName(),
             todayMins,
+            yesterdayMins,
+            latestLogMs,
             goalMins,
             remainingGoalMins: Math.max(0, goalMins - todayMins),
             goalPct: Math.min(100, Math.round((todayMins / goalMins) * 100)),
@@ -415,6 +438,7 @@
             continuousStudyMins,
             streak,
             isDayOffToday,
+            isDayOffYesterday,
             monthDayOffsUsed,
             timerRunning,
             timerLocked,
@@ -436,12 +460,209 @@
     }
 
     // ------------------------------------------
-    // 4. ACCOUNTABILITY ENGINE (6 STRICT PRIORITY RULES)
+    // 4. LOCAL PWA GUARDIAN NOTIFICATIONS (ZERO BACKEND)
+    // ------------------------------------------
+    const GUARDIAN_INACTIVITY_MSGS = [
+        {
+            title: "Biku • 3 Hours Unlogged",
+            body: "3 hours slipped by without a focus block. Don't let today's momentum drift—start a 25m sprint now."
+        },
+        {
+            title: "Biku • Grip Check",
+            body: "You've been away from study for over 3 hours. Pick your #1 task and put 10–25 minutes on the clock."
+        },
+        {
+            title: "Biku • Accountability Check",
+            body: "Waiting for the perfect mood won't finish your target. Open FocusFlow and lock in one clean session."
+        }
+    ];
+
+    const GUARDIAN_MISSED_DAY_MSGS = [
+        {
+            title: "Biku • Yesterday Went Blank",
+            body: "Zero study was logged yesterday and no Day Off was marked. Don't turn one missed day into two—start today's first block."
+        },
+        {
+            title: "Biku • Reset Your Grip",
+            body: "You skipped yesterday completely. Break the gap right now with a focused morning sprint."
+        }
+    ];
+
+    function getGuardianState() {
+        const raw = readJSON(KEYS.GUARDIAN, {});
+        const supported = typeof Notification !== "undefined";
+        const permission = supported ? Notification.permission : "unsupported";
+        return {
+            supported,
+            permission,
+            enabled: Boolean(raw.enabled) && permission === "granted",
+            lastActivityAt: Number(raw.lastActivityAt) || 0,
+            lastNotifiedAt: Number(raw.lastNotifiedAt) || 0,
+            dailyDate: String(raw.dailyDate || ""),
+            dailyCount: Number(raw.dailyCount) || 0,
+            lastMissedDayDate: String(raw.lastMissedDayDate || "")
+        };
+    }
+
+    function saveGuardianPatch(patch) {
+        const cur = readJSON(KEYS.GUARDIAN, {});
+        const next = Object.assign({}, cur, patch || {});
+        writeJSON(KEYS.GUARDIAN, next);
+        return getGuardianState();
+    }
+
+    async function showLocalOSNotification(title, body, tag) {
+        if (typeof Notification === "undefined" || Notification.permission !== "granted") {
+            return false;
+        }
+        const options = {
+            body: body || "",
+            icon: "./guideboyface.png",
+            badge: "./icon.svg",
+            tag: tag || "biku-guardian",
+            renotify: true,
+            data: { url: "./index.html" }
+        };
+        try {
+            if ("serviceWorker" in navigator) {
+                const reg = await navigator.serviceWorker.getRegistration();
+                if (reg && typeof reg.showNotification === "function") {
+                    await reg.showNotification(title, options);
+                    return true;
+                }
+            }
+        } catch (e) {}
+
+        try {
+            const n = new Notification(title, options);
+            n.onclick = () => {
+                try { window.focus(); } catch (e) {}
+                n.close();
+            };
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function setGuardianEnabled(enable) {
+        if (!enable) {
+            saveGuardianPatch({ enabled: false });
+            return { ok: true, enabled: false, message: "Guardian PWA alerts turned off." };
+        }
+        if (typeof Notification === "undefined") {
+            return { ok: false, enabled: false, message: "This browser does not support PWA notifications." };
+        }
+        let perm = Notification.permission;
+        if (perm === "default") {
+            try { perm = await Notification.requestPermission(); } catch (e) { perm = "denied"; }
+        }
+        if (perm !== "granted") {
+            saveGuardianPatch({ enabled: false });
+            return { ok: false, enabled: false, message: "Notification permission blocked. Allow notifications in browser site settings." };
+        }
+
+        const now = Date.now();
+        saveGuardianPatch({
+            enabled: true,
+            lastActivityAt: now
+        });
+        return { ok: true, enabled: true, message: "Guardian PWA alerts enabled (3h inactivity & missed-day watch)." };
+    }
+
+    async function sendTestGuardianNotification() {
+        const g = getGuardianState();
+        if (!g.supported) return { ok: false, message: "Notifications are not supported in this browser." };
+        if (g.permission !== "granted") {
+            const res = await setGuardianEnabled(true);
+            if (!res.ok) return res;
+        }
+        const ok = await showLocalOSNotification(
+            "Biku • Guardian Active",
+            "Local PWA alerts are working. I'll step in if 3+ hours pass unlogged or a full study day slips (silent on Days Off & 10 PM–7 AM).",
+            "biku-guardian-test"
+        );
+        return ok
+            ? { ok: true, message: "Test alert sent! Check your notification bar." }
+            : { ok: false, message: "Could not display notification on this device." };
+    }
+
+    async function evaluateGuardianTick(snap) {
+        const g = getGuardianState();
+        if (!g.enabled) return false;
+
+        const s = snap || getSnapshot();
+        const nowMs = s.nowMs;
+
+        // Keep activity anchor fresh whenever user is actively studying or logged a newer session
+        const latestAnchor = Math.max(g.lastActivityAt, s.latestLogMs);
+        if (s.timerRunning) {
+            if (nowMs - g.lastActivityAt > 30000) {
+                saveGuardianPatch({ lastActivityAt: nowMs });
+            }
+            return false;
+        }
+        if (s.latestLogMs > g.lastActivityAt) {
+            saveGuardianPatch({ lastActivityAt: s.latestLogMs });
+        }
+
+        // 1. Night Quiet Hours (10 PM – 7 AM)
+        if (s.hour >= 22 || s.hour < 7) return false;
+
+        // 2. Day Off Protection
+        if (s.isDayOffToday) return false;
+
+        // 3. Daily Cap (max 3/day) & 3-hour cooldown between alerts
+        const countToday = g.dailyDate === s.today ? g.dailyCount : 0;
+        if (countToday >= GUARDIAN_MAX_DAILY) return false;
+        if (g.lastNotifiedAt > 0 && nowMs - g.lastNotifiedAt < GUARDIAN_INACTIVITY_MS) return false;
+
+        let chosen = null;
+        let isMissedDay = false;
+
+        // 4. Full-Day Missed Alert (8 AM – 12 PM, yesterday blank & not Day Off, today 0m)
+        if (
+            s.hour >= 8 &&
+            s.hour < 12 &&
+            s.todayMins === 0 &&
+            s.yesterdayMins === 0 &&
+            !s.isDayOffYesterday &&
+            g.lastMissedDayDate !== s.today
+        ) {
+            chosen = GUARDIAN_MISSED_DAY_MSGS[Math.floor(Math.random() * GUARDIAN_MISSED_DAY_MSGS.length)];
+            isMissedDay = true;
+        }
+
+        // 5. 3+ Hours Inactivity Alert (10 AM – 10 PM)
+        if (!chosen && s.hour >= 10 && s.hour < 22) {
+            if (latestAnchor > 0 && nowMs - latestAnchor >= GUARDIAN_INACTIVITY_MS) {
+                chosen = GUARDIAN_INACTIVITY_MSGS[Math.floor(Math.random() * GUARDIAN_INACTIVITY_MSGS.length)];
+            } else if (latestAnchor === 0) {
+                saveGuardianPatch({ lastActivityAt: nowMs });
+            }
+        }
+
+        if (!chosen) return false;
+
+        const sent = await showLocalOSNotification(chosen.title, chosen.body, isMissedDay ? "biku-missed-day" : "biku-inactivity");
+        if (sent) {
+            const patch = {
+                dailyDate: s.today,
+                dailyCount: countToday + 1,
+                lastNotifiedAt: nowMs
+            };
+            if (isMissedDay) patch.lastMissedDayDate = s.today;
+            saveGuardianPatch(patch);
+        }
+        return sent;
+    }
+
+    // ------------------------------------------
+    // 5. ACCOUNTABILITY ENGINE (6 STRICT PRIORITY RULES)
     // ------------------------------------------
     function evaluateAccountability(snap) {
         const s = snap || getSnapshot();
 
-        // RULE 6 (Priority 1): LATE-NIGHT DISCIPLINE (>= 22:00, timer not running)
         if (s.hour >= 22 && !s.timerRunning) {
             return {
                 id: "late_night",
@@ -454,12 +675,9 @@
             };
         }
 
-        // RULE 2 (Priority 2): PRIORITY #1 DEADLINE (overdue or < 3h left)
         if (s.urgentPrio1State) {
             const { task, overdue, hoursLeft } = s.urgentPrio1State;
-            const timeTag = overdue
-                ? "OVERDUE"
-                : `${Math.max(1, Math.ceil(hoursLeft * 60))}m LEFT`;
+            const timeTag = overdue ? "OVERDUE" : `${Math.max(1, Math.ceil(hoursLeft * 60))}m LEFT`;
             return {
                 id: "priority1_deadline",
                 tone: "urgent",
@@ -473,7 +691,6 @@
             };
         }
 
-        // RULE 3 (Priority 3): STUDY OVERLOAD (120m+ continuous study, after active timer stops)
         if (s.continuousStudyMins >= 120 && !s.timerRunning) {
             return {
                 id: "study_overload",
@@ -486,7 +703,6 @@
             };
         }
 
-        // RULE 4 (Priority 4): MINDFULNESS MISSING (>= 60m study, >= 15:00, 0 mindfulness today)
         if (s.todayMins >= 60 && s.hour >= 15 && s.todayZenBloomed === 0) {
             return {
                 id: "missing_mindfulness",
@@ -499,7 +715,6 @@
             };
         }
 
-        // RULE 5 (Priority 5): STREAK AT RISK (18:00–21:59, streak > 0, today = 0, no Day Off)
         if (s.hour >= 18 && s.hour < 22 && s.streak > 0 && s.todayMins === 0 && !s.isDayOffToday) {
             return {
                 id: "streak_at_risk",
@@ -512,7 +727,6 @@
             };
         }
 
-        // RULE 1 (Priority 6): ZERO PROGRESS (13:00–21:59, today = 0, no Day Off, timer not running)
         if (s.hour >= 13 && s.hour < 22 && s.todayMins === 0 && !s.isDayOffToday && !s.timerRunning) {
             return {
                 id: "zero_progress",
@@ -525,7 +739,6 @@
             };
         }
 
-        // DEFAULT: CALM / ON TRACK
         const goalNote = s.todayMins >= s.goalMins
             ? `Daily target (${formatMins(s.goalMins)}) hit. Keep pace steady and protect recovery.`
             : (s.topTask
@@ -545,10 +758,13 @@
         };
     }
 
-    // Secondary Grip-Loss Audits (Shown inside Full Panel so user sees every blind spot)
     function buildGripLossAudits(snap) {
         const s = snap || getSnapshot();
         const notes = [];
+
+        if (s.yesterdayMins === 0 && !s.isDayOffYesterday && s.todayMins === 0 && !s.isDayOffToday) {
+            notes.push("Yesterday went completely blank without a Day Off. Break the gap with your first block today.");
+        }
 
         if (s.atRiskHabit && s.atRiskHabit.streak >= 2) {
             notes.push(`Habit grip: "${s.atRiskHabit.title}" (${s.atRiskHabit.streak}d streak) is still unchecked today.`);
@@ -590,7 +806,7 @@
     }
 
     // ------------------------------------------
-    // 5. ANTI-SPAM PROACTIVE WINDOW GUARD (ff_biku_proactive_v1)
+    // 6. ANTI-SPAM PROACTIVE WINDOW GUARD (ff_biku_proactive_v1)
     // ------------------------------------------
     function hasShownWindowToday(dateStr, winName) {
         const store = readJSON(KEYS.PROACTIVE, {});
@@ -599,7 +815,6 @@
 
     function markWindowShown(dateStr, winName) {
         const store = readJSON(KEYS.PROACTIVE, {});
-        // Keep only recent 5 days to keep localStorage tiny
         const next = {};
         Object.keys(store).sort().slice(-4).forEach((k) => { next[k] = store[k]; });
         if (!next[dateStr] || typeof next[dateStr] !== "object") next[dateStr] = {};
@@ -618,7 +833,7 @@
     }
 
     // ------------------------------------------
-    // 6. QUICK PROBLEM SOLVER (9 USER-BASED SCENARIOS)
+    // 7. QUICK PROBLEM SOLVER (9 USER-BASED SCENARIOS)
     // ------------------------------------------
     const PROBLEM_OPTIONS = [
         { id: "cant_start",       label: "Can't start" },
@@ -744,7 +959,6 @@
             };
         }
 
-        // syllabus_backlog
         return {
             title: "Triage Syllabus Backlog (80/20 Rule)",
             message: `For ${s.goalTrack.name}, don't try to finish every chapter equally. Attack the highest-weightage chapters first.`,
@@ -758,7 +972,7 @@
     }
 
     // ------------------------------------------
-    // 7. CROSS-PAGE COMMAND BUS & ACTION BRIDGE
+    // 8. CROSS-PAGE COMMAND BUS & ACTION BRIDGE
     // ------------------------------------------
     function writeCommandEnvelope(action, payload) {
         const now = Date.now();
@@ -895,6 +1109,7 @@
         }
 
         if (cmd === "start_timer") {
+            saveGuardianPatch({ lastActivityAt: Date.now() });
             if (window.FocusFlowEngine && typeof window.FocusFlowEngine.launchFromBiku === "function" && page === "index.html") {
                 const res = window.FocusFlowEngine.launchFromBiku(p);
                 recordLastAction(cmd, res && res.ok, res && res.message);
@@ -1002,7 +1217,6 @@
         return env;
     }
 
-    // Expose Bridge & Engine
     window.FocusFlowBikuBridge = {
         execute: executeCommand,
         addTask: addTaskDirect,
@@ -1012,6 +1226,7 @@
     };
 
     window.FocusFlowBikuEngine = {
+        __v57: true,
         KEYS,
         GOAL_TRACKS,
         STUDY_METHODS,
@@ -1025,6 +1240,10 @@
         shouldShowProactivePopup,
         markWindowShown,
         solveProblem,
-        formatMins
+        formatMins,
+        getGuardianState,
+        setGuardianEnabled,
+        sendTestGuardianNotification,
+        evaluateGuardianTick
     };
 })();
