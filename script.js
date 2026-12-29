@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v46)
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v49)
 // Offline-Safe Auth (Never Wipes Local Data on Null Session)
-// Global Left Sidebar + Top-Right Settings Gear • 4 Dual-Tone Themes
-// Global Retro UI Tap SFX • Supabase Cross-Device Sync
+// Global Left Sidebar (With Sleep Space) + Top-Right Settings Gear
+// 4 Dual-Tone Themes • Global Retro UI Tap SFX • Supabase Cross-Device Sync
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_IJHDHcuv4E92j8ZWSc6blA_BSb04AgZ";
@@ -207,6 +207,7 @@ if (document.readyState === "loading") {
         { href: "index.html",        label: "Study Timer",    match: ["", "index.html"] },
         { href: "todo.html",         label: "To-Do & Habits", match: ["todo.html", "history.html"] },
         { href: "zen.html",          label: "Mindfulness",    match: ["zen.html"] },
+        { href: "sleep-space.html",  label: "Sleep Space",    match: ["sleep-space.html"] },
         { href: "analytics.html",    label: "Analytics",      match: ["analytics.html"] },
         { href: "report.html",       label: "Reports",        match: ["report.html"] },
         { href: "achievements.html", label: "Achievements",   match: ["achievements.html"] }
