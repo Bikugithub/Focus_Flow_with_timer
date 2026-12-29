@@ -3,27 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Welcome to FocusFlow | Meet Biku</title>
+    <title>Welcome to FocusFlow | Reclaim Your Future</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#141918">
+    <meta name="theme-color" content="#101514">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --ob-bg: #111615;
-            --ob-surface: #192220;
-            --ob-surface-2: #212d2a;
-            --ob-border: #334641;
-            --ob-text: #f3efe4;
-            --ob-muted: #9eb0a9;
+            --ob-bg: #0f1413;
+            --ob-surface: #17201e;
+            --ob-surface-2: #1f2b28;
+            --ob-border: #314540;
+            --ob-text: #f4f0e6;
+            --ob-muted: #9db0a8;
             --ob-accent: #d96b43;
-            --ob-accent-glow: rgba(217, 107, 67, 0.32);
+            --ob-accent-glow: rgba(217, 107, 67, 0.34);
             --ob-sage: #4ec4a0;
-            --ob-sage-glow: rgba(78, 196, 160, 0.30);
-            --ob-gold: #e8be5a;
-            --ob-ink: #0a0d0c;
+            --ob-sage-glow: rgba(78, 196, 160, 0.34);
+            --ob-gold: #f5c95d;
+            --ob-danger: #e25343;
+            --ob-ink: #080b0a;
         }
 
         * {
@@ -39,64 +40,66 @@
             background: var(--ob-bg);
             color: var(--ob-text);
             overflow-x: hidden;
-            transition: background-color 0.55s ease;
+            transition: background 0.6s ease, color 0.3s ease;
         }
 
         body.mood-danger {
-            background: radial-gradient(circle at 50% 24%, #2b1514 0%, #140c0c 68%, #0d0808 100%);
-            --ob-accent: #e05a47;
-            --ob-accent-glow: rgba(224, 90, 71, 0.38);
-            --ob-border: #4d2926;
+            background: radial-gradient(circle at 50% 20%, #2f1210 0%, #160909 64%, #0b0505 100%);
+            --ob-accent: #e85845;
+            --ob-accent-glow: rgba(232, 88, 69, 0.42);
+            --ob-border: #592925;
+            --ob-surface: #1d1111;
         }
 
         body.mood-sage {
-            background: radial-gradient(circle at 50% 24%, #112b24 0%, #0d1a17 68%, #091210 100%);
+            background: radial-gradient(circle at 50% 20%, #0e2e26 0%, #0b1a17 65%, #07100e 100%);
             --ob-accent: #4ec4a0;
-            --ob-accent-glow: rgba(78, 196, 160, 0.35);
-            --ob-border: #2a4f45;
+            --ob-accent-glow: rgba(78, 196, 160, 0.40);
+            --ob-border: #2a5449;
+            --ob-surface: #132320;
         }
 
         body.mood-contract {
-            background: radial-gradient(circle at 50% 20%, #241d15 0%, #12100d 72%, #0c0a08 100%);
-            --ob-accent: #d96b43;
-            --ob-accent-glow: rgba(217, 107, 67, 0.32);
+            background: radial-gradient(circle at 50% 18%, #261e14 0%, #120f0b 68%, #0a0806 100%);
+            --ob-accent: #e09f3e;
+            --ob-accent-glow: rgba(224, 159, 62, 0.36);
+            --ob-border: #4d3e2b;
+            --ob-surface: #1b1610;
         }
 
-        /* Subtle retro dot grid backdrop */
         .ob-grid-bg {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 0;
-            background-image:
-                radial-gradient(rgba(243, 239, 228, 0.06) 1px, transparent 1px);
-            background-size: 16px 16px;
+            background-image: radial-gradient(rgba(244, 240, 230, 0.065) 1px, transparent 1px);
+            background-size: 14px 14px;
         }
 
         .ob-shell {
             position: relative;
             z-index: 2;
             width: 100%;
-            max-width: 520px;
+            max-width: 540px;
             min-height: 100dvh;
             margin: 0 auto;
-            padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+            padding: max(12px, env(safe-area-inset-top)) 15px max(16px, env(safe-area-inset-bottom));
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
 
-        /* Top Bar */
+        /* Topbar */
         .ob-topbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
+            gap: 8px;
         }
 
         .ob-brand {
             font-family: "Silkscreen", monospace;
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             color: var(--ob-accent);
             letter-spacing: 0.8px;
         }
@@ -104,70 +107,73 @@
         .ob-top-right {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
 
-        .ob-skip-btn {
-            background: transparent;
+        .ob-top-btn {
+            background: rgba(255, 255, 255, 0.04);
             border: 1.5px solid var(--ob-border);
             color: var(--ob-muted);
             font-family: "Silkscreen", monospace;
-            font-size: 0.54rem;
-            padding: 6px 10px;
+            font-size: 0.52rem;
+            padding: 6px 9px;
             border-radius: 7px;
             cursor: pointer;
-            transition: border-color 0.16s ease, color 0.16s ease;
+            transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
         }
-        .ob-skip-btn:hover {
+
+        .ob-top-btn:hover,
+        .ob-top-btn.is-on {
             border-color: var(--ob-accent);
             color: var(--ob-text);
+            background: color-mix(in srgb, var(--ob-accent) 16%, transparent);
         }
 
         .ob-prog-track {
             width: 100%;
             height: 7px;
             border-radius: 4px;
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.07);
             border: 1px solid var(--ob-border);
             overflow: hidden;
         }
 
         .ob-prog-fill {
             height: 100%;
-            width: 8%;
+            width: 9%;
             background: var(--ob-accent);
-            box-shadow: 0 0 10px var(--ob-accent-glow);
+            box-shadow: 0 0 12px var(--ob-accent-glow);
             transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease;
         }
 
-        /* Main Stage */
+        /* Stage */
         .ob-stage {
             flex: 1 1 auto;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 16px;
-            animation: obFadeIn 0.32s ease;
+            gap: 14px;
+            animation: obStepIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        @keyframes obFadeIn {
+        @keyframes obStepIn {
             from { opacity: 0; transform: translateY(10px); }
             to   { opacity: 1; transform: translateY(0); }
         }
 
-        /* ACT 1: MEET BIKU WITH FULL-FRAME PORTRAIT + RADAR RINGS */
+        /* ACT 1: MEET BIKU */
         .ob-hero-wrap {
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 16px;
+            gap: 13px;
         }
 
         .ob-radar-stage {
             position: relative;
-            width: 224px;
-            height: 224px;
+            width: 214px;
+            height: 214px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -177,32 +183,32 @@
             position: absolute;
             border-radius: 50%;
             border: 1.5px dashed var(--ob-accent);
-            opacity: 0.32;
-            animation: obPulseRing 3.4s ease-in-out infinite;
+            opacity: 0.34;
+            animation: obPulseRing 3.2s ease-in-out infinite;
         }
-        .ob-radar-ring.r1 { width: 170px; height: 170px; }
-        .ob-radar-ring.r2 { width: 214px; height: 214px; animation-delay: 0.8s; opacity: 0.18; }
+        .ob-radar-ring.r1 { width: 164px; height: 164px; }
+        .ob-radar-ring.r2 { width: 206px; height: 206px; animation-delay: 0.9s; opacity: 0.2; }
 
         @keyframes obPulseRing {
-            0%, 100% { transform: scale(0.96); opacity: 0.22; }
-            50%      { transform: scale(1.04); opacity: 0.45; }
+            0%, 100% { transform: scale(0.95); opacity: 0.2; }
+            50%      { transform: scale(1.05); opacity: 0.48; }
         }
 
         .ob-biku-frame {
             position: relative;
             z-index: 2;
-            width: 150px;
-            height: 174px;
-            border-radius: 16px;
+            width: 144px;
+            height: 168px;
+            border-radius: 15px;
             background: #ffffff;
             border: 3px solid var(--ob-accent);
             outline: 2px solid var(--ob-ink);
-            box-shadow: 0 0 28px var(--ob-accent-glow), 0 8px 0 var(--ob-ink);
-            padding: 8px 8px 4px;
+            box-shadow: 0 0 28px var(--ob-accent-glow), 0 7px 0 var(--ob-ink);
+            padding: 7px 7px 4px;
             display: flex;
             align-items: center;
             justify-content: center;
-            animation: obFloat 3.6s ease-in-out infinite;
+            animation: obFloat 3.4s ease-in-out infinite;
         }
 
         @keyframes obFloat {
@@ -221,7 +227,7 @@
 
         .ob-kicker {
             font-family: "Silkscreen", monospace;
-            font-size: 0.56rem;
+            font-size: 0.54rem;
             letter-spacing: 0.9px;
             color: var(--ob-accent);
             text-transform: uppercase;
@@ -229,16 +235,20 @@
 
         .ob-title {
             font-family: "Silkscreen", monospace;
-            font-size: clamp(1.08rem, 4.6vw, 1.42rem);
+            font-size: clamp(1.04rem, 4.5vw, 1.38rem);
             line-height: 1.32;
             color: var(--ob-text);
         }
 
         .ob-lead {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--ob-muted);
-            line-height: 1.58;
-            max-width: 420px;
+            line-height: 1.56;
+            max-width: 440px;
+        }
+
+        .ob-highlight {
+            color: var(--ob-accent);
         }
 
         .ob-name-box {
@@ -252,7 +262,7 @@
 
         .ob-name-box label {
             font-family: "Silkscreen", monospace;
-            font-size: 0.52rem;
+            font-size: 0.5rem;
             color: var(--ob-muted);
         }
 
@@ -274,7 +284,7 @@
             box-shadow: 0 0 0 3px var(--ob-accent-glow);
         }
 
-        /* ACT 2: SPEECH BUBBLE + QUIZ CARDS */
+        /* ACT 2: SPEECH BUBBLE & OPTIONS */
         .ob-speech-row {
             display: flex;
             align-items: flex-start;
@@ -284,7 +294,7 @@
         .ob-face-badge {
             width: 46px;
             height: 46px;
-            border-radius: 12px;
+            border-radius: 11px;
             background: #ffffff;
             border: 2.5px solid var(--ob-accent);
             overflow: hidden;
@@ -306,33 +316,33 @@
             background: var(--ob-surface);
             border: 2px solid var(--ob-border);
             border-radius: 12px;
-            padding: 12px 14px;
+            padding: 11px 13px;
             box-shadow: 3px 3px 0 var(--ob-ink);
         }
 
         .ob-bubble-q {
             font-family: "Silkscreen", monospace;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             line-height: 1.4;
             color: var(--ob-text);
         }
 
         .ob-bubble-sub {
-            margin-top: 5px;
-            font-size: 0.72rem;
+            margin-top: 4px;
+            font-size: 0.71rem;
             color: var(--ob-muted);
         }
 
         .ob-options {
             display: flex;
             flex-direction: column;
-            gap: 9px;
+            gap: 8px;
         }
 
         .ob-opt-btn {
             width: 100%;
             text-align: left;
-            padding: 13px 14px;
+            padding: 12px 13px;
             border-radius: 10px;
             border: 2px solid var(--ob-border);
             background: var(--ob-surface);
@@ -376,12 +386,12 @@
         }
 
         .ob-opt-copy strong {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             line-height: 1.25;
         }
 
         .ob-opt-copy span {
-            font-size: 0.68rem;
+            font-size: 0.67rem;
             color: var(--ob-muted);
         }
 
@@ -400,45 +410,48 @@
         .ob-opt-btn.selected .ob-opt-check {
             background: var(--ob-accent);
             border-color: var(--ob-accent);
-            color: #111;
+            color: #0e1211;
             font-weight: 700;
         }
 
-        /* ACT 3 & 4: RETRO PIXEL-PARTICLE CANVAS STAGE */
+        /* ACT 3 & 4: CRISP 16-BIT PIXEL CANVAS STAGE */
         .ob-viz-card {
             position: relative;
             width: 100%;
             border-radius: 14px;
             border: 2px solid var(--ob-border);
-            background: rgba(8, 12, 12, 0.72);
+            background: rgba(6, 9, 9, 0.86);
             overflow: hidden;
             box-shadow: 0 0 28px var(--ob-accent-glow), 4px 4px 0 var(--ob-ink);
         }
 
-        #ob-particle-canvas {
+        #ob-pixel-canvas {
             display: block;
             width: 100%;
-            height: 238px;
+            height: 244px;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
         }
 
-        .ob-viz-overlay-stat {
+        .ob-viz-overlay {
             position: absolute;
-            top: 10px;
-            left: 12px;
-            right: 12px;
+            top: 9px;
+            left: 10px;
+            right: 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             pointer-events: none;
+            gap: 6px;
         }
 
         .ob-pill {
             font-family: "Silkscreen", monospace;
-            font-size: 0.5rem;
+            font-size: 0.48rem;
             padding: 4px 8px;
             border-radius: 6px;
             border: 1.5px solid var(--ob-accent);
-            background: rgba(10, 14, 14, 0.86);
+            background: rgba(8, 12, 12, 0.9);
             color: var(--ob-accent);
         }
 
@@ -446,28 +459,28 @@
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 7px;
+            gap: 6px;
         }
 
         .ob-metric-tag {
             font-family: "Silkscreen", monospace;
-            font-size: 0.52rem;
-            padding: 5px 9px;
-            border-radius: 7px;
+            font-size: 0.5rem;
+            padding: 5px 8px;
+            border-radius: 6px;
             border: 1.5px solid var(--ob-border);
             background: var(--ob-surface);
             color: var(--ob-text);
         }
 
         .ob-metric-tag.is-down {
-            border-color: #e05a47;
+            border-color: #e85845;
             color: #ff9c8f;
-            background: rgba(224, 90, 71, 0.14);
+            background: rgba(232, 88, 69, 0.16);
         }
 
         .ob-metric-tag.is-up {
             border-color: #4ec4a0;
-            color: #8df0d1;
+            color: #93f5d7;
             background: rgba(78, 196, 160, 0.16);
         }
 
@@ -476,46 +489,44 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
 
-        .ob-highlight {
-            color: var(--ob-accent);
-        }
-
-        /* 12-Month Calendar Reality Visual */
+        /* Animated 12-Month Calendar Wipe */
         .ob-cal-grid {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 8px;
-            padding: 14px;
+            gap: 7px;
+            padding: 13px;
         }
 
         .ob-cal-mo {
             background: rgba(255, 255, 255, 0.04);
             border: 1.5px solid var(--ob-border);
             border-radius: 8px;
-            padding: 7px 6px;
+            padding: 6px 5px;
             display: flex;
             flex-direction: column;
             gap: 5px;
+            transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
         }
 
         .ob-cal-mo.is-lost {
-            border-color: #e05a47;
-            background: rgba(224, 90, 71, 0.16);
+            border-color: #e85845;
+            background: rgba(232, 88, 69, 0.22);
+            transform: scale(1.02);
         }
 
         .ob-cal-mo-name {
             font-family: "Silkscreen", monospace;
-            font-size: 0.48rem;
+            font-size: 0.46rem;
             color: var(--ob-muted);
             display: flex;
             justify-content: space-between;
         }
 
         .ob-cal-mo.is-lost .ob-cal-mo-name {
-            color: #ff9c8f;
+            color: #ff9f94;
         }
 
         .ob-cal-dots {
@@ -529,23 +540,55 @@
             aspect-ratio: 1;
             border-radius: 2px;
             background: rgba(255, 255, 255, 0.12);
+            transition: background-color 0.25s ease;
         }
 
         .ob-cal-mo.is-lost .ob-cal-dot {
-            background: #e05a47;
-            box-shadow: 0 0 5px rgba(224, 90, 71, 0.5);
+            background: #e85845;
+            box-shadow: 0 0 5px rgba(232, 88, 69, 0.55);
         }
 
-        /* ACT 5: GOAL PICKER + PARCHMENT WAX-SEAL CONTRACT */
-        .ob-goal-grid {
+        /* FocusFlow System Pillars Grid */
+        .ob-pillars-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .ob-pillar {
+            padding: 9px 10px;
+            border-radius: 9px;
+            border: 1.5px solid var(--ob-border);
+            background: var(--ob-surface);
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .ob-pillar strong {
+            font-family: "Silkscreen", monospace;
+            font-size: 0.54rem;
+            color: var(--ob-sage);
+        }
+
+        .ob-pillar span {
+            font-size: 0.67rem;
+            color: var(--ob-muted);
+            line-height: 1.38;
+        }
+
+        /* ACT 5: GOAL PICKER + THREE-BOND PARCHMENT CHARTER */
+        .ob-goal-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 7px;
         }
 
         .ob-goal-card {
-            padding: 16px 12px;
-            border-radius: 11px;
+            padding: 10px 6px;
+            border-radius: 9px;
             border: 2px solid var(--ob-border);
             background: var(--ob-surface);
             color: var(--ob-text);
@@ -553,44 +596,42 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 4px;
-            box-shadow: 3px 3px 0 var(--ob-ink);
+            gap: 2px;
+            box-shadow: 2px 2px 0 var(--ob-ink);
         }
 
         .ob-goal-card strong {
             font-family: "Silkscreen", monospace;
-            font-size: 1.25rem;
+            font-size: 0.96rem;
             color: var(--ob-accent);
         }
 
         .ob-goal-card span {
-            font-size: 0.68rem;
+            font-size: 0.58rem;
             color: var(--ob-muted);
         }
 
         .ob-goal-card.selected {
             border-color: var(--ob-sage);
             background: rgba(78, 196, 160, 0.16);
-            box-shadow: 0 0 16px var(--ob-sage-glow), 3px 3px 0 var(--ob-ink);
         }
 
         .ob-goal-card.selected strong {
             color: var(--ob-sage);
         }
 
-        /* Parchment Agreement */
         .ob-parchment {
             position: relative;
             background: #f5ebd6;
             color: #241b14;
             border: 3px solid #593e2b;
-            outline: 2px solid #0a0d0c;
+            outline: 2px solid #080b0a;
             border-radius: 12px;
-            padding: 18px 16px;
-            box-shadow: 5px 5px 0 #0a0d0c;
+            padding: 14px 13px;
+            box-shadow: 5px 5px 0 #080b0a;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
 
         .ob-parch-head {
@@ -598,147 +639,163 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 2px dashed #9e7d5d;
-            padding-bottom: 8px;
+            padding-bottom: 7px;
         }
 
         .ob-parch-title {
             font-family: "Silkscreen", monospace;
-            font-size: 0.86rem;
+            font-size: 0.78rem;
             color: #8f2d1f;
         }
 
         .ob-parch-date {
-            font-size: 0.68rem;
+            font-size: 0.64rem;
             font-weight: 700;
             color: #6b523d;
         }
 
-        .ob-parch-pledge {
-            font-size: 0.78rem;
-            line-height: 1.55;
-            font-weight: 700;
-        }
-
-        .ob-parch-promises {
+        .ob-bonds-list {
             display: flex;
             flex-direction: column;
-            gap: 7px;
-            background: rgba(143, 45, 31, 0.07);
-            border-left: 4px solid #8f2d1f;
-            padding: 10px 11px;
-            border-radius: 6px;
-            font-size: 0.76rem;
-            font-weight: 700;
+            gap: 8px;
         }
 
-        .ob-seal-row {
-            display: flex;
+        .ob-bond-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding-top: 6px;
+            gap: 10px;
+            padding: 9px 10px;
+            border-radius: 8px;
+            border: 1.5px solid #c7b08e;
+            background: rgba(255, 252, 244, 0.72);
+            transition: border-color 0.2s ease, background-color 0.2s ease;
         }
 
-        .ob-sig-block {
+        .ob-bond-row.is-stamped {
+            border-color: #1c8563;
+            background: rgba(28, 133, 99, 0.11);
+        }
+
+        .ob-bond-copy {
             display: flex;
             flex-direction: column;
             gap: 2px;
         }
 
-        .ob-sig-name {
+        .ob-bond-kicker {
             font-family: "Silkscreen", monospace;
-            font-size: 0.78rem;
-            color: #241b14;
-            border-bottom: 1.5px solid #593e2b;
-            padding-bottom: 2px;
+            font-size: 0.5rem;
+            color: #8f2d1f;
         }
 
-        .ob-sig-sub {
-            font-size: 0.62rem;
-            color: #6b523d;
+        .ob-bond-row.is-stamped .ob-bond-kicker {
+            color: #146b4f;
+        }
+
+        .ob-bond-text {
+            font-size: 0.7rem;
+            font-weight: 700;
+            line-height: 1.38;
+            color: #241b14;
         }
 
         .ob-wax-btn {
-            width: 78px;
-            height: 78px;
+            width: 58px;
+            height: 58px;
             border-radius: 50%;
-            border: 3px solid #5e1710;
-            background: radial-gradient(circle at 35% 30%, #e05243 0%, #a8271c 65%, #751810 100%);
+            border: 2.5px solid #5e1710;
+            background: radial-gradient(circle at 35% 30%, #e05243 0%, #a8271c 68%, #751810 100%);
             color: #fff6e6;
             font-family: "Silkscreen", monospace;
-            font-size: 0.5rem;
+            font-size: 0.44rem;
             line-height: 1.25;
             cursor: pointer;
-            box-shadow: 0 4px 14px rgba(168, 39, 28, 0.45), inset 0 2px 5px rgba(255, 255, 255, 0.25);
+            box-shadow: 0 3px 10px rgba(168, 39, 28, 0.42), inset 0 2px 4px rgba(255, 255, 255, 0.24);
             transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1);
             flex-shrink: 0;
         }
 
         .ob-wax-btn:hover {
-            transform: scale(1.06);
+            transform: scale(1.07);
         }
 
         .ob-wax-btn.is-stamped {
             transform: scale(0.95) rotate(-8deg);
-            background: radial-gradient(circle at 35% 30%, #2fbf8f 0%, #1c8563 70%, #115941 100%);
+            background: radial-gradient(circle at 35% 30%, #2fbf8f 0%, #1c8563 72%, #115941 100%);
             border-color: #0e4a36;
-            box-shadow: 0 0 18px rgba(47, 191, 143, 0.55);
+            box-shadow: 0 0 14px rgba(47, 191, 143, 0.55);
         }
 
         .ob-sealed-biku {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 12px;
-            border-radius: 12px;
+            gap: 11px;
+            padding: 10px 11px;
+            border-radius: 11px;
             border: 2px solid var(--ob-sage);
-            background: rgba(78, 196, 160, 0.12);
-            animation: obFadeIn 0.3s ease;
+            background: rgba(78, 196, 160, 0.14);
+            animation: obStepIn 0.3s ease;
         }
 
         .ob-sealed-biku .ob-biku-frame {
-            width: 78px;
-            height: 92px;
+            width: 68px;
+            height: 80px;
             border-color: var(--ob-sage);
-            box-shadow: 0 0 16px var(--ob-sage-glow);
+            box-shadow: 0 0 14px var(--ob-sage-glow);
             animation: none;
             flex-shrink: 0;
         }
 
-        /* Bottom Action Bar */
+        /* Pixel Confetti Burst */
+        .ob-px-confetti {
+            position: fixed;
+            z-index: 9999;
+            width: 7px;
+            height: 7px;
+            pointer-events: none;
+            animation: obConfettiFly 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes obConfettiFly {
+            0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--dx, 30px), var(--dy, -50px)) scale(0.3); }
+        }
+
+        /* Footer */
         .ob-footer {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding-top: 4px;
+            gap: 9px;
+            padding-top: 2px;
         }
 
         .ob-back-btn {
-            height: 48px;
-            padding: 0 16px;
+            height: 46px;
+            padding: 0 14px;
             border-radius: 10px;
             border: 2px solid var(--ob-border);
             background: var(--ob-surface);
             color: var(--ob-text);
             font-family: "Silkscreen", monospace;
-            font-size: 0.62rem;
+            font-size: 0.6rem;
             cursor: pointer;
             box-shadow: 3px 3px 0 var(--ob-ink);
         }
 
         .ob-next-btn {
             flex: 1;
-            height: 48px;
+            height: 46px;
             border-radius: 10px;
             border: 2px solid var(--ob-ink);
             background: var(--ob-accent);
-            color: #111615;
+            color: #0e1211;
             font-family: "Silkscreen", monospace;
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 700;
             cursor: pointer;
             box-shadow: 3px 3px 0 var(--ob-ink);
-            transition: transform 0.1s ease, filter 0.15s ease;
+            transition: transform 0.1s ease, filter 0.14s ease;
         }
 
         .ob-next-btn:hover:not(:disabled) {
@@ -761,7 +818,8 @@
         <header class="ob-topbar">
             <span class="ob-brand">FOCUSFLOW</span>
             <div class="ob-top-right">
-                <button type="button" id="btn-ob-skip" class="ob-skip-btn">Skip →</button>
+                <button type="button" id="btn-ob-sound" class="ob-top-btn is-on" aria-pressed="true" title="Toggle Retro Audio">♪ Sound: ON</button>
+                <button type="button" id="btn-ob-skip" class="ob-top-btn">Skip →</button>
             </div>
         </header>
 
@@ -777,625 +835,6 @@
         </footer>
     </div>
 
-    <script>
-        (function () {
-            const TRACKS = [
-                { id: "competitive", name: "Competitive Exams", sub: "Banking, SSC, PSC, UPSC", ico: "🎯", crowd: "14,00,000+" },
-                { id: "medical",     name: "Medical / Doctor",  sub: "NEET, Pre-Med, MBBS",     ico: "🩺", crowd: "22,00,000+" },
-                { id: "engineering", name: "Engineering & Tech", sub: "JEE, GATE, Coding",      ico: "⚙️", crowd: "12,00,000+" },
-                { id: "boards",      name: "Board / University", sub: "School & College Exams", ico: "📚", crowd: "10,00,000+" },
-                { id: "deepwork",    name: "Deep Work & Skills", sub: "Career & Mastery",       ico: "💻", crowd: "Thousands" }
-            ];
-
-            const RHYTHMS = [
-                { id: "daily",      label: "Every single day",          sub: "Consistent, want sharper output", ico: "🔥" },
-                { id: "few",        label: "A few days a week",         sub: "Starts strong, then slips",       ico: "⚡" },
-                { id: "cram",       label: "Mostly before exams",       sub: "Last-minute pressure cycles",     ico: "⏳" },
-                { id: "struggling", label: "Struggling to even start",  sub: "Zero grip on daily routine",      ico: "🧱" }
-            ];
-
-            const DISTRACTIONS = [
-                { id: "reels",     label: "Reels, Shorts & Social Feeds", sub: "10-minute breaks become 2 hours", hrs: 3.5, ico: "📱" },
-                { id: "youtube",   label: "YouTube & Random Browsing",    sub: "Rabbit holes disguised as study", hrs: 3.0, ico: "▶️" },
-                { id: "games",     label: "Mobile / PC Gaming",           sub: "Just one more match syndrome",    hrs: 2.5, ico: "🎮" },
-                { id: "drift",     label: "Overthinking & No Plan",       sub: "Staring at books without starting", hrs: 2.0, ico: "🌀" }
-            ];
-
-            const STRUGGLES = [
-                { id: "scores",  label: "Low mock / test scores",     ico: "📉" },
-                { id: "time",    label: "Wasted hours every day",     ico: "⏰" },
-                { id: "focus",   label: "Can't stay focused 30 mins", ico: "🎯" },
-                { id: "sleep",   label: "Late nights & poor sleep",   ico: "🌙" },
-                { id: "energy",  label: "Low energy & burnout",       ico: "🔋" }
-            ];
-
-            const GOALS = [
-                { mins: 120, label: "2h", sub: "Steady starter" },
-                { mins: 240, label: "4h", sub: "Solid daily grip" },
-                { mins: 360, label: "6h", sub: "Serious aspirant" },
-                { mins: 480, label: "8h", sub: "All-in sprint" }
-            ];
-
-            const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-
-            const ob = {
-                step: 0,
-                name: (localStorage.getItem("ff_user_name") || "").trim(),
-                trackId: "competitive",
-                rhythmId: "few",
-                distractionId: "reels",
-                struggles: ["time", "focus"],
-                goalMins: 360,
-                sealed: false
-            };
-
-            const TOTAL_STEPS = 10;
-            const stageEl = document.getElementById("ob-stage");
-            const progFill = document.getElementById("ob-prog-fill");
-            const backBtn = document.getElementById("btn-ob-back");
-            const nextBtn = document.getElementById("btn-ob-next");
-            const skipBtn = document.getElementById("btn-ob-skip");
-
-            let canvasRaf = null;
-
-            function stopCanvas() {
-                if (canvasRaf) {
-                    cancelAnimationFrame(canvasRaf);
-                    canvasRaf = null;
-                }
-            }
-
-            function getTrack() {
-                return TRACKS.find((t) => t.id === ob.trackId) || TRACKS[0];
-            }
-
-            function getDistraction() {
-                return DISTRACTIONS.find((d) => d.id === ob.distractionId) || DISTRACTIONS[0];
-            }
-
-            function esc(str) {
-                return String(str || "")
-                    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-            }
-
-            function saveOnboardingData() {
-                try {
-                    localStorage.setItem("ff_welcome_seen", "1");
-                    if (ob.name.trim()) localStorage.setItem("ff_user_name", ob.name.trim().slice(0, 40));
-                    localStorage.setItem("ff_daily_goal", String(ob.goalMins));
-
-                    let bikuSet = {};
-                    try { bikuSet = JSON.parse(localStorage.getItem("ff_biku_settings_v1") || "{}") || {}; } catch (e) {}
-                    bikuSet.goalTrack = ob.trackId;
-                    localStorage.setItem("ff_biku_settings_v1", JSON.stringify(bikuSet));
-                } catch (e) {}
-            }
-
-            function finishAndEnterApp() {
-                stopCanvas();
-                saveOnboardingData();
-                window.location.href = "index.html";
-            }
-
-            // ------------------------------------------
-            // RETRO PIXEL-PARTICLE CANVAS ENGINE (ACT 3 & 4)
-            // Modes: "competition" | "drain" | "shield" | "pyramid"
-            // ------------------------------------------
-            function startParticleCanvas(mode) {
-                stopCanvas();
-                const cv = document.getElementById("ob-particle-canvas");
-                if (!cv) return;
-                const ctx = cv.getContext("2d");
-
-                const pts = Array.from({ length: 140 }, (_, i) => ({
-                    x: Math.random(),
-                    y: Math.random(),
-                    vx: (Math.random() - 0.5) * 0.14,
-                    vy: (Math.random() - 0.5) * 0.14,
-                    ph: i * 0.37,
-                    sz: i % 4 === 0 ? 4 : 3
-                }));
-
-                let startTs = 0;
-
-                function frame(ts) {
-                    if (!document.getElementById("ob-particle-canvas")) {
-                        canvasRaf = null;
-                        return;
-                    }
-                    if (!startTs) startTs = ts;
-                    const t = (ts - startTs) / 1000;
-
-                    const dpr = Math.min(2, window.devicePixelRatio || 1);
-                    const rect = cv.getBoundingClientRect();
-                    const w = Math.max(280, Math.round(rect.width * dpr));
-                    const h = Math.max(200, Math.round(rect.height * dpr));
-                    if (cv.width !== w || cv.height !== h) {
-                        cv.width = w;
-                        cv.height = h;
-                    }
-
-                    ctx.clearRect(0, 0, w, h);
-                    const cx = w * 0.5;
-                    const cy = h * 0.52;
-
-                    if (mode === "competition") {
-                        // Dense terracotta crowd of dots vs 1 bright lone dot
-                        pts.forEach((p, idx) => {
-                            const angle = idx * 2.39996 + t * 0.22;
-                            const rad = Math.sqrt((idx + 1) / pts.length) * Math.min(w, h) * 0.40;
-                            const px = cx + Math.cos(angle) * rad;
-                            const py = cy + Math.sin(angle) * rad * 0.72;
-                            const isYou = idx === 0;
-                            ctx.fillStyle = isYou ? "#fff3b0" : `rgba(224, 90, 71, ${(0.38 + 0.45 * Math.abs(Math.sin(t * 2 + p.ph))).toFixed(2)})`;
-                            const s = (isYou ? 7 : p.sz) * dpr;
-                            ctx.fillRect(Math.round(px - s / 2), Math.round(py - s / 2), Math.round(s), Math.round(s));
-                        });
-                        // Pulse ring around the center dot
-                        ctx.strokeStyle = "rgba(255, 243, 176, 0.75)";
-                        ctx.lineWidth = 2 * dpr;
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, (14 + Math.sin(t * 4) * 5) * dpr, 0, Math.PI * 2);
-                        ctx.stroke();
-                    } else if (mode === "drain") {
-                        // Brain silhouette made of particles leaking red dots downward
-                        const r = Math.min(w, h) * 0.25;
-                        pts.forEach((p, idx) => {
-                            if (idx < 85) {
-                                const a = (idx / 85) * Math.PI * 2;
-                                const lobe = (idx % 2 === 0 ? -1 : 1) * r * 0.26;
-                                const jitter = Math.sin(t * 3 + p.ph) * 4 * dpr;
-                                const px = cx + lobe + Math.cos(a) * r * 0.72 + jitter;
-                                const py = cy - 10 * dpr + Math.sin(a) * r * 0.85;
-                                ctx.fillStyle = "rgba(243, 239, 228, 0.78)";
-                                ctx.fillRect(Math.round(px), Math.round(py), Math.round(3 * dpr), Math.round(3 * dpr));
-                            } else {
-                                // Draining distraction particles falling out
-                                const fall = ((t * 0.42 + p.ph) % 1);
-                                const px = cx + Math.sin(p.ph * 3) * r * 0.9;
-                                const py = cy + fall * h * 0.46;
-                                ctx.fillStyle = `rgba(224, 90, 71, ${(1 - fall).toFixed(2)})`;
-                                ctx.fillRect(Math.round(px), Math.round(py), Math.round(4 * dpr), Math.round(4 * dpr));
-                            }
-                        });
-                    } else if (mode === "shield") {
-                        // Emerald protective shield around a calm, bright brain core
-                        const r = Math.min(w, h) * 0.25;
-                        // Rotating shield ring
-                        ctx.save();
-                        ctx.translate(cx, cy);
-                        ctx.rotate(t * 0.6);
-                        ctx.strokeStyle = "#4ec4a0";
-                        ctx.lineWidth = 2.5 * dpr;
-                        ctx.setLineDash([8 * dpr, 6 * dpr]);
-                        ctx.beginPath();
-                        ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
-                        ctx.stroke();
-                        ctx.restore();
-
-                        pts.forEach((p, idx) => {
-                            if (idx < 95) {
-                                const a = (idx / 95) * Math.PI * 2 + t * 0.15;
-                                const lobe = (idx % 2 === 0 ? -1 : 1) * r * 0.24;
-                                const px = cx + lobe + Math.cos(a) * r * 0.68;
-                                const py = cy + Math.sin(a) * r * 0.80;
-                                ctx.fillStyle = idx % 3 === 0 ? "#8df0d1" : "#4ec4a0";
-                                ctx.fillRect(Math.round(px), Math.round(py), Math.round(3.5 * dpr), Math.round(3.5 * dpr));
-                            } else {
-                                // Blocked distractions bouncing off shield perimeter
-                                const a = p.ph + t * 0.4;
-                                const bounce = r * (1.58 + Math.abs(Math.sin(t * 3 + p.ph)) * 0.35);
-                                const px = cx + Math.cos(a) * bounce;
-                                const py = cy + Math.sin(a) * bounce;
-                                ctx.fillStyle = "rgba(224, 90, 71, 0.55)";
-                                ctx.fillRect(Math.round(px), Math.round(py), Math.round(3 * dpr), Math.round(3 * dpr));
-                            }
-                        });
-                    } else if (mode === "pyramid") {
-                        // Rising to the top 1% of the particle pyramid
-                        const rows = 11;
-                        const topY = h * 0.18;
-                        const rowGap = (h * 0.68) / rows;
-                        for (let r = 0; r < rows; r++) {
-                            const cols = r + 1;
-                            const y = topY + r * rowGap;
-                            const span = cols * 16 * dpr;
-                            for (let c = 0; c < cols; c++) {
-                                const x = cx - span / 2 + (c + 0.5) * (span / cols);
-                                const isApex = r === 0;
-                                const isTopTier = r <= 2;
-                                ctx.fillStyle = isApex
-                                    ? "#ffe066"
-                                    : (isTopTier ? "#4ec4a0" : "rgba(158, 176, 169, 0.30)");
-                                const s = (isApex ? 8 : (isTopTier ? 5 : 3.5)) * dpr;
-                                ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(s), Math.round(s));
-                            }
-                        }
-                        // Apex beacon
-                        ctx.strokeStyle = "rgba(255, 224, 102, 0.85)";
-                        ctx.lineWidth = 2 * dpr;
-                        ctx.beginPath();
-                        ctx.arc(cx, topY, (12 + Math.sin(t * 4.5) * 4) * dpr, 0, Math.PI * 2);
-                        ctx.stroke();
-                    }
-
-                    canvasRaf = requestAnimationFrame(frame);
-                }
-
-                canvasRaf = requestAnimationFrame(frame);
-            }
-
-            // ------------------------------------------
-            // RENDER EACH OF THE 10 STEPS (5 ACTS)
-            // ------------------------------------------
-            function renderStep() {
-                stopCanvas();
-                const pct = Math.round(((ob.step + 1) / TOTAL_STEPS) * 100);
-                progFill.style.width = `${pct}%`;
-
-                // Mood transitions
-                document.body.classList.remove("mood-danger", "mood-sage", "mood-contract");
-                if (ob.step >= 5 && ob.step <= 7) document.body.classList.add("mood-danger");
-                else if (ob.step === 8 || ob.step === 9) document.body.classList.add("mood-sage");
-                if (ob.step === 9 && ob.sealed) document.body.classList.add("mood-sage");
-                else if (ob.step === 9) {
-                    document.body.classList.remove("mood-sage");
-                    document.body.classList.add("mood-contract");
-                }
-
-                backBtn.classList.toggle("hidden", ob.step === 0);
-                nextBtn.disabled = false;
-                nextBtn.textContent = "Continue →";
-
-                const track = getTrack();
-                const dist = getDistraction();
-
-                // STEP 0 — ACT 1: MEET BIKU (FULL-FRAME PORTRAIT)
-                if (ob.step === 0) {
-                    stageEl.innerHTML = `
-                        <div class="ob-hero-wrap">
-                            <div class="ob-radar-stage">
-                                <span class="ob-radar-ring r1"></span>
-                                <span class="ob-radar-ring r2"></span>
-                                <div class="ob-biku-frame">
-                                    <img src="guide-boy.png" alt="Biku — Your FocusFlow Accountability Partner" class="ob-biku-full">
-                                </div>
-                            </div>
-                            <span class="ob-kicker">MEET YOUR CO-PILOT</span>
-                            <h1 class="ob-title">Hi, I'm Biku.</h1>
-                            <p class="ob-lead">I'm not here for fake motivation. I track your real study hours, call out procrastination, and help you protect your focus, habits, and sleep.</p>
-                            <div class="ob-name-box">
-                                <label for="ob-name-inp">WHAT SHOULD I CALL YOU?</label>
-                                <input type="text" id="ob-name-inp" class="ob-input" placeholder="Enter your name (optional)" maxlength="36" value="${esc(ob.name)}">
-                            </div>
-                        </div>
-                    `;
-                    const inp = document.getElementById("ob-name-inp");
-                    inp?.addEventListener("input", (e) => { ob.name = e.target.value; });
-                    nextBtn.textContent = "Let's Begin →";
-                    return;
-                }
-
-                // STEP 1 — ACT 2A: GOAL TRACK
-                if (ob.step === 1) {
-                    stageEl.innerHTML = `
-                        <div class="ob-speech-row">
-                            <div class="ob-face-badge"><img src="guideboyface.png" alt="Biku"></div>
-                            <div class="ob-bubble">
-                                <div class="ob-bubble-q">What are you preparing for?</div>
-                                <div class="ob-bubble-sub">I'll tune your Study Coach and daily habits to this exact track.</div>
-                            </div>
-                        </div>
-                        <div class="ob-options">
-                            ${TRACKS.map((t) => `
-                                <button type="button" class="ob-opt-btn ${ob.trackId === t.id ? "selected" : ""}" data-track="${t.id}">
-                                    <span class="ob-opt-main">
-                                        <span class="ob-opt-ico">${t.ico}</span>
-                                        <span class="ob-opt-copy"><strong>${esc(t.name)}</strong><span>${esc(t.sub)}</span></span>
-                                    </span>
-                                    <span class="ob-opt-check">${ob.trackId === t.id ? "✓" : ""}</span>
-                                </button>
-                            `).join("")}
-                        </div>
-                    `;
-                    stageEl.querySelectorAll("[data-track]").forEach((b) => {
-                        b.addEventListener("click", () => {
-                            ob.trackId = b.getAttribute("data-track");
-                            renderStep();
-                        });
-                    });
-                    return;
-                }
-
-                // STEP 2 — ACT 2B: STUDY RHYTHM
-                if (ob.step === 2) {
-                    stageEl.innerHTML = `
-                        <div class="ob-speech-row">
-                            <div class="ob-face-badge"><img src="guideboyface.png" alt="Biku"></div>
-                            <div class="ob-bubble">
-                                <div class="ob-bubble-q">Be honest—how often do you study right now?</div>
-                                <div class="ob-bubble-sub">No judgment. Accurate data is the only way we fix it.</div>
-                            </div>
-                        </div>
-                        <div class="ob-options">
-                            ${RHYTHMS.map((r) => `
-                                <button type="button" class="ob-opt-btn ${ob.rhythmId === r.id ? "selected" : ""}" data-rhythm="${r.id}">
-                                    <span class="ob-opt-main">
-                                        <span class="ob-opt-ico">${r.ico}</span>
-                                        <span class="ob-opt-copy"><strong>${esc(r.label)}</strong><span>${esc(r.sub)}</span></span>
-                                    </span>
-                                    <span class="ob-opt-check">${ob.rhythmId === r.id ? "✓" : ""}</span>
-                                </button>
-                            `).join("")}
-                        </div>
-                    `;
-                    stageEl.querySelectorAll("[data-rhythm]").forEach((b) => {
-                        b.addEventListener("click", () => {
-                            ob.rhythmId = b.getAttribute("data-rhythm");
-                            renderStep();
-                        });
-                    });
-                    return;
-                }
-
-                // STEP 3 — ACT 2C: BIGGEST DISTRACTION
-                if (ob.step === 3) {
-                    stageEl.innerHTML = `
-                        <div class="ob-speech-row">
-                            <div class="ob-face-badge"><img src="guideboyface.png" alt="Biku"></div>
-                            <div class="ob-bubble">
-                                <div class="ob-bubble-q">What steals most of your study hours?</div>
-                                <div class="ob-bubble-sub">Pick the #1 leak draining your daily focus.</div>
-                            </div>
-                        </div>
-                        <div class="ob-options">
-                            ${DISTRACTIONS.map((d) => `
-                                <button type="button" class="ob-opt-btn ${ob.distractionId === d.id ? "selected" : ""}" data-dist="${d.id}">
-                                    <span class="ob-opt-main">
-                                        <span class="ob-opt-ico">${d.ico}</span>
-                                        <span class="ob-opt-copy"><strong>${esc(d.label)}</strong><span>${esc(d.sub)}</span></span>
-                                    </span>
-                                    <span class="ob-opt-check">${ob.distractionId === d.id ? "✓" : ""}</span>
-                                </button>
-                            `).join("")}
-                        </div>
-                    `;
-                    stageEl.querySelectorAll("[data-dist]").forEach((b) => {
-                        b.addEventListener("click", () => {
-                            ob.distractionId = b.getAttribute("data-dist");
-                            renderStep();
-                        });
-                    });
-                    return;
-                }
-
-                // STEP 4 — ACT 2D: MULTI-SELECT STRUGGLES
-                if (ob.step === 4) {
-                    stageEl.innerHTML = `
-                        <div class="ob-speech-row">
-                            <div class="ob-face-badge"><img src="guideboyface.png" alt="Biku"></div>
-                            <div class="ob-bubble">
-                                <div class="ob-bubble-q">Which of these are hurting you right now?</div>
-                                <div class="ob-bubble-sub">Select all that apply—FocusFlow has tools built for each one.</div>
-                            </div>
-                        </div>
-                        <div class="ob-options">
-                            ${STRUGGLES.map((s) => {
-                                const on = ob.struggles.includes(s.id);
-                                return `
-                                    <button type="button" class="ob-opt-btn ${on ? "selected" : ""}" data-strug="${s.id}">
-                                        <span class="ob-opt-main">
-                                            <span class="ob-opt-ico">${s.ico}</span>
-                                            <span class="ob-opt-copy"><strong>${esc(s.label)}</strong></span>
-                                        </span>
-                                        <span class="ob-opt-check">${on ? "✓" : ""}</span>
-                                    </button>
-                                `;
-                            }).join("")}
-                        </div>
-                    `;
-                    stageEl.querySelectorAll("[data-strug]").forEach((b) => {
-                        b.addEventListener("click", () => {
-                            const id = b.getAttribute("data-strug");
-                            if (ob.struggles.includes(id)) ob.struggles = ob.struggles.filter((x) => x !== id);
-                            else ob.struggles.push(id);
-                            renderStep();
-                        });
-                    });
-                    return;
-                }
-
-                // STEP 5 — ACT 3A: REALITY CHECK — COMPETITION
-                if (ob.step === 5) {
-                    stageEl.innerHTML = `
-                        <div class="ob-viz-card">
-                            <canvas id="ob-particle-canvas"></canvas>
-                            <div class="ob-viz-overlay-stat">
-                                <span class="ob-pill">REALITY CHECK</span>
-                                <span class="ob-pill">${esc(track.crowd)} COMPETING</span>
-                            </div>
-                        </div>
-                        <div class="ob-viz-copy">
-                            <span class="ob-kicker">THE HARD TRUTH</span>
-                            <h2 class="ob-title">In <span class="ob-highlight">${esc(track.name)}</span>, intent isn't enough.</h2>
-                            <p class="ob-lead">Every time you postpone your first block, thousands of others quietly finish theirs. Consistency separates the top 1% from the crowd.</p>
-                        </div>
-                    `;
-                    startParticleCanvas("competition");
-                    return;
-                }
-
-                // STEP 6 — ACT 3B: REALITY CHECK — 12-MONTH LOST CALENDAR
-                if (ob.step === 6) {
-                    const lostMonths = Math.max(2, Math.min(5, Math.round((dist.hrs * 365) / (16 * 30))));
-                    stageEl.innerHTML = `
-                        <div class="ob-viz-card">
-                            <div class="ob-cal-grid">
-                                ${MONTHS.map((mo, idx) => {
-                                    const lost = idx < lostMonths;
-                                    return `
-                                        <div class="ob-cal-mo ${lost ? "is-lost" : ""}">
-                                            <div class="ob-cal-mo-name"><span>${mo}</span><span>${lost ? "LOST" : "OK"}</span></div>
-                                            <div class="ob-cal-dots">${'<span class="ob-cal-dot"></span>'.repeat(10)}</div>
-                                        </div>
-                                    `;
-                                }).join("")}
-                            </div>
-                        </div>
-                        <div class="ob-viz-copy">
-                            <span class="ob-kicker">THE COST OF ${esc(dist.label.toUpperCase())}</span>
-                            <h2 class="ob-title"><span class="ob-highlight">${dist.hrs} hrs/day</span> = <span class="ob-highlight">${lostMonths} full months</span> gone every year.</h2>
-                            <p class="ob-lead">Small daily leaks quietly erase entire months of syllabus revision and practice before exam day even arrives.</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                // STEP 7 — ACT 3C: REALITY CHECK — DRAINING BRAIN
-                if (ob.step === 7) {
-                    stageEl.innerHTML = `
-                        <div class="ob-viz-card">
-                            <canvas id="ob-particle-canvas"></canvas>
-                            <div class="ob-viz-overlay-stat">
-                                <span class="ob-pill">UNPROTECTED ATTENTION</span>
-                                <span class="ob-pill">DRIFTING</span>
-                            </div>
-                        </div>
-                        <div class="ob-tags-row">
-                            <span class="ob-metric-tag is-down">↓ MARKS</span>
-                            <span class="ob-metric-tag is-down">↓ FOCUS</span>
-                            <span class="ob-metric-tag is-down">↓ STUDY TIME</span>
-                            <span class="ob-metric-tag is-down">↓ SLEEP</span>
-                            <span class="ob-metric-tag is-down">↓ ENERGY</span>
-                        </div>
-                        <div class="ob-viz-copy">
-                            <h2 class="ob-title">Scattered attention drains <span class="ob-highlight">everything</span>.</h2>
-                            <p class="ob-lead">Half-focused hours leave you tired without real retention—leading to late-night guilt and broken sleep.</p>
-                        </div>
-                    `;
-                    startParticleCanvas("drain");
-                    nextBtn.textContent = "See How FocusFlow Fixes This →";
-                    return;
-                }
-
-                // STEP 8 — ACT 4: THE SHIFT TO FOCUSFLOW (EMERALD SHIELD + PYRAMID)
-                if (ob.step === 8) {
-                    stageEl.innerHTML = `
-                        <div class="ob-viz-card">
-                            <canvas id="ob-particle-canvas"></canvas>
-                            <div class="ob-viz-overlay-stat">
-                                <span class="ob-pill">FOCUSFLOW SYSTEM</span>
-                                <span class="ob-pill">STRICT + CALM</span>
-                            </div>
-                        </div>
-                        <div class="ob-tags-row">
-                            <span class="ob-metric-tag is-up">↑ STRICT TIMER</span>
-                            <span class="ob-metric-tag is-up">↑ PRIORITY #1</span>
-                            <span class="ob-metric-tag is-up">↑ GARDEN RESET</span>
-                            <span class="ob-metric-tag is-up">↑ SLEEP SPACE</span>
-                        </div>
-                        <div class="ob-viz-copy">
-                            <span class="ob-kicker">THE SHIFT</span>
-                            <h2 class="ob-title">Lock distractions out. <span class="ob-highlight">Reclaim your grip.</span></h2>
-                            <p class="ob-lead">Strict Mode protects deep study blocks, Garden Space resets tired focus, Sleep Space guards your nights, and Biku holds you accountable every day.</p>
-                        </div>
-                    `;
-                    startParticleCanvas("shield");
-                    nextBtn.textContent = "Set My Daily Goal →";
-                    return;
-                }
-
-                // STEP 9 — ACT 5: DAILY GOAL + WAX-SEAL CONTRACT
-                if (ob.step === 9) {
-                    const todayStr = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-                    const signer = ob.name.trim() || "Focused Student";
-                    const hrsText = `${Math.round(ob.goalMins / 60)} hours`;
-
-                    stageEl.innerHTML = `
-                        <div class="ob-goal-grid" role="radiogroup" aria-label="Daily Study Goal">
-                            ${GOALS.map((g) => `
-                                <button type="button" class="ob-goal-card ${ob.goalMins === g.mins ? "selected" : ""}" data-goal="${g.mins}">
-                                    <strong>${g.label}</strong>
-                                    <span>${esc(g.sub)}</span>
-                                </button>
-                            `).join("")}
-                        </div>
-
-                        <div class="ob-parchment">
-                            <div class="ob-parch-head">
-                                <span class="ob-parch-title">STUDY AGREEMENT</span>
-                                <span class="ob-parch-date">${esc(todayStr)}</span>
-                            </div>
-                            <p class="ob-parch-pledge">I, ${esc(signer)}, commit to showing up with honesty and discipline:</p>
-                            <div class="ob-parch-promises">
-                                <span>1. I will aim for ${hrsText} of distraction-free focus every study day.</span>
-                                <span>2. I will conquer ${esc(track.name)} without hiding behind excuses.</span>
-                            </div>
-                            <div class="ob-seal-row">
-                                <div class="ob-sig-block">
-                                    <span class="ob-sig-name">${esc(signer)}</span>
-                                    <span class="ob-sig-sub">${ob.sealed ? "Contract Sealed ✓" : "Tap the wax seal to commit"}</span>
-                                </div>
-                                <button type="button" id="btn-wax-seal" class="ob-wax-btn ${ob.sealed ? "is-stamped" : ""}" aria-pressed="${ob.sealed}">
-                                    ${ob.sealed ? "SEALED ✓" : "TAP TO<br>SEAL"}
-                                </button>
-                            </div>
-                        </div>
-
-                        ${ob.sealed ? `
-                            <div class="ob-sealed-biku">
-                                <div class="ob-biku-frame">
-                                    <img src="guide-boy.png" alt="Biku" class="ob-biku-full">
-                                </div>
-                                <div>
-                                    <span class="ob-kicker" style="color: var(--ob-sage);">BIKU • LOCKED IN</span>
-                                    <p class="ob-lead" style="font-size:0.76rem; color: var(--ob-text); margin-top:4px;">
-                                        Sealed, ${esc(signer)}. Your ${hrsText} target and ${esc(track.name)} coach are live. I'm tracking you from today.
-                                    </p>
-                                </div>
-                            </div>
-                        ` : ""}
-                    `;
-
-                    stageEl.querySelectorAll("[data-goal]").forEach((b) => {
-                        b.addEventListener("click", () => {
-                            ob.goalMins = parseInt(b.getAttribute("data-goal"), 10) || 360;
-                            renderStep();
-                        });
-                    });
-
-                    document.getElementById("btn-wax-seal")?.addEventListener("click", () => {
-                        ob.sealed = true;
-                        saveOnboardingData();
-                        renderStep();
-                    });
-
-                    nextBtn.textContent = ob.sealed ? "Enter FocusFlow →" : "Seal Agreement Above First";
-                    nextBtn.disabled = !ob.sealed;
-                }
-            }
-
-            backBtn.addEventListener("click", () => {
-                if (ob.step > 0) {
-                    ob.step -= 1;
-                    renderStep();
-                }
-            });
-
-            nextBtn.addEventListener("click", () => {
-                if (ob.step < TOTAL_STEPS - 1) {
-                    ob.step += 1;
-                    renderStep();
-                } else if (ob.sealed) {
-                    finishAndEnterApp();
-                }
-            });
-
-            skipBtn.addEventListener("click", finishAndEnterApp);
-
-            renderStep();
-        })();
-    </script>
+    <script src="welcome.js?v=58"></script>
 </body>
 </html>
