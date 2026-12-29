@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW STAGE ENGINE (stopwatch.js — v45)
+// FOCUSFLOW STAGE ENGINE (stopwatch.js — v48)
 // Normal & Strict Modes (Strict Pomo 50/10 • Strict Flow Min 60m Lock)
-// Tab-Safe Overlay Boot (Never Hijacks Other Tabs Unless Strict Locked)
-// 6-Stage Home Badge Sync • Zero-Distraction Rule • 4 Study Worlds
+// Timed To-Do Task Credit (Auto-logs Study Minutes to Armed Task via Focus ▶)
+// Tab-Safe Overlay Boot • 6-Stage Home Badge Sync • 4 Study Worlds
 // ==========================================
 (function () {
     const TWO_HOURS = 7200;
@@ -155,6 +155,7 @@
         flowAccumSec: 0,
         label: getLabelsList()[0] || "Study",
         task: "",
+        taskId: null,
         visualMode: "boy",
         ambienceMuted: false,
         ambienceVolume: 0.45,
@@ -245,6 +246,7 @@
             if (!armed || !armed.title) return;
             try { localStorage.removeItem("ff_armed_focus_task"); } catch (e) {}
             if (isAnySessionLocked()) return;
+            engine.taskId = armed.taskId != null ? armed.taskId : null;
             engine.task = String(armed.title).slice(0, 80);
             if (armed.label && getLabelsList().includes(armed.label)) {
                 engine.label = armed.label;
@@ -252,10 +254,28 @@
             saveEngine();
             const msg = document.getElementById("launch-status-msg");
             if (msg) {
-                msg.textContent = `Armed from To-Do: ${engine.task}`;
-                setTimeout(() => { msg.textContent = ""; }, 4000);
+                const estTag = armed.estMins > 0 ? ` (${formatDurationLabel(armed.estMins)} est.)` : "";
+                msg.textContent = `Armed from To-Do: ${engine.task}${estTag}`;
+                setTimeout(() => { msg.textContent = ""; }, 4500);
             }
         })();
+    }
+
+    // Credit completed study minutes back to the armed To-Do task
+    function creditTaskLoggedMinutes(taskId, mins) {
+        if (taskId == null || mins < 1) return;
+        try {
+            const list = readJSON("ff_todo_tasks_v1", []);
+            if (!Array.isArray(list) || !list.length) return;
+            const target = list.find((t) => t && String(t.id) === String(taskId));
+            if (!target) return;
+            target.loggedMins = Math.max(0, parseInt(target.loggedMins, 10) || 0) + mins;
+            if (window.FocusFlowCloud && typeof window.FocusFlowCloud.saveField === "function") {
+                window.FocusFlowCloud.saveField("todo_tasks", list);
+            } else {
+                writeJSON("ff_todo_tasks_v1", list);
+            }
+        } catch (e) {}
     }
 
     function getTodayLoggedSec() {
@@ -339,7 +359,6 @@
         window.FocusFlowAudio.setTrack(targetTrack, engine.ambienceVolume * (info.running ? 1 : 0.48), Boolean(allowUnlock));
     }
 
-    // Clear non-strict overlay flag on page exit so navigating to another tab never auto-opens the stage
     window.addEventListener("pagehide", () => {
         if (engine.overlayOpen && !isStrictScreenLocked()) {
             engine.overlayOpen = false;
@@ -1674,6 +1693,9 @@
         if (typeof historyLog !== "undefined" && Array.isArray(historyLog)) { historyLog.unshift(saved); writeJSON("ff_history", historyLog); }
         else { const arr = readJSON("ff_history", []); arr.unshift(saved); writeJSON("ff_history", arr); }
 
+        // Automatically credit logged study minutes to the armed To-Do task
+        creditTaskLoggedMinutes(engine.taskId, cleanMins);
+
         if (typeof window.FocusFlowRefreshToday === "function") window.FocusFlowRefreshToday();
         if (typeof window.FocusFlowShowQuote === "function") window.FocusFlowShowQuote();
         checkGoalReached();
@@ -1832,7 +1854,6 @@
         const masterClockEl = document.getElementById("master-day-clock");
         if (masterClockEl) masterClockEl.textContent = masterStr;
 
-        // Matches 6-stage clock border in core-fixes.css & timer-fx.js
         const homeStageIdx = Math.min(5, Math.floor(masterSec / TWO_HOURS));
         const homeMsBadge = document.getElementById("home-milestone-badge");
         if (homeMsBadge) homeMsBadge.textContent = HOME_STAGE_LABELS[homeStageIdx];
@@ -2073,7 +2094,11 @@
     const taskInput = document.getElementById("task-input");
     if (taskInput) {
         taskInput.value = engine.task || "";
-        taskInput.addEventListener("input", () => { engine.task = taskInput.value; saveEngine(); });
+        taskInput.addEventListener("input", () => {
+            engine.task = taskInput.value;
+            engine.taskId = null; // Unlink armed To-Do task if manually overwritten
+            saveEngine();
+        });
     }
 
     document.getElementById("btn-launch-start")?.addEventListener("click", () => {
@@ -2169,8 +2194,6 @@
     if (engine.pomoRunning && engine.pomoEndTime && Date.now() >= engine.pomoEndTime) completePomoBlock();
     else if (!engine.pomoLocked && !engine.pomoRunning) engine.pomoRemaining = getPhaseFullSec(engine.pomoPhase);
 
-    // Tab-safe boot: only auto-open full-screen stage if Strict Mode is locked,
-    // or on the Study Timer page when a timer is actively running.
     if (isStrictScreenLocked()) {
         openStageOverlay();
     } else if (isHomePage && engine.overlayOpen && (engine.pomoRunning || engine.flowRunning)) {
@@ -2193,6 +2216,7 @@
         setTaskNote: (note) => {
             if (isAnySessionLocked()) return;
             engine.task = String(note || "").slice(0, 80);
+            engine.taskId = null;
             if (taskInput) taskInput.value = engine.task;
             saveEngine();
         },
