@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW GARDEN SPACE AUDIO ENGINE (sleep-audio.js — v52)
-// 15 Verified MP3 Assets + Separated Tonal, Atmospheric & Frequency Controls
-// 10 Handpicked Garden Space Presets (Featured: Breathing & Meditation First)
-// 3.5s–4s Smooth Crossfades • Zero Duplicate Instances • Mutual Frequency Guards
+// FOCUSFLOW GARDEN SPACE AUDIO ENGINE (sleep-audio.js — v53)
+// 15 Flagship Harmonic Presets (Strict 1-Melody Rule • Zero Key Clashing)
+// Perceptual Logarithmic Gain Curve (Math.pow(v, 1.8)) • Gentle -6dB Limiter
+// 15 Verified MP3 Assets • 4s A/B Crossfades • Mutual Frequency Guards
 // ==========================================
 (function () {
     // ------------------------------------------
@@ -66,7 +66,7 @@
     ];
 
     // ------------------------------------------
-    // 2. AUDIO ASSET LIBRARY (15 VERIFIED MP3s + INDEPENDENT CONTROLS)
+    // 2. VERIFIED AUDIO ASSET LIBRARY (15 MP3s + INDEPENDENT CONTROLS)
     // ------------------------------------------
     const AUDIO_GROUPS = [
         {
@@ -74,28 +74,28 @@
             title: "NATURE & ENVIRONMENTS (MP3)",
             note: "Seamless 4s crossfade loop • Original audio preserved",
             tiles: [
-                { id: "mp3-ocean",           name: "Ocean Waves",              icon: "🌊", defVol: 0.35, type: "mp3", src: "audio/ocean-waves.mp3" },
-                { id: "mp3-underwater",      name: "Underwater Loop",          icon: "🫧", defVol: 0.30, type: "mp3", src: "audio/underwater-loop.mp3" },
-                { id: "mp3-mountain-forest", name: "Mountain Forest",          icon: "🌲", defVol: 0.35, type: "mp3", src: "audio/mountain-forest-high-quality.mp3" },
-                { id: "mp3-cuckoo-crickets", name: "Cuckoo, Wind & Crickets",  icon: "🌿", defVol: 0.25, type: "mp3", src: "audio/cuckoo-wind-and-crickets-for-deep-relaxation.mp3" },
-                { id: "mp3-rainy-window",    name: "Rainy Window",             icon: "🪟", defVol: 0.30, type: "mp3", src: "audio/rainy-window.mp3" },
-                { id: "mp3-rainforest",      name: "Rain & Rainforest",        icon: "🌧️", defVol: 0.25, type: "mp3", src: "audio/rain-sound-and-rainforest.mp3" }
+                { id: "mp3-ocean",           name: "Ocean Waves",             icon: "🌊", defVol: 0.60, type: "mp3", src: "audio/ocean-waves.mp3" },
+                { id: "mp3-underwater",      name: "Underwater Loop",         icon: "🫧", defVol: 0.55, type: "mp3", src: "audio/underwater-loop.mp3" },
+                { id: "mp3-mountain-forest", name: "Mountain Forest",         icon: "🌲", defVol: 0.60, type: "mp3", src: "audio/mountain-forest-high-quality.mp3" },
+                { id: "mp3-cuckoo-crickets", name: "Cuckoo, Wind & Crickets", icon: "🌿", defVol: 0.45, type: "mp3", src: "audio/cuckoo-wind-and-crickets-for-deep-relaxation.mp3" },
+                { id: "mp3-rainy-window",    name: "Rainy Window",            icon: "🪟", defVol: 0.60, type: "mp3", src: "audio/rainy-window.mp3" },
+                { id: "mp3-rainforest",      name: "Rain & Rainforest",       icon: "🌧️", defVol: 0.55, type: "mp3", src: "audio/rain-sound-and-rainforest.mp3" }
             ]
         },
         {
             id: "acoustic",
             title: "ACOUSTIC & ATMOSPHERIC (MP3)",
-            note: "Warm tonal & spatial layers",
+            note: "Use 1 melodic lead at a time for pure harmony",
             tiles: [
-                { id: "mp3-ambient-calm", name: "Pure Ambient Calm", icon: "✨", defVol: 0.25, type: "mp3", src: "audio/pure-ambient-calm.mp3" },
-                { id: "mp3-pad",          name: "Pad Sound",         icon: "🌌", defVol: 0.20, type: "mp3", src: "audio/pad_sound.mp3" },
-                { id: "mp3-flute",        name: "Flute",             icon: "🪈", defVol: 0.15, type: "mp3", src: "audio/flute.mp3" },
-                { id: "mp3-piano",        name: "Piano",             icon: "🎹", defVol: 0.25, type: "mp3", src: "audio/piano.mp3" },
-                { id: "mp3-guitar",       name: "Folk Guitar",       icon: "🎸", defVol: 0.25, type: "mp3", src: "audio/folk-guitar.mp3" },
-                { id: "mp3-ethereal",     name: "Ethereal Voice",    icon: "🕊️", defVol: 0.15, type: "mp3", src: "audio/ethereal-voice.mp3" },
-                { id: "mp3-arabian",      name: "Arabian Desert",    icon: "🏜️", defVol: 0.25, type: "mp3", src: "audio/arabian-desert.mp3" },
-                { id: "mp3-bubble",       name: "Exotic Bubble",     icon: "🔮", defVol: 0.15, type: "mp3", src: "audio/exotic-bubble.mp3" },
-                { id: "mp3-binaural13",   name: "13 Hz Ocean (Experimental)", icon: "🎧", defVol: 0.10, type: "mp3", isBinauralFile: true, src: "audio/purebinaural-13-hz-with-ocean-waves.mp3" }
+                { id: "mp3-ambient-calm", name: "Pure Ambient Calm",          icon: "✨", defVol: 0.60, type: "mp3", src: "audio/pure-ambient-calm.mp3" },
+                { id: "mp3-pad",          name: "Pad Sound",                  icon: "🌌", defVol: 0.55, type: "mp3", src: "audio/pad_sound.mp3" },
+                { id: "mp3-flute",        name: "Flute",                      icon: "🪈", defVol: 0.55, type: "mp3", src: "audio/flute.mp3" },
+                { id: "mp3-piano",        name: "Piano",                      icon: "🎹", defVol: 0.58, type: "mp3", src: "audio/piano.mp3" },
+                { id: "mp3-guitar",       name: "Folk Guitar",                icon: "🎸", defVol: 0.58, type: "mp3", src: "audio/folk-guitar.mp3" },
+                { id: "mp3-ethereal",     name: "Ethereal Voice",             icon: "🕊️", defVol: 0.58, type: "mp3", src: "audio/ethereal-voice.mp3" },
+                { id: "mp3-arabian",      name: "Arabian Desert",             icon: "🏜️", defVol: 0.62, type: "mp3", src: "audio/arabian-desert.mp3" },
+                { id: "mp3-bubble",       name: "Exotic Bubble",              icon: "🔮", defVol: 0.28, type: "mp3", src: "audio/exotic-bubble.mp3" },
+                { id: "mp3-binaural13",   name: "13 Hz Ocean (Experimental)", icon: "🎧", defVol: 0.25, type: "mp3", isBinauralFile: true, src: "audio/purebinaural-13-hz-with-ocean-waves.mp3" }
             ]
         },
         {
@@ -103,8 +103,8 @@
             title: "OPTIONAL TONAL & ATMOSPHERIC LAYERS",
             note: "Not brainwave generators • Independent ON/OFF",
             tiles: [
-                { id: "cloud432", name: "432 Hz Tonal Layer",    icon: "☁️", defVol: 0.18, type: "tonal", roleLabel: "Tonal Frequency" },
-                { id: "bowl",     name: "Distant Singing Bowl",  icon: "🔔", defVol: 0.20, type: "atmos", roleLabel: "Atmospheric Layer" }
+                { id: "cloud432", name: "432 Hz Tonal Layer",   icon: "☁️", defVol: 0.30, type: "tonal", roleLabel: "Tonal Frequency" },
+                { id: "bowl",     name: "Distant Singing Bowl", icon: "🔔", defVol: 0.32, type: "atmos", roleLabel: "Atmospheric Layer" }
             ]
         },
         {
@@ -112,9 +112,9 @@
             title: "OPTIONAL FREQUENCY GENERATORS (BINAURAL)",
             note: "Mutually exclusive (only one active at a time) • Always optional",
             tiles: [
-                { id: "alpha", name: "Alpha (10 Hz)", icon: "〰️", defVol: 0.22, type: "binaural", freqHz: 10 },
-                { id: "theta", name: "Theta (6 Hz)",  icon: "〰️", defVol: 0.22, type: "binaural", freqHz: 6 },
-                { id: "delta", name: "Delta (4 Hz)",  icon: "〰️", defVol: 0.22, type: "binaural", freqHz: 4, disabledInPresets: true }
+                { id: "alpha", name: "Alpha (10 Hz)", icon: "〰️", defVol: 0.32, type: "binaural", freqHz: 10 },
+                { id: "theta", name: "Theta (6 Hz)",  icon: "〰️", defVol: 0.32, type: "binaural", freqHz: 6 },
+                { id: "delta", name: "Delta (4 Hz)",  icon: "〰️", defVol: 0.32, type: "binaural", freqHz: 4, disabledInPresets: true }
             ]
         }
     ];
@@ -123,264 +123,238 @@
     const TILE_MAP = {};
     ALL_TILES.forEach((t) => { TILE_MAP[t.id] = t; });
 
-    // Mutually exclusive binaural group (never overlap Alpha, Theta, Delta, or 13Hz MP3)
     const MUTUAL_BINAURAL_IDS = new Set(["alpha", "theta", "delta", "mp3-binaural13"]);
 
     // ------------------------------------------
-    // 3. EXACTLY 10 CURATED GARDEN SPACE PRESETS
-    // (Delta is OFF in all 10; Alpha & Theta never auto-activate together)
+    // 3. 15 FLAGSHIP HARMONIC PRESETS (MAX 1 MELODY PER PRESET)
     // ------------------------------------------
     const GARDEN_PRESETS = [
-        // CATEGORY 01: BREATHING (Featured Mindfulness)
+        // CATEGORY 01: BREATHING (Featured Mindfulness — 3)
         {
             id: "ocean-breath",
             num: "01",
             category: "breathing",
             name: "Ocean Breath",
-            purpose: "Breathing awareness & gentle breathing exercises",
-            description: "Gentle ocean waves, spacious underwater ambience, and soft atmospheric textures for a refreshing pace.",
+            purpose: "Rhythmic coastal waves for natural breathing awareness",
+            description: "Crisp ocean surf supported by a soft underwater swell—clean, open, and deeply refreshing.",
             supportsBreathGuide: true,
             layers: {
-                "mp3-ocean": 0.35,
-                "mp3-underwater": 0.20,
-                "mp3-ambient-calm": 0.20,
-                "mp3-pad": 0.15,
-                "mp3-flute": 0.10
+                "mp3-ocean": 0.65,
+                "mp3-underwater": 0.28
             },
-            options: {
-                alpha: false,
-                theta: false,
-                delta: false,
-                cloud432: "optional-subtle",
-                bowl: false
-            }
+            options: { alpha: false, theta: false, delta: false, cloud432: "optional-subtle", bowl: false }
         },
         {
             id: "forest-breath",
             num: "02",
             category: "breathing",
             name: "Forest Breath",
-            purpose: "Natural breathing awareness in a peaceful forest",
-            description: "Fresh mountain air, subtle birdsong, natural wind, and soft woodland textures.",
+            purpose: "Fresh woodland air for unhurried breathing exercises",
+            description: "Steady mountain forest breeze paired with distant birdsong and gentle crickets.",
             supportsBreathGuide: true,
             layers: {
-                "mp3-mountain-forest": 0.35,
-                "mp3-cuckoo-crickets": 0.25,
-                "mp3-ambient-calm": 0.20,
-                "mp3-pad": 0.10,
-                "mp3-flute": 0.10
+                "mp3-mountain-forest": 0.65,
+                "mp3-cuckoo-crickets": 0.30
             },
-            options: {
-                alpha: false,
-                theta: false,
-                delta: false,
-                cloud432: "optional-subtle",
-                bowl: false
-            }
+            options: { alpha: false, theta: false, delta: false, cloud432: "optional-subtle", bowl: false }
+        },
+        {
+            id: "flute-breeze",
+            num: "03",
+            category: "breathing",
+            name: "Flute & Breeze",
+            purpose: "Soft melodic pacing for calm, mindful breathing",
+            description: "Airy bamboo flute floating gently above a quiet mountain forest backdrop.",
+            supportsBreathGuide: true,
+            layers: {
+                "mp3-flute": 0.58,
+                "mp3-mountain-forest": 0.32
+            },
+            options: { alpha: false, theta: false, delta: false, cloud432: "optional-subtle", bowl: false }
         },
 
-        // CATEGORY 02: MEDITATION (Featured Mindfulness)
+        // CATEGORY 02: MEDITATION (Featured Mindfulness — 3)
         {
             id: "ethereal-temple",
-            num: "03",
-            category: "meditation",
-            name: "Ethereal Temple",
-            purpose: "Dedicated meditation soundscape for peaceful stillness",
-            description: "Soft, spacious, ethereal textures designed for unhurried mindfulness without abrupt shifts.",
-            supportsBreathGuide: false,
-            layers: {
-                "mp3-ambient-calm": 0.30,
-                "mp3-pad": 0.25,
-                "mp3-flute": 0.15,
-                "mp3-ethereal": 0.10,
-                "mp3-ocean": 0.10,
-                "mp3-arabian": 0.10
-            },
-            options: {
-                alpha: false,
-                theta: "optional",
-                delta: false,
-                cloud432: "optional-subtle",
-                bowl: "optional-subtle"
-            }
-        },
-        {
-            id: "quiet-temple-meditation",
             num: "04",
             category: "meditation",
-            name: "Quiet Temple Meditation",
-            purpose: "Warm, immersive environment for sitting meditation",
-            description: "Grounded ambient textures and gentle wind instruments with zero dramatic musical changes.",
+            name: "Ethereal Temple",
+            purpose: "Spacious stillness for seated meditation",
+            description: "Pure ethereal vocal atmosphere resting over soft, distant ocean waves.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-pad": 0.25,
-                "mp3-ambient-calm": 0.25,
-                "mp3-flute": 0.15,
-                "mp3-arabian": 0.15,
-                "mp3-ethereal": 0.10,
-                "mp3-ocean": 0.10
+                "mp3-ethereal": 0.62,
+                "mp3-ocean": 0.26
             },
-            options: {
-                alpha: false,
-                theta: "optional",
-                delta: false,
-                cloud432: "optional-subtle",
-                bowl: "optional-gentle"
-            }
+            options: { alpha: false, theta: "optional", delta: false, cloud432: "optional-subtle", bowl: "optional-subtle" }
+        },
+        {
+            id: "quiet-sanctuary",
+            num: "05",
+            category: "meditation",
+            name: "Quiet Sanctuary",
+            purpose: "Grounded, uncluttered ambience for mindfulness practice",
+            description: "Warm ambient calm balanced with subtle mountain forest air and zero musical distractions.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-ambient-calm": 0.66,
+                "mp3-mountain-forest": 0.26
+            },
+            options: { alpha: false, theta: "optional", delta: false, cloud432: "optional-subtle", bowl: "optional-gentle" }
+        },
+        {
+            id: "warm-horizon",
+            num: "06",
+            category: "meditation",
+            name: "Warm Horizon",
+            purpose: "Deeply steady atmospheric pad for quiet contemplation",
+            description: "Smooth harmonic pad tucked behind soft rain on glass for effortless inward stillness.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-pad": 0.60,
+                "mp3-rainy-window": 0.28
+            },
+            options: { alpha: false, theta: "optional", delta: false, cloud432: "optional-subtle", bowl: "optional-gentle" }
         },
 
-        // CATEGORY 03: MINDFUL ESCAPE
+        // CATEGORY 03: MINDFUL ESCAPE (2)
         {
             id: "arabian-desert-escape",
-            num: "05",
+            num: "07",
             category: "mindful-escape",
             name: "Arabian Desert Escape",
-            purpose: "Immersive environmental exploration & imaginative calm",
-            description: "Warm, mysterious desert horizon layered with subtle flute and spacious ambient air.",
+            purpose: "Immersive desert horizon for imaginative calm",
+            description: "Signature Arabian desert atmosphere with a whisper of exotic shimmer—clear and uncrowded.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-arabian": 0.35,
-                "mp3-flute": 0.20,
-                "mp3-pad": 0.15,
-                "mp3-ambient-calm": 0.15,
-                "mp3-ethereal": 0.10,
-                "mp3-bubble": 0.05
+                "mp3-arabian": 0.68,
+                "mp3-bubble": 0.18
             },
-            options: {
-                alpha: false,
-                theta: "optional",
-                delta: false,
-                cloud432: "optional",
-                bowl: "optional"
-            }
+            options: { alpha: false, theta: "optional", delta: false, cloud432: "optional", bowl: "optional" }
         },
         {
             id: "subaquatic-explorer",
-            num: "06",
+            num: "08",
             category: "mindful-escape",
             name: "Subaquatic Explorer",
             purpose: "Peaceful underwater world for imaginative escape",
-            description: "Gentle underwater motion, floating bubbles, and refreshing aquatic ambience—calm without drowsiness.",
+            description: "Spacious underwater current, gentle surface waves, and light rising bubbles.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-underwater": 0.35,
-                "mp3-ocean": 0.25,
-                "mp3-bubble": 0.15,
-                "mp3-pad": 0.15,
-                "mp3-ambient-calm": 0.10
+                "mp3-underwater": 0.62,
+                "mp3-ocean": 0.30,
+                "mp3-bubble": 0.22
             },
-            options: {
-                alpha: false,
-                theta: "optional",
-                delta: false,
-                cloud432: "optional-subtle",
-                bowl: "optional"
-            }
+            options: { alpha: false, theta: "optional", delta: false, cloud432: "optional-subtle", bowl: "optional" }
         },
 
-        // CATEGORY 04: LIGHT RELAXATION
+        // CATEGORY 04: LIGHT RELAXATION (2)
         {
-            id: "gentle-acoustic-reset",
-            num: "07",
-            category: "light-relaxation",
-            name: "Gentle Acoustic Reset",
-            purpose: "Short refreshing break between tasks & mental unwinding",
-            description: "Warm folk guitar and piano resting inside natural forest ambience for a light daytime reset.",
-            supportsBreathGuide: false,
-            layers: {
-                "mp3-guitar": 0.25,
-                "mp3-piano": 0.25,
-                "mp3-mountain-forest": 0.15,
-                "mp3-ambient-calm": 0.15,
-                "mp3-flute": 0.10,
-                "mp3-pad": 0.10
-            },
-            options: {
-                alpha: "optional",
-                theta: "optional",
-                delta: false,
-                cloud432: "optional-subtle",
-                bowl: false
-            }
-        },
-
-        // CATEGORY 05: FOCUS
-        {
-            id: "rainy-desk-focus",
-            num: "08",
-            category: "focus",
-            name: "Rainy Desk Focus",
-            purpose: "Reading, everyday studying, writing & calm attention",
-            description: "Cozy rainy afternoon at the desk with understated piano and steady rain acoustics.",
-            supportsBreathGuide: false,
-            layers: {
-                "mp3-rainy-window": 0.30,
-                "mp3-piano": 0.20,
-                "mp3-ambient-calm": 0.20,
-                "mp3-rainforest": 0.15,
-                "mp3-pad": 0.10,
-                "mp3-mountain-forest": 0.05
-            },
-            options: {
-                alpha: "optional",
-                theta: false,
-                delta: false,
-                cloud432: "optional",
-                bowl: false
-            }
-        },
-        {
-            id: "forest-focus",
+            id: "acoustic-cabin",
             num: "09",
-            category: "focus",
-            name: "Forest Focus",
-            purpose: "Maintaining attention during study & work without distractions",
-            description: "Immersive mountain forest soundscape with steady natural wind and minimal acoustic support.",
+            category: "light-relaxation",
+            name: "Acoustic Cabin",
+            purpose: "Warm daytime break between study or work blocks",
+            description: "Natural folk guitar accompanied by a quiet woodland breeze—refreshing, never sleepy.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-mountain-forest": 0.40,
-                "mp3-cuckoo-crickets": 0.20,
-                "mp3-ambient-calm": 0.15,
-                "mp3-pad": 0.15,
-                "mp3-guitar": 0.10
+                "mp3-guitar": 0.65,
+                "mp3-mountain-forest": 0.28
             },
-            options: {
-                alpha: "optional",
-                theta: false,
-                delta: false,
-                cloud432: "optional",
-                bowl: false
-            }
+            options: { alpha: "optional", theta: "optional", delta: false, cloud432: "optional-subtle", bowl: false }
+        },
+        {
+            id: "coastal-piano",
+            num: "10",
+            category: "light-relaxation",
+            name: "Coastal Piano",
+            purpose: "Light mental unwinding with classic acoustic warmth",
+            description: "Clear solo piano notes drifting alongside calm, steady ocean waves.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-piano": 0.64,
+                "mp3-ocean": 0.30
+            },
+            options: { alpha: "optional", theta: "optional", delta: false, cloud432: "optional-subtle", bowl: false }
         },
 
-        // CATEGORY 06: CONCENTRATION
+        // CATEGORY 05: FOCUS (3)
+        {
+            id: "rainy-desk-piano",
+            num: "11",
+            category: "focus",
+            name: "Rainy Desk Piano",
+            purpose: "Reading, writing, and everyday calm studying",
+            description: "Steady rain on the windowpane with soft, understated piano tucked gently behind it.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-rainy-window": 0.60,
+                "mp3-piano": 0.38
+            },
+            options: { alpha: "optional", theta: false, delta: false, cloud432: "optional", bowl: false }
+        },
+        {
+            id: "rainforest-flute",
+            num: "12",
+            category: "focus",
+            name: "Rainforest Flute",
+            purpose: "Sustained calm attention with organic texture",
+            description: "Consistent rainforest rainfall paired with light, unhurried bamboo flute.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-rainforest": 0.58,
+                "mp3-flute": 0.36
+            },
+            options: { alpha: "optional", theta: false, delta: false, cloud432: "optional", bowl: false }
+        },
+        {
+            id: "meadow-guitar",
+            num: "13",
+            category: "focus",
+            name: "Meadow Guitar",
+            purpose: "Relaxed study flow with gentle acoustic rhythm",
+            description: "Warm acoustic guitar framed by distant evening wind and soft crickets.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-guitar": 0.54,
+                "mp3-cuckoo-crickets": 0.32
+            },
+            options: { alpha: "optional", theta: false, delta: false, cloud432: "optional", bowl: false }
+        },
+
+        // CATEGORY 06: CONCENTRATION (2)
+        {
+            id: "pure-rain-study",
+            num: "14",
+            category: "concentration",
+            name: "Pure Rain Study",
+            purpose: "Zero-melody acoustic masking for deep reading & problem solving",
+            description: "Clean window rain layered with subtle distant rainforest—steady, neutral, and distraction-free.",
+            supportsBreathGuide: false,
+            layers: {
+                "mp3-rainy-window": 0.62,
+                "mp3-rainforest": 0.30
+            },
+            options: { alpha: "optional", theta: false, delta: false, cloud432: false, bowl: false }
+        },
         {
             id: "precision-concentration",
-            num: "10",
+            num: "15",
             category: "concentration",
             name: "Precision Concentration",
             purpose: "Minimal experimental soundscape for longer analytical work",
-            description: "Clean, stable, minimal ambience without distracting changes. Optional 13 Hz track stays OFF by default.",
+            description: "Clean ambient stillness over soft window rain. Optional 13 Hz file stays OFF by default.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-ambient-calm": 0.25,
-                "mp3-mountain-forest": 0.20,
-                "mp3-piano": 0.20,
-                "mp3-pad": 0.15,
-                "mp3-guitar": 0.10
+                "mp3-ambient-calm": 0.58,
+                "mp3-rainy-window": 0.32
             },
             optional13Hz: {
                 id: "mp3-binaural13",
-                level: 0.10,
+                level: 0.25,
                 note: "Optional 13 Hz ocean file (OFF by default; stereo binaural properties unverified)."
             },
-            options: {
-                alpha: false,
-                theta: false,
-                delta: false,
-                cloud432: false,
-                bowl: false
-            }
+            options: { alpha: false, theta: false, delta: false, cloud432: false, bowl: false }
         }
     ];
 
@@ -388,16 +362,16 @@
     GARDEN_PRESETS.forEach((p) => { PRESET_MAP[p.id] = p; });
 
     // ==========================================
-    // 4. WEB AUDIO DUAL-BUS ENGINE (SMOOTH 3.5–4s FADES, ZERO DUPLICATES)
+    // 4. WEB AUDIO DUAL-BUS ENGINE (PERCEPTUAL GAIN + GENTLE LIMITER)
     // ==========================================
     let ctx = null;
     let masterGain = null;
     let mp3Bus = null;
     let synthBus = null;
     let synthWarmFilter = null;
-    let compressor = null;
+    let limiter = null;
 
-    const activeLayers = new Map(); // id -> layerObj
+    const activeLayers = new Map();
     const changeListeners = new Set();
 
     let masterVolume = 0.80;
@@ -405,6 +379,12 @@
     let smoothRepeat = true;
     let fadeMultiplier = 1.0;
     let activePresetId = null;
+
+    // Logarithmic perceptual curve: 65% sits clearly in front, 28% sits softly behind
+    function toPerceptualGain(v) {
+        const clamped = Math.max(0, Math.min(1, Number(v) || 0));
+        return Math.max(0.0001, Math.pow(clamped, 1.8));
+    }
 
     function notifyChange() {
         changeListeners.forEach((fn) => {
@@ -431,23 +411,23 @@
             }
 
             masterGain = ctx.createGain();
-            masterGain.gain.value = masterVolume * 0.90;
+            masterGain.gain.value = toPerceptualGain(masterVolume);
 
-            compressor = ctx.createDynamicsCompressor();
-            compressor.threshold.value = -16;
-            compressor.knee.value = 24;
-            compressor.ratio.value = 2.8;
-            compressor.attack.value = 0.018;
-            compressor.release.value = 0.30;
+            // Gentle safety limiter only (never squashes foreground vs background dynamics)
+            limiter = ctx.createDynamicsCompressor();
+            limiter.threshold.value = -6;
+            limiter.knee.value = 12;
+            limiter.ratio.value = 2.0;
+            limiter.attack.value = 0.01;
+            limiter.release.value = 0.25;
 
             mp3Bus = ctx.createGain();
             mp3Bus.gain.value = 1.0;
             mp3Bus.connect(masterGain);
 
-            // Warm low-pass filter on all tonal/atmospheric/binaural layers
             synthWarmFilter = ctx.createBiquadFilter();
             synthWarmFilter.type = "lowpass";
-            synthWarmFilter.frequency.value = 1600;
+            synthWarmFilter.frequency.value = 1500;
             synthWarmFilter.Q.value = 0.55;
 
             synthBus = ctx.createGain();
@@ -455,32 +435,19 @@
             synthBus.connect(synthWarmFilter);
             synthWarmFilter.connect(masterGain);
 
-            masterGain.connect(compressor);
-            compressor.connect(ctx.destination);
+            masterGain.connect(limiter);
+            limiter.connect(ctx.destination);
         }
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
         return ctx;
     }
 
-    // Intelligent headroom scaling so 5–6 layered presets stay warm, full, and distortion-free
-    function getAutoHeadroomScale() {
-        const count = Math.max(1, activeLayers.size);
-        // Preset percentages sum near ~1.0, so gentle lift for multi-layer mixes without clipping
-        let sumVol = 0;
-        activeLayers.forEach((l) => { sumVol += (l.vol || 0); });
-        if (sumVol <= 0.01) return 1.0;
-        if (sumVol > 1.35) return 1.35 / sumVol;
-        if (count >= 4 && sumVol <= 1.05) return 1.18;
-        return 1.0;
-    }
-
     function applyMasterGain(rampSec) {
         if (!ctx || !masterGain) return;
         const now = ctx.currentTime;
-        const headroom = getAutoHeadroomScale();
         const target = isPaused
             ? 0.0001
-            : Math.max(0.0001, masterVolume * 0.92 * fadeMultiplier * headroom);
+            : Math.max(0.0001, toPerceptualGain(masterVolume) * fadeMultiplier);
         masterGain.gain.cancelScheduledValues(now);
         masterGain.gain.setTargetAtTime(target, now, rampSec || 0.14);
     }
@@ -496,7 +463,7 @@
         const layerGain = c.createGain();
         const now = c.currentTime;
         layerGain.gain.setValueAtTime(0.0001, now);
-        layerGain.gain.linearRampToValueAtTime(Math.max(0.0001, initVol), now + ramp);
+        layerGain.gain.linearRampToValueAtTime(toPerceptualGain(initVol), now + ramp);
         layerGain.connect(mp3Bus);
 
         function createDeck() {
@@ -526,7 +493,6 @@
             console.warn("Garden Space audio load error:", tile.src, err);
         });
 
-        // Silently prime Deck B inside user gesture for seamless mobile crossfades
         decks[1].el.muted = true;
         decks[1].el.play().then(() => {
             if (!alive) return;
@@ -553,7 +519,6 @@
         decks[0].el.addEventListener("ended", () => handleEnded(0));
         decks[1].el.addEventListener("ended", () => handleEnded(1));
 
-        // 4.0s seamless A/B crossfade loop monitor
         const pollId = setInterval(() => {
             if (!alive || isPaused || !smoothRepeat || isCrossfading) return;
             const cur = decks[activeIdx];
@@ -625,7 +590,7 @@
         const layerGain = c.createGain();
         const now = c.currentTime;
         layerGain.gain.setValueAtTime(0.0001, now);
-        layerGain.gain.linearRampToValueAtTime(Math.max(0.0001, initVol), now + ramp);
+        layerGain.gain.linearRampToValueAtTime(toPerceptualGain(initVol), now + ramp);
         layerGain.connect(synthBus);
 
         const nodes = [layerGain];
@@ -674,7 +639,6 @@
                 const g = c.createGain();
                 g.gain.value = level;
 
-                // Subtle slow breathing so oscillators feel warm, never rigid or robotic
                 const lfo = c.createOscillator();
                 const lg = c.createGain();
                 lfo.type = "sine";
@@ -713,35 +677,32 @@
         }
 
         if (id === "alpha") {
-            addBinaural(184, 10.0, 0.14);
+            addBinaural(184, 10.0, 0.22);
         } else if (id === "theta") {
-            addBinaural(150, 6.0, 0.14);
+            addBinaural(150, 6.0, 0.22);
         } else if (id === "delta") {
-            addBinaural(128, 4.0, 0.14);
+            addBinaural(128, 4.0, 0.22);
         } else if (id === "cloud432") {
-            // Subtle, warm 432 Hz tonal layer (not a brainwave)
-            addSine(108.0, 0.09, 0, 0.045, 0.016);
-            addSine(216.0, 0.08, -0.35, 0.06, 0.014);
-            addSine(432.0, 0.045, 0.35, 0.052, 0.01);
+            addSine(108.0, 0.14, 0, 0.045, 0.02);
+            addSine(216.0, 0.12, -0.35, 0.06, 0.018);
+            addSine(432.0, 0.065, 0.35, 0.052, 0.012);
         } else if (id === "bowl") {
-            // Distant Singing Bowl: soft filtered atmospheric layer, never metallic or sharp
             const bowlFilter = c.createBiquadFilter();
             bowlFilter.type = "lowpass";
-            bowlFilter.frequency.value = 980;
+            bowlFilter.frequency.value = 950;
             bowlFilter.Q.value = 0.5;
             bowlFilter.connect(layerGain);
             nodes.push(bowlFilter);
 
             const strikeDistantBowl = () => {
                 const t0 = c.currentTime;
-                // Slow soft attack (0.24s) removes harsh metallic transient
-                [[174, 0.15, 9.5], [348.4, 0.045, 7.2]].forEach(([f, pk, dur]) => {
+                [[174, 0.24, 9.5], [348.4, 0.065, 7.2]].forEach(([f, pk, dur]) => {
                     const osc = c.createOscillator();
                     const g = c.createGain();
                     osc.type = "sine";
                     osc.frequency.setValueAtTime(f, t0);
                     g.gain.setValueAtTime(0.0001, t0);
-                    g.gain.linearRampToValueAtTime(pk, t0 + 0.26);
+                    g.gain.linearRampToValueAtTime(pk, t0 + 0.28);
                     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
                     osc.connect(g);
                     g.connect(bowlFilter);
@@ -792,7 +753,7 @@
         if (!MUTUAL_BINAURAL_IDS.has(incomingId)) return;
         MUTUAL_BINAURAL_IDS.forEach((otherId) => {
             if (otherId !== incomingId && activeLayers.has(otherId)) {
-                stopTile(otherId, 1.5);
+                stopTile(otherId, 1.5, true);
             }
         });
     }
@@ -849,8 +810,7 @@
         layer.vol = v;
         const now = ctx.currentTime;
         layer.gainNode.gain.cancelScheduledValues(now);
-        layer.gainNode.gain.setTargetAtTime(v, now, smoothSec || 0.12);
-        applyMasterGain(0.18);
+        layer.gainNode.gain.setTargetAtTime(toPerceptualGain(v), now, smoothSec || 0.12);
     }
 
     function setMasterVolume(vol) {
@@ -903,7 +863,6 @@
         isPaused = false;
     }
 
-    // Smooth 3.5s crossfade into a preset or custom layer map (zero duplicate instances)
     function applyMix(layersObj, presetId, crossfadeSec) {
         const cf = crossfadeSec != null ? crossfadeSec : 3.5;
         if (!layersObj || typeof layersObj !== "object") {
@@ -915,7 +874,6 @@
         isPaused = false;
         fadeMultiplier = 1.0;
 
-        // Guarantee Delta is never auto-activated in any preset, and Alpha/Theta never overlap
         const cleanLayers = {};
         let binauralSeen = false;
         Object.entries(layersObj).forEach(([id, v]) => {
@@ -928,14 +886,12 @@
             cleanLayers[id] = Math.max(0.02, Math.min(1, Number(v) || TILE_MAP[id].defVol));
         });
 
-        // 1. Fade out layers not in target mix
         Array.from(activeLayers.keys()).forEach((id) => {
             if (!Object.prototype.hasOwnProperty.call(cleanLayers, id)) {
                 stopTile(id, cf, true);
             }
         });
 
-        // 2. Smoothly ramp existing shared layers OR fade in new layers
         Object.entries(cleanLayers).forEach(([id, targetVol]) => {
             if (activeLayers.has(id)) {
                 const layer = activeLayers.get(id);
