@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW SLEEP SPACE ASMR ENGINE (asmr.js — v49)
+// FOCUSFLOW SLEEP SPACE ASMR ENGINE (asmr.js — v50)
 // Isolated Audio Engine (Zero Conflict with sleep-audio.js)
 // 11 Pixabay ASMR Tracks in sleep-asmr/ • 4 Auto-Flow Sleep Journeys
-// Smooth 4s Crossfades • Multi-Layer Manual Mixer • 30s Sleep Fade-Out
+// Smooth 4s Crossfades • Prev / Next Journey Controls • 30s Sleep Fade-Out
 // Living Night Sky Canvas (Stars, Crescent Moon, Shooting Stars, Firefly Dust)
 // ==========================================
 (function () {
@@ -144,7 +144,7 @@
     // ==========================================
     // ISOLATED AUDIO POOL (SMOOTH RAMPS & 4s CROSSFADES)
     // ==========================================
-    const activeChannels = new Map(); // id -> { audio, vol, targetVol, fadingOut }
+    const activeChannels = new Map(); // id -> { audio, currentVol, targetVol, fadingOut, fadeStep }
     let masterVolume = 0.8;
     let sleepEndTime = null;
     let sleepTotalMins = 0;
@@ -194,12 +194,12 @@
             }
 
             if (activeJourney && Date.now() >= activeJourney.nextSwitchAt) {
-                advanceJourneyStep();
+                stepJourney(1);
             }
 
             activeChannels.forEach((ch, id) => {
                 const desired = ch.fadingOut ? 0 : clamp01(ch.targetVol * masterVolume * fadeMult);
-                const step = ch.fadeStep || 0.04;
+                const step = ch.fadeStep || 0.02;
                 if (Math.abs(ch.currentVol - desired) <= step) {
                     ch.currentVol = desired;
                 } else if (ch.currentVol < desired) {
@@ -238,7 +238,7 @@
         if (existing) {
             existing.fadingOut = false;
             existing.targetVol = targetVol;
-            existing.fadeStep = Math.max(0.015, targetVol / steps);
+            existing.fadeStep = Math.max(0.006, targetVol / steps);
             if (existing.audio.paused) {
                 existing.audio.play().catch(() => {});
             }
@@ -256,7 +256,7 @@
             currentVol: 0,
             targetVol,
             fadingOut: false,
-            fadeStep: Math.max(0.012, targetVol / steps)
+            fadeStep: Math.max(0.006, targetVol / steps)
         };
         activeChannels.set(trackId, ch);
 
@@ -272,7 +272,7 @@
         if (!ch) return;
         const steps = Math.max(3, Math.round((fadeSec || 1.2) * 12.5));
         ch.fadingOut = true;
-        ch.fadeStep = Math.max(0.02, Math.max(0.1, ch.currentVol) / steps);
+        ch.fadeStep = Math.max(0.006, Math.max(0.08, ch.currentVol) / steps);
         ensureRampLoop();
     }
 
@@ -295,7 +295,7 @@
     }
 
     // ==========================================
-    // AUTO-FLOW SLEEP JOURNEYS (4s CROSSFADE)
+    // AUTO-FLOW SLEEP JOURNEYS (PREV / NEXT WITH 4s CROSSFADE)
     // ==========================================
     function startJourney(journeyId) {
         const j = JOURNEYS.find((x) => x.id === journeyId);
@@ -306,7 +306,6 @@
             return;
         }
 
-        // Smoothly fade out any currently playing manual/previous tracks
         const firstId = j.sequence[0];
         activeChannels.forEach((_, id) => {
             if (id !== firstId) stopTrack(id, 2.2);
@@ -322,15 +321,16 @@
         renderAllUI();
     }
 
-    function advanceJourneyStep() {
+    function stepJourney(delta) {
         if (!activeJourney) return;
         const seq = activeJourney.journey.sequence;
+        if (!seq.length) return;
+
         const prevId = seq[activeJourney.stepIdx % seq.length];
-        activeJourney.stepIdx = (activeJourney.stepIdx + 1) % seq.length;
+        activeJourney.stepIdx = (activeJourney.stepIdx + delta + seq.length) % seq.length;
         const nextId = seq[activeJourney.stepIdx];
         activeJourney.nextSwitchAt = Date.now() + activeJourney.journey.stepSec * 1000;
 
-        // 4-second gentle crossfade from previous trigger to next trigger
         if (prevId !== nextId) {
             stopTrack(prevId, 4.0);
             startTrack(nextId, TRACK_MAP[nextId].defaultVol, 4.0);
@@ -339,7 +339,6 @@
     }
 
     function toggleManualTrack(trackId) {
-        // Switching to manual layering detaches auto-flow journey cleanly
         if (activeJourney) activeJourney = null;
 
         if (isTrackActive(trackId)) {
@@ -410,7 +409,6 @@
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, w, h);
 
-        // Soft Nebula Glow
         const neb = ctx.createRadialGradient(w * 0.5, h * 0.42, 8, w * 0.5, h * 0.42, Math.max(w, h) * 0.52);
         neb.addColorStop(0, "rgba(116, 152, 240, 0.12)");
         neb.addColorStop(0.6, "rgba(70, 96, 170, 0.05)");
@@ -418,7 +416,6 @@
         ctx.fillStyle = neb;
         ctx.fillRect(0, 0, w, h);
 
-        // Twinkling Starfield
         const starCount = isEntryMini ? 48 : skyStars.length;
         for (let i = 0; i < starCount; i++) {
             const s = skyStars[i];
@@ -431,7 +428,6 @@
         }
         ctx.globalAlpha = 1;
 
-        // Soft Crescent Moon (Full-Screen Stage)
         if (!isEntryMini) {
             const mx = w * 0.82;
             const my = h * 0.16;
@@ -457,7 +453,6 @@
             ctx.restore();
         }
 
-        // Occasional Calm Shooting Star
         const cycle = t % 9.0;
         if (cycle < 0.85) {
             const f = cycle / 0.85;
@@ -474,7 +469,6 @@
             ctx.stroke();
         }
 
-        // Rising Firefly Star-Dust When Audio Is Playing
         if (!isEntryMini && getActiveTrackCount() > 0) {
             dustParticles.forEach((p) => {
                 const py = ((p.y - t * p.vy) % 1 + 1) % 1 * h;
@@ -589,6 +583,7 @@
     function renderNowBar() {
         const bar = document.getElementById("asmr-now-bar");
         const label = document.getElementById("asmr-now-label");
+        const prevBtn = document.getElementById("btn-asmr-prev");
         const skipBtn = document.getElementById("btn-asmr-skip");
         const stopBtn = document.getElementById("btn-asmr-stop-all");
         if (!bar || !label) return;
@@ -599,6 +594,7 @@
             const curTrack = TRACK_MAP[seq[activeJourney.stepIdx % seq.length]];
             const nextTrack = TRACK_MAP[seq[(activeJourney.stepIdx + 1) % seq.length]];
             label.innerHTML = `<strong>${activeJourney.journey.title}</strong> • Playing: ${curTrack ? curTrack.name : ""} <span class="asmr-up-next">(Next: ${nextTrack ? nextTrack.name : ""})</span>`;
+            prevBtn?.classList.remove("hidden");
             skipBtn?.classList.remove("hidden");
             stopBtn?.classList.remove("hidden");
         } else if (count > 0) {
@@ -607,10 +603,12 @@
                 if (!ch.fadingOut && TRACK_MAP[id]) names.push(TRACK_MAP[id].name);
             });
             label.innerHTML = `<strong>Custom Mix (${count})</strong> • ${names.slice(0, 3).join(" + ")}${names.length > 3 ? "…" : ""}`;
+            prevBtn?.classList.add("hidden");
             skipBtn?.classList.add("hidden");
             stopBtn?.classList.remove("hidden");
         } else {
             label.textContent = "Select a Sleep Journey or tap star triggers below to begin.";
+            prevBtn?.classList.add("hidden");
             skipBtn?.classList.add("hidden");
             stopBtn?.classList.add("hidden");
         }
@@ -743,7 +741,8 @@
             else if (overlay && overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
         });
 
-        document.getElementById("btn-asmr-skip")?.addEventListener("click", advanceJourneyStep);
+        document.getElementById("btn-asmr-prev")?.addEventListener("click", () => stepJourney(-1));
+        document.getElementById("btn-asmr-skip")?.addEventListener("click", () => stepJourney(1));
         document.getElementById("btn-asmr-stop-all")?.addEventListener("click", () => stopAll(1.0));
 
         document.querySelectorAll(".asmr-tab-btn").forEach((btn) => {
@@ -793,6 +792,8 @@
         close: closeStage,
         stopAll,
         startJourney,
+        prevTrigger: () => stepJourney(-1),
+        nextTrigger: () => stepJourney(1),
         toggleManualTrack,
         TRACKS: ASMR_TRACKS,
         JOURNEYS
