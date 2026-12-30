@@ -1,7 +1,7 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v58)
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v64)
 // Offline-Safe Auth (Never Wipes Local Data on Null Session)
-// Global Left Sidebar (With Sleep Space) + Top-Right Settings Gear
+// Global Left Sidebar (With Sleep Space) + 10s Auto-Animated Topbar Pill (Alerts -> Themes -> Settings)
 // 4 Dual-Tone Themes • Global Retro UI Tap SFX • Supabase Cross-Device Sync
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
@@ -38,9 +38,10 @@ const THEMES = [
     }
 ];
 
-const PALETTE_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`;
+const BELL_ICON_SVG = `<svg class="morph-ico morph-bell" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+const PALETTE_ICON_SVG = `<svg class="morph-ico morph-palette" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`;
 const HAMBURGER_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`;
-const GEAR_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+const GEAR_ICON_SVG = `<svg class="morph-ico morph-gear" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
 
 const DEFAULT_LABELS = ["Study", "Coding", "Reading", "Work", "General"];
 const DEFAULT_LABEL_COLORS = {
@@ -198,7 +199,7 @@ if (document.readyState === "loading") {
 }
 
 // ==========================================
-// GLOBAL LEFT SIDEBAR + TOP-RIGHT SETTINGS GEAR (ALL PAGES)
+// GLOBAL LEFT SIDEBAR + TOPBAR ACTIONS SHELL (ALL PAGES)
 // ==========================================
 (function initGlobalSidebarShell() {
     const path = (window.location.pathname || "").toLowerCase();
@@ -296,7 +297,7 @@ if (document.readyState === "loading") {
         el.innerHTML = navHTML;
     });
 
-    // Ensure Install App + Top-Right Settings Gear Icon exist on every page
+    // Ensure Install App + anchor buttons exist on every page
     const navActions = document.querySelector(".nav-actions");
     if (navActions) {
         navActions.querySelectorAll("#btn-global-guide, #btn-open-guide, .nav-help-btn").forEach((el) => el.remove());
@@ -1108,7 +1109,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ==========================================
-// COMPACT 2x2 DUAL-TONE THEME POPOVER & UNIFIED PALETTE ICON
+// 10-SECOND AUTO-ANIMATED TOPBAR PILL (ALERTS -> THEMES -> SETTINGS)
+// + COMPACT 2x2 DUAL-TONE THEME POPOVER
 // ==========================================
 function applyTheme(themeId, shouldSync) {
     const valid = migrateThemeId(themeId);
@@ -1127,15 +1129,43 @@ function applyTheme(themeId, shouldSync) {
     if (shouldSync !== false) scheduleCloudSync();
 }
 
-(function initThemePopover() {
+let topToastTimer = null;
+function showTopToast(msg) {
+    if (!msg) return;
+    let toast = document.getElementById("ff-top-toast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "ff-top-toast";
+        toast.className = "ff-top-toast hidden";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.remove("hidden");
+    requestAnimationFrame(() => toast.classList.add("is-visible"));
+    clearTimeout(topToastTimer);
+    topToastTimer = setTimeout(() => {
+        toast.classList.remove("is-visible");
+        setTimeout(() => toast.classList.add("hidden"), 240);
+    }, 3000);
+}
+window.FocusFlowTopToast = showTopToast;
+
+(function initThemePopoverAndMorphPill() {
     const saved = migrateThemeId(localStorage.getItem("ff_theme_v4") || localStorage.getItem("ff_theme_v3"));
     applyTheme(saved, false);
 
     const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
+    const settingsBtn = document.getElementById("btn-nav-settings");
+    const navActions = (toggleBtn && toggleBtn.parentElement) || document.querySelector(".nav-actions");
+    if (!navActions) return;
 
-    toggleBtn.innerHTML = PALETTE_ICON_SVG;
+    // Hide legacy separate Settings & Theme icon buttons (keep in DOM as anchors for Biku button placement)
+    if (toggleBtn) toggleBtn.classList.add("ff-morph-replaced");
+    if (settingsBtn) settingsBtn.classList.add("ff-morph-replaced");
 
+    // Build Theme Popover anchored inside .nav-actions
     const popover = document.createElement("div");
     popover.className = "theme-popover hidden";
     popover.innerHTML = `
@@ -1150,15 +1180,132 @@ function applyTheme(themeId, shouldSync) {
             `).join("")}
         </div>
     `;
-    toggleBtn.parentElement.appendChild(popover);
-
+    navActions.appendChild(popover);
     applyTheme(saved, false);
 
-    toggleBtn.addEventListener("click", (e) => {
+    // Build Single 10-Second Auto-Animated Morph Pill (Alerts -> Themes -> Settings)
+    const morphBtn = document.createElement("button");
+    morphBtn.type = "button";
+    morphBtn.id = "btn-top-morph";
+    morphBtn.className = "top-morph-btn";
+    morphBtn.setAttribute("data-morph-mode", "alerts");
+    navActions.appendChild(morphBtn);
+
+    const MORPH_MODES = [
+        { id: "alerts",   label: "Alerts",   icon: BELL_ICON_SVG,    title: "Tap to toggle Push Alerts" },
+        { id: "themes",   label: "Themes",   icon: PALETTE_ICON_SVG, title: "Tap to switch Dual-Tone Themes" },
+        { id: "settings", label: "Settings", icon: GEAR_ICON_SVG,    title: "Tap to open Settings & Sync" }
+    ];
+
+    let modeIdx = 0;
+    let isHovering = false;
+
+    function isAlertsActive() {
+        try {
+            if (window.FocusFlowBikuEngine && typeof window.FocusFlowBikuEngine.getGuardianState === "function") {
+                return Boolean(window.FocusFlowBikuEngine.getGuardianState().enabled);
+            }
+            const b = loadJSON("ff_biku_settings_v1", {});
+            return Boolean(b && b.guardianEnabled && typeof Notification !== "undefined" && Notification.permission === "granted");
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function renderMorphState(animate) {
+        const cur = MORPH_MODES[modeIdx];
+        const alertsOn = isAlertsActive();
+
+        const paint = () => {
+            morphBtn.setAttribute("data-morph-mode", cur.id);
+            morphBtn.title = cur.title;
+            morphBtn.setAttribute("aria-label", cur.title);
+            morphBtn.classList.toggle("is-alerts-on", cur.id === "alerts" && alertsOn);
+            morphBtn.innerHTML = `
+                <span class="morph-ico-wrap">${cur.icon}${cur.id === "alerts" ? `<span class="morph-alert-dot${alertsOn ? " is-on" : ""}" aria-hidden="true"></span>` : ""}</span>
+                <span class="morph-lbl">${cur.label}</span>
+            `;
+        };
+
+        if (!animate) {
+            paint();
+            return;
+        }
+        morphBtn.classList.add("is-swapping");
+        setTimeout(() => {
+            paint();
+            morphBtn.classList.remove("is-swapping");
+        }, 170);
+    }
+
+    async function handleToggleAlerts() {
+        if (window.FocusFlowBikuEngine && typeof window.FocusFlowBikuEngine.setGuardianEnabled === "function") {
+            const st = window.FocusFlowBikuEngine.getGuardianState();
+            const res = await window.FocusFlowBikuEngine.setGuardianEnabled(!st.enabled);
+            showTopToast(res && res.message ? res.message : (!st.enabled ? "Push Alerts enabled ✓" : "Push Alerts paused."));
+            renderMorphState(false);
+            if (window.FocusFlowGuide && typeof window.FocusFlowGuide.refresh === "function") {
+                window.FocusFlowGuide.refresh();
+            }
+            return;
+        }
+
+        if (typeof Notification === "undefined") {
+            showTopToast("Push notifications are not supported on this browser.");
+            return;
+        }
+
+        const bSet = loadJSON("ff_biku_settings_v1", {});
+        const currentlyOn = Boolean(bSet.guardianEnabled && Notification.permission === "granted");
+        if (currentlyOn) {
+            bSet.guardianEnabled = false;
+            saveJSON("ff_biku_settings_v1", bSet);
+            showTopToast("Push Alerts turned off.");
+            renderMorphState(false);
+            return;
+        }
+
+        try {
+            const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+            if (perm === "granted") {
+                bSet.guardianEnabled = true;
+                saveJSON("ff_biku_settings_v1", bSet);
+                showTopToast("Push Alerts enabled ✓");
+            } else {
+                showTopToast("Notification permission blocked in browser settings.");
+            }
+        } catch (e) {
+            showTopToast("Could not enable Push Alerts right now.");
+        }
+        renderMorphState(false);
+    }
+
+    morphBtn.addEventListener("pointerenter", () => { isHovering = true; });
+    morphBtn.addEventListener("pointerleave", () => { isHovering = false; });
+    morphBtn.addEventListener("focus", () => { isHovering = true; });
+    morphBtn.addEventListener("blur", () => { isHovering = false; });
+
+    morphBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const isOpen = !popover.classList.contains("hidden");
-        popover.classList.toggle("hidden", isOpen);
-        toggleBtn.classList.toggle("active", !isOpen);
+        const cur = MORPH_MODES[modeIdx];
+        if (cur.id === "alerts") {
+            popover.classList.add("hidden");
+            morphBtn.classList.remove("is-popover-open");
+            handleToggleAlerts();
+        } else if (cur.id === "themes") {
+            const isOpen = !popover.classList.contains("hidden");
+            popover.classList.toggle("hidden", isOpen);
+            morphBtn.classList.toggle("is-popover-open", !isOpen);
+        } else {
+            popover.classList.add("hidden");
+            morphBtn.classList.remove("is-popover-open");
+            const file = (window.location.pathname || "").toLowerCase().split("/").pop() || "";
+            if (file === "settings.html") {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+                window.location.href = "settings.html";
+            }
+        }
     });
 
     popover.addEventListener("click", (e) => {
@@ -1166,15 +1313,25 @@ function applyTheme(themeId, shouldSync) {
         if (!btn) return;
         applyTheme(btn.getAttribute("data-theme-pick"), true);
         popover.classList.add("hidden");
-        toggleBtn.classList.remove("active");
+        morphBtn.classList.remove("is-popover-open");
     });
 
     document.addEventListener("click", (e) => {
-        if (!popover.contains(e.target) && e.target !== toggleBtn) {
+        if (!popover.contains(e.target) && !morphBtn.contains(e.target)) {
             popover.classList.add("hidden");
-            toggleBtn.classList.remove("active");
+            morphBtn.classList.remove("is-popover-open");
         }
     });
+
+    renderMorphState(false);
+
+    // 10-second full cycle (3 states x ~3.33s each)
+    setInterval(() => {
+        const isPopOpen = !popover.classList.contains("hidden");
+        if (isHovering || isPopOpen || document.hidden || document.body.classList.contains("timer-running")) return;
+        modeIdx = (modeIdx + 1) % MORPH_MODES.length;
+        renderMorphState(true);
+    }, 3333);
 })();
 
 (function initAmbientBackdrop() {
