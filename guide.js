@@ -1,12 +1,13 @@
 // ==========================================
-// FOCUSFLOW BIKU CO-PILOT UI & SMART GUIDE (guide.js — v57)
+// FOCUSFLOW BIKU CO-PILOT UI & SMART GUIDE (guide.js — v63)
 // Permanent Top-Right Navbar Button (Install App -> BIKU -> Settings -> Themes)
 // Anchored Text Popup Bubble • Desktop Right Panel & Mobile Bottom Sheet
 // Local PWA Guardian Notifications Toggle & Test • 4 Tabs (Status, Solve, Coach, Guide)
+// Complete 8-Page Smart Guide Index (Includes Settings & Sync)
 // 100% Offline-First • Text-Only (Zero Voice/TTS)
 // ==========================================
 (function () {
-    if (window.FocusFlowGuide && window.FocusFlowGuide.__v57) return;
+    if (window.FocusFlowGuide && window.FocusFlowGuide.__v63) return;
 
     const ASSET_VER = "57";
     const AVATAR_SRC = "guideboyface.png";
@@ -63,7 +64,7 @@
                 },
                 {
                     title: "Subjects & Daily Goal",
-                    body: "Pick or manage custom color-coded subjects before starting. Tap any goal preset (2h–10h or custom) to track daily progress on your Home bar."
+                    body: "Pick or manage custom color-coded subjects before starting. Tap any goal preset (4h–8h or Edit) to track daily progress on your Home bar."
                 }
             ]
         },
@@ -160,6 +161,24 @@
                 {
                     title: "Milestones & Badges",
                     body: "Unlock badges automatically as your total focus hours, streaks, mindfulness trees, and habit consistency grow."
+                }
+            ]
+        },
+        {
+            page: "settings.html",
+            pageName: "Settings & Sync",
+            topics: [
+                {
+                    title: "Account & Cloud Sync",
+                    body: "Sign in with Google or email to sync your focus logs, To-Do tasks, Habits, Garden Space trees, Day Offs, and preferences across devices."
+                },
+                {
+                    title: "Timer, Chimes & Daily Goal",
+                    body: "Customize Pomodoro focus and break durations, completion chimes, auto-start behavior, and your daily focus goal."
+                },
+                {
+                    title: "Welcome Charter & PWA Install",
+                    body: "Replay Biku's Welcome Guide anytime to re-seal your Three Bonds, or install FocusFlow for fullscreen offline access."
                 }
             ]
         }
@@ -758,7 +777,7 @@
         }).filter(Boolean).join("");
 
         panelBodyEl.innerHTML = `
-            <input type="search" id="biku-guide-search" class="biku-input" placeholder="Search features (e.g. Strict Mode, Day Off, ASMR, Priorities...)" value="${esc(guideQuery)}" aria-label="Search FocusFlow Guide">
+            <input type="search" id="biku-guide-search" class="biku-input" placeholder="Search features (e.g. Strict Mode, Day Off, ASMR, Sync...)" value="${esc(guideQuery)}" aria-label="Search FocusFlow Guide">
             ${blocksHTML || `<p class="biku-sit-sub">No guide topics matched "${esc(guideQuery)}".</p>`}
         `;
 
@@ -899,6 +918,7 @@
 
     window.FocusFlowGuide = {
         __v57: true,
+        __v63: true,
         open: openPanel,
         close: closePanel,
         refresh: () => {
