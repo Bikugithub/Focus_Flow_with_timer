@@ -10,7 +10,13 @@
     <script>
         (function () {
             try {
-                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
+                var raw =
+                    localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme_v3") ||
+                    localStorage.getItem("ff_theme") ||
+                    (s && s.theme) ||
+                    "retro-sage";
                 var map = {
                     "sage-mist": "retro-sage",
                     "gameboy-pocket": "retro-sage",
@@ -19,10 +25,13 @@
                     "lofi-twilight": "charcoal-desk"
                 };
                 document.documentElement.setAttribute("data-theme", map[raw] || raw);
-            } catch (e) {}
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "retro-sage");
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="core-fixes.css?v=63">
 </head>
 <body>
     <div class="floating-layer" aria-hidden="true">
@@ -38,12 +47,13 @@
         <header class="navbar">
             <a href="index.html" class="brand">FOCUSFLOW</a>
             <nav class="nav-links" aria-label="Primary Navigation">
-                <a href="index.html" class="nav-link">Animated Timer</a>
-                <a href="todo.html" class="nav-link">To-Do &amp; Habit</a>
-                <a href="zen.html" class="nav-link">Zen Mode</a>
+                <a href="index.html" class="nav-link">Study Timer</a>
+                <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
+                <a href="zen.html" class="nav-link">Mindfulness</a>
+                <a href="sleep-space.html" class="nav-link">Sleep Space</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
-                <a href="settings.html" class="nav-link active">Settings</a>
+                <a href="achievements.html" class="nav-link">Achievements</a>
             </nav>
             <div class="nav-actions">
                 <button type="button" id="btn-install-app" class="nav-install-btn" title="Install FocusFlow App">Install App</button>
@@ -175,7 +185,19 @@
                 </form>
             </section>
 
-            <!-- CARD 3: INSTALL PWA -->
+            <!-- CARD 3: WELCOME & THREE BONDS CHARTER -->
+            <section class="card" id="welcome-replay-card">
+                <div class="card-header-row" style="margin-bottom: 10px;">
+                    <h2 class="card-title" style="margin-bottom: 0;">WELCOME &amp; THREE BONDS</h2>
+                    <span class="garden-stage-tag">BIKU</span>
+                </div>
+                <p class="muted-text" style="margin-bottom: 14px;">
+                    Want to revisit Biku's walkthrough, recalculate your screen-time cost, or re-seal your Study, Focus, and Sleep bonds?
+                </p>
+                <a href="welcome.html" class="btn-secondary">Replay Welcome Guide →</a>
+            </section>
+
+            <!-- CARD 4: INSTALL PWA -->
             <section class="card" id="pwa-install-card">
                 <div class="card-header-row" style="margin-bottom: 10px;">
                     <h2 class="card-title" style="margin-bottom: 0;">INSTALL FOCUSFLOW APP</h2>
@@ -187,7 +209,7 @@
                 <button type="button" id="btn-install-app-settings" class="btn-secondary">Install App</button>
             </section>
 
-            <!-- CARD 4: SEND FEEDBACK -->
+            <!-- CARD 5: SEND FEEDBACK -->
             <section class="card">
                 <h2 class="card-title">SEND FEEDBACK</h2>
                 <p class="muted-text" style="margin-bottom: 14px;">Spotted a bug or have a feature idea? Drop a quick note.</p>
