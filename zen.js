@@ -1,8 +1,9 @@
 // ==========================================
-// FOCUSFLOW GARDEN SPACE ENGINE (zen.js — v52)
+// FOCUSFLOW GARDEN SPACE ENGINE (zen.js — v58)
 // 12 Pixel-Art Tree Species • Continuous Growth Terrarium • 10-Tree Living Grove
 // Garden Space Audio Studio: Featured Mindfulness (Breathing, Meditation) + 4 Other Experiences
 // 10 Curated Presets • Optional Minimal Visual Breathing Guide • Independent Mixer Controls
+// Stale Tree Inspector Auto-Reset on Filter / Page Switch
 // ==========================================
 (function () {
     if (!document.getElementById("zen-dial-card")) return;
@@ -127,12 +128,13 @@
     let flipReturnTimer = null;
     let lastSeenStageIdx = 0;
     let grovePage = 0;
+    let inspectedTreeId = null;
 
     // Garden Space Audio Studio state
-    let selectedCategoryFilter = "all"; // "all" | category.id
+    let selectedCategoryFilter = "all";
     let sessionFadeMins = 0;
     let sessionFadeEndAt = null;
-    let breathGuideRhythm = "off"; // "off" | "4-4" | "4-6" | "4-4-4-4"
+    let breathGuideRhythm = "off";
     let breathGuideStartedAt = 0;
 
     function saveZen() {
@@ -628,7 +630,6 @@
         const snap = SA.getSnapshot();
         const activeCount = snap.activeCount;
 
-        // Dock tile badge
         const dockBadge = document.getElementById("zen-music-count-badge");
         const musicTile = document.getElementById("btn-open-music");
         if (dockBadge) {
@@ -639,7 +640,6 @@
             musicTile.classList.toggle("is-music-playing", activeCount > 0 && !snap.isPaused);
         }
 
-        // Modal header pill & master buttons
         const pill = document.getElementById("mix-active-pill");
         if (pill) {
             const pName = snap.activePresetId && SA.PRESET_MAP[snap.activePresetId] ? SA.PRESET_MAP[snap.activePresetId].name : "";
@@ -667,14 +667,12 @@
         if (saveBtn) saveBtn.disabled = activeCount === 0;
         if (clearBtn) clearBtn.disabled = activeCount === 0;
 
-        // Master slider
         const mSlider = document.getElementById("mix-master-vol");
         const mPct = document.getElementById("mix-master-vol-pct");
         const pctVal = Math.round(zen.volume * 100);
         if (mSlider) mSlider.value = String(pctVal);
         if (mPct) mPct.textContent = `${pctVal}%`;
 
-        // Sync fine-tune tiles
         document.querySelectorAll("#mix-groups-container .mix-tile").forEach((card) => {
             const id = card.getAttribute("data-tile-id");
             const isActive = Object.prototype.hasOwnProperty.call(snap.layers, id);
@@ -689,7 +687,6 @@
             }
         });
 
-        // Now Playing chips
         const np = document.getElementById("mix-now-playing");
         if (np) {
             if (activeCount === 0) {
@@ -716,7 +713,6 @@
         syncSessionTimerUI();
     }
 
-    // Wire Audio Studio controls
     document.getElementById("btn-mix-playpause")?.addEventListener("click", () => {
         if (!SA) return;
         const snap = SA.getSnapshot();
@@ -1462,9 +1458,21 @@
                 : `Grove ${grovePage + 1} / ${totalPages} • Trees ${startIdx + 1}–${startIdx + pageSlice.length} of ${list.length}`;
         }
 
+        // Clear stale inspector text whenever the view is empty or no longer contains the selected tree
+        if (inspEl) {
+            if (pageSlice.length === 0) {
+                inspectedTreeId = null;
+                inspEl.textContent = "No trees in this view yet. Complete a session to plant one!";
+            } else if (!inspectedTreeId || !pageSlice.some((tr) => tr && tr.id === inspectedTreeId)) {
+                inspectedTreeId = null;
+                inspEl.textContent = "Tap any tree in your Living Grove to inspect its session details.";
+            }
+        }
+
         if (groveCtrl) {
             groveCtrl.setTrees(pageSlice, (tr) => {
                 if (!inspEl || !tr) return;
+                inspectedTreeId = tr.id;
                 const pObj = PLANTS.find((p) => p.id === tr.plantId) || PLANTS[0];
                 const detail = tr.tag === "breathing"
                     ? `Box Breathing${tr.cycles ? ` • ${tr.cycles} cycles` : ""} (${tr.durationSec ? formatMinSec(tr.durationSec) : `${tr.minutes}m`})`
@@ -1608,6 +1616,7 @@
             playZenCue("click");
             zen.plotRange = btn.getAttribute("data-plot-range") || "all";
             grovePage = 0;
+            inspectedTreeId = null;
             saveZen();
             renderLivingGrove();
         });
@@ -1618,6 +1627,7 @@
             playZenCue("click");
             zen.plotTag = btn.getAttribute("data-plot-tag") || "all";
             grovePage = 0;
+            inspectedTreeId = null;
             saveZen();
             renderLivingGrove();
         });
@@ -1627,6 +1637,7 @@
         playZenCue("click");
         zen.hideWithered = !zen.hideWithered;
         grovePage = 0;
+        inspectedTreeId = null;
         saveZen();
         renderLivingGrove();
     });
@@ -1635,12 +1646,14 @@
         if (grovePage <= 0) return;
         playZenCue("click");
         grovePage--;
+        inspectedTreeId = null;
         renderLivingGrove();
     });
 
     document.getElementById("btn-grove-next")?.addEventListener("click", () => {
         playZenCue("click");
         grovePage++;
+        inspectedTreeId = null;
         renderLivingGrove();
     });
 
