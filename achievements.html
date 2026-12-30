@@ -10,7 +10,13 @@
     <script>
         (function () {
             try {
-                var raw = localStorage.getItem("ff_theme_v3") || "retro-sage";
+                var s = JSON.parse(localStorage.getItem("ff_settings") || "{}");
+                var raw =
+                    localStorage.getItem("ff_theme_v4") ||
+                    localStorage.getItem("ff_theme_v3") ||
+                    localStorage.getItem("ff_theme") ||
+                    (s && s.theme) ||
+                    "retro-sage";
                 var map = {
                     "sage-mist": "retro-sage",
                     "gameboy-pocket": "retro-sage",
@@ -19,10 +25,13 @@
                     "lofi-twilight": "charcoal-desk"
                 };
                 document.documentElement.setAttribute("data-theme", map[raw] || raw);
-            } catch (e) {}
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "retro-sage");
+            }
         })();
     </script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="core-fixes.css?v=63">
 </head>
 <body class="has-sidebar-layout">
     <div class="floating-layer" aria-hidden="true">
@@ -48,6 +57,7 @@
                 <a href="index.html" class="nav-link">Study Timer</a>
                 <a href="todo.html" class="nav-link">To-Do &amp; Habits</a>
                 <a href="zen.html" class="nav-link">Mindfulness</a>
+                <a href="sleep-space.html" class="nav-link">Sleep Space</a>
                 <a href="analytics.html" class="nav-link">Analytics</a>
                 <a href="report.html" class="nav-link">Reports</a>
                 <a href="achievements.html" class="nav-link active">Achievements</a>
