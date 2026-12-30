@@ -1,5 +1,5 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v49)
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v58)
 // Offline-Safe Auth (Never Wipes Local Data on Null Session)
 // Global Left Sidebar (With Sleep Space) + Top-Right Settings Gear
 // 4 Dual-Tone Themes • Global Retro UI Tap SFX • Supabase Cross-Device Sync
@@ -341,6 +341,7 @@ if (document.readyState === "loading") {
         sidebarEl.classList.toggle("is-open", isOpen);
         backdropEl?.classList.toggle("hidden", !isOpen);
         document.body.classList.toggle("sidebar-open", isOpen);
+        document.body.classList.toggle("ff-drawer-open", isOpen);
         openBtn?.setAttribute("aria-expanded", String(isOpen));
     }
 
@@ -1211,10 +1212,10 @@ function computeOverviewStats(logs) {
 
     (logs || []).forEach((item) => {
         if (!item) return;
-        const m = Number(item.minutes) || 0;
+        const m = Math.max(0, Math.round(Number(item.minutes) || 0));
         totalMins += m;
-        if (item.date && m > 0) dateSet.add(item.date);
-        if (item.date === today) {
+        if (item.date && m > 0) dateSet.add(String(item.date).slice(0, 10));
+        if (item.date === today && m > 0) {
             todayMins += m;
             todayCount += 1;
         }
@@ -1367,7 +1368,7 @@ function refreshHomeShortcuts() {
         homeDockState.habits = ordered.map((h, i) => {
             const doneToday = Boolean(h && h.history && h.history[today]);
             return {
-                tag: doneToday ? `DONE ${i + 1}/${ordered.length}` : `TODO ${i + 1}/${ordered.length}`,
+                tag: doneToday ? `DONE ${i + 1}/${ordered.length}` : `PENDING ${i + 1}/${ordered.length}`,
                 line: String(h.name || h.title || "Daily Habit").slice(0, 44)
             };
         });
@@ -1750,7 +1751,9 @@ if (focusChartCanvas) {
         const map = {};
         historyLog.forEach((h) => {
             if (!h || !h.date) return;
-            map[h.date] = (map[h.date] || 0) + (Number(h.minutes) || 0);
+            const k = String(h.date).slice(0, 10);
+            const m = Math.max(0, Math.round(Number(h.minutes) || 0));
+            if (m > 0) map[k] = (map[k] || 0) + m;
         });
         return map;
     }
@@ -1771,10 +1774,9 @@ if (focusChartCanvas) {
 
     function renderAnalyticsKPIs() {
         const stats = computeOverviewStats(historyLog);
-        document.getElementById("metric-streak").textContent = `${stats.streak} Day${stats.streak === 1 ? "" : "s"}`;
+        const streakEl = document.getElementById("metric-streak");
+        if (streakEl) streakEl.textContent = `${stats.streak} Day${stats.streak === 1 ? "" : "s"}`;
 
-        let sum7 = 0;
-        let sessions7 = 0;
         const keys7 = [];
         for (let i = 6; i >= 0; i--) {
             const d = new Date();
@@ -1782,21 +1784,39 @@ if (focusChartCanvas) {
             keys7.push(getLocalDateKey(d));
         }
         const keySet = new Set(keys7);
+        const dayTotalsMap = {};
+        keys7.forEach((k) => { dayTotalsMap[k] = 0; });
+
+        let sessions7 = 0;
         const labelTotals = {};
 
         historyLog.forEach((h) => {
-            if (h && keySet.has(h.date)) {
-                const m = Number(h.minutes) || 0;
-                sum7 += m;
-                sessions7 += 1;
-                const l = h.label || "General";
-                labelTotals[l] = (labelTotals[l] || 0) + m;
-            }
+            if (!h || !h.date) return;
+            const k = String(h.date).slice(0, 10);
+            if (!keySet.has(k)) return;
+            const m = Math.max(0, Math.round(Number(h.minutes) || 0));
+            if (m <= 0) return;
+            dayTotalsMap[k] += m;
+            sessions7 += 1;
+            const l = h.label || "General";
+            labelTotals[l] = (labelTotals[l] || 0) + m;
         });
 
-        document.getElementById("metric-total-mins").textContent = `${sum7} min`;
-        document.getElementById("metric-sessions").textContent = String(sessions7);
-        document.getElementById("metric-avg").textContent = `${Math.round(sum7 / 7)} min`;
+        const dailyTotals7 = keys7.map((k) => dayTotalsMap[k] || 0);
+        const sum7 = dailyTotals7.reduce((a, b) => a + b, 0);
+        const avg7 = Math.round(sum7 / 7);
+
+        const totalEl = document.getElementById("metric-total-mins");
+        const sesEl = document.getElementById("metric-sessions");
+        const avgEl = document.getElementById("metric-avg");
+        if (totalEl) totalEl.textContent = `${sum7} min`;
+        if (sesEl) sesEl.textContent = String(sessions7);
+        if (avgEl) avgEl.textContent = `${avg7} min`;
+
+        const preview7El = document.getElementById("an-7d-preview");
+        if (preview7El) {
+            preview7El.textContent = `${sum7} min • ${sessions7} session${sessions7 === 1 ? "" : "s"} • ${avg7}m/day`;
+        }
 
         const breakdownEl = document.getElementById("label-breakdown");
         if (breakdownEl) {
@@ -1823,10 +1843,10 @@ if (focusChartCanvas) {
             }
         }
 
-        draw7DayChart(keys7);
+        draw7DayChart(keys7, dailyTotals7);
     }
 
-    function draw7DayChart(keys7) {
+    function draw7DayChart(keys7, totals) {
         const c = focusChartCanvas;
         const ctx = c.getContext("2d");
         const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1842,10 +1862,8 @@ if (focusChartCanvas) {
         const ink = cs.getPropertyValue("--ink").trim() || "#2c3d33";
         const muted = cs.getPropertyValue("--muted").trim() || "#526458";
 
-        const totals = keys7.map((k) =>
-            historyLog.reduce((s, item) => (item && item.date === k ? s + (Number(item.minutes) || 0) : s), 0)
-        );
-        const maxVal = Math.max(30, ...totals);
+        const vals = Array.isArray(totals) ? totals : keys7.map(() => 0);
+        const maxVal = Math.max(30, ...vals);
         const padL = 18, padR = 18, padT = 28, padB = 34;
         const plotW = w - padL - padR;
         const plotH = h - padT - padB;
@@ -1854,7 +1872,7 @@ if (focusChartCanvas) {
 
         ctx.clearRect(0, 0, w, h);
 
-        totals.forEach((val, i) => {
+        vals.forEach((val, i) => {
             const bx = padL + i * slotW + (slotW - barW) / 2;
             const bh = Math.max(val > 0 ? 8 : 3, (val / maxVal) * plotH);
             const by = padT + plotH - bh;
@@ -1982,8 +2000,8 @@ if (focusChartCanvas) {
             dayOffBtn.textContent = isDayOff ? "✈️ Day Off (On)" : "✈️ Mark Day Off";
         }
 
-        const dayLogs = historyLog.filter((h) => h && h.date === selectedDateKey);
-        const total = dayLogs.reduce((s, h) => s + (Number(h.minutes) || 0), 0);
+        const dayLogs = historyLog.filter((h) => h && String(h.date || "").slice(0, 10) === selectedDateKey);
+        const total = dayLogs.reduce((s, h) => s + Math.max(0, Math.round(Number(h.minutes) || 0)), 0);
 
         if (dayMinsEl) dayMinsEl.textContent = `${total}m`;
         if (dayCountEl) dayCountEl.textContent = `${dayLogs.length} session${dayLogs.length === 1 ? "" : "s"}`;
@@ -1992,8 +2010,8 @@ if (focusChartCanvas) {
         const prevDate = new Date(parts[0], parts[1] - 1, parts[2] - 1);
         const prevKey = getLocalDateKey(prevDate);
         const prevTotal = historyLog
-            .filter((h) => h && h.date === prevKey)
-            .reduce((s, h) => s + (Number(h.minutes) || 0), 0);
+            .filter((h) => h && String(h.date || "").slice(0, 10) === prevKey)
+            .reduce((s, h) => s + Math.max(0, Math.round(Number(h.minutes) || 0)), 0);
 
         if (trendEl) {
             trendEl.className = "dwa-trend-pill";
@@ -2011,7 +2029,7 @@ if (focusChartCanvas) {
         const byLbl = {};
         dayLogs.forEach((h) => {
             const l = h.label || "General";
-            byLbl[l] = (byLbl[l] || 0) + (Number(h.minutes) || 0);
+            byLbl[l] = (byLbl[l] || 0) + Math.max(0, Math.round(Number(h.minutes) || 0));
         });
         const sortedLbls = Object.entries(byLbl).sort((a, b) => b[1] - a[1]);
         if (sortedLbls.length) {
