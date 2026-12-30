@@ -183,6 +183,7 @@
             display: none;
         }
 
+        /* ACT 1: 16-BIT PIXEL-ART BIKU SUMMON STAGE */
         .ob-hero-wrap {
             display: flex;
             flex-direction: column;
@@ -209,41 +210,94 @@
             flex-shrink: 0;
         }
 
-        .ob-radar-ring {
+        .ob-px-bracket {
             position: absolute;
-            border-radius: 50%;
-            border: 1.5px dashed var(--ob-accent);
-            opacity: 0.34;
-            animation: obPulseRing 3.2s ease-in-out infinite;
+            width: 22px;
+            height: 22px;
+            border-color: var(--ob-accent);
+            border-style: solid;
+            border-width: 0;
+            pointer-events: none;
+            animation: obPxBracketPulse 1.6s steps(2, end) infinite;
         }
-        .ob-radar-ring.r1 { width: 164px; height: 164px; }
-        .ob-radar-ring.r2 { width: 206px; height: 206px; animation-delay: 0.9s; opacity: 0.2; }
+        .ob-px-bracket.tl { top: 8px; left: 16px; border-top-width: 4px; border-left-width: 4px; }
+        .ob-px-bracket.tr { top: 8px; right: 16px; border-top-width: 4px; border-right-width: 4px; }
+        .ob-px-bracket.bl { bottom: 8px; left: 16px; border-bottom-width: 4px; border-left-width: 4px; }
+        .ob-px-bracket.br { bottom: 8px; right: 16px; border-bottom-width: 4px; border-right-width: 4px; }
 
-        @keyframes obPulseRing {
-            0%, 100% { transform: scale(0.95); opacity: 0.2; }
-            50%      { transform: scale(1.05); opacity: 0.48; }
+        @keyframes obPxBracketPulse {
+            0%   { transform: translate(0, 0); opacity: 0.95; }
+            50%  { transform: scale(1.08); opacity: 0.45; }
+            100% { transform: translate(0, 0); opacity: 0.95; }
+        }
+
+        .ob-px-spark {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--ob-gold);
+            box-shadow: 0 0 8px rgba(245, 201, 93, 0.7);
+            pointer-events: none;
+            opacity: 0;
+            animation: obPxSparkRise 2.0s steps(7, end) infinite;
+        }
+        .ob-px-spark.s1 { left: 12px;  bottom: 34px; animation-delay: 0.0s; background: var(--ob-accent); }
+        .ob-px-spark.s2 { right: 14px; bottom: 44px; animation-delay: 0.45s; }
+        .ob-px-spark.s3 { left: 26px;  bottom: 18px; animation-delay: 0.9s; width: 5px; height: 5px; }
+        .ob-px-spark.s4 { right: 24px; bottom: 22px; animation-delay: 1.3s; background: var(--ob-accent); }
+        .ob-px-spark.s5 { left: 50%;   top: 6px;     animation-delay: 0.65s; width: 5px; height: 5px; }
+
+        @keyframes obPxSparkRise {
+            0%   { opacity: 0; transform: translateY(10px); }
+            25%  { opacity: 1; transform: translateY(0); }
+            75%  { opacity: 0.9; transform: translateY(-22px); }
+            100% { opacity: 0; transform: translateY(-34px); }
         }
 
         .ob-biku-frame {
             position: relative;
             z-index: 2;
-            width: 144px;
-            height: 168px;
-            border-radius: 15px;
+            width: 146px;
+            height: 170px;
+            border-radius: 4px;
             background: #ffffff;
-            border: 3px solid var(--ob-accent);
-            outline: 2px solid var(--ob-ink);
-            box-shadow: 0 0 28px var(--ob-accent-glow), 0 7px 0 var(--ob-ink);
+            border: 4px solid var(--ob-accent);
+            outline: 3px solid var(--ob-ink);
+            box-shadow: 0 0 0 3px rgba(217, 107, 67, 0.25), 0 0 26px var(--ob-accent-glow), 6px 6px 0 var(--ob-ink);
             padding: 7px 7px 4px;
             display: flex;
             align-items: center;
             justify-content: center;
-            animation: obFloat 3.4s ease-in-out infinite;
+            overflow: hidden;
+            animation:
+                obBikuPixelSummon 0.62s steps(6, end) forwards,
+                obBikuPixelBounce 1.35s steps(4, end) 0.65s infinite;
         }
 
-        @keyframes obFloat {
+        .ob-biku-frame::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(15, 20, 19, 0.06) 0px,
+                rgba(15, 20, 19, 0.06) 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            pointer-events: none;
+        }
+
+        @keyframes obBikuPixelSummon {
+            0%   { opacity: 0; transform: translateY(20px) scale(0.76); filter: brightness(2.2) contrast(1.4); }
+            35%  { opacity: 1; transform: translateY(-6px) scale(1.06); filter: brightness(1.5); }
+            70%  { opacity: 1; transform: translateY(3px) scale(0.98); filter: brightness(1.1); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: none; }
+        }
+
+        @keyframes obBikuPixelBounce {
             0%, 100% { transform: translateY(0); }
-            50%      { transform: translateY(-6px); }
+            50%      { transform: translateY(-5px); }
         }
 
         .ob-biku-full {
@@ -358,7 +412,7 @@
         .ob-face-badge {
             width: 48px;
             height: 48px;
-            border-radius: 11px;
+            border-radius: 8px;
             background: #ffffff;
             border: 2.5px solid var(--ob-accent);
             overflow: hidden;
@@ -1104,9 +1158,8 @@
                 width: 264px;
                 height: 264px;
             }
-            .ob-radar-ring.r1 { width: 204px; height: 204px; }
-            .ob-radar-ring.r2 { width: 256px; height: 256px; }
-            .ob-biku-frame { width: 176px; height: 204px; }
+            .ob-biku-frame { width: 178px; height: 206px; }
+            .ob-px-bracket { width: 28px; height: 28px; }
 
             .ob-scene-layout {
                 display: grid;
@@ -1187,15 +1240,11 @@
 
     <script>
     // ==========================================
-    // FOCUSFLOW SELF-CONTAINED WELCOME ENGINE (v66)
-    // Zero External Script Dependency • Unified Responsive CTA Docking
-    // 5-Second Human Pixel-Art Trap Cycle:
-    //   1. Close-Up Partial Face + Realistic Hand-Gripped Glowing Smartphone
-    //   2. Organized PC Gaming Battlestation + Back-View Player (Top-Left Clock)
-    //   3. 2:47 AM Regret with Visible Disappointed Eyes & Hair ("ANOTHER DAY WASTED")
-    // Exact brain-pixel.png Sprite • Progressive Animated Pixel Oval Shield
-    // Dot-by-Dot White Pyramid ("OTHER PEOPLE") + Bottom-Up Shooting Arrow ("TOP 1%")
-    // Highlighted "Days Lost" Calendar • Choreographed Cards & Three Bonds Charter
+    // FOCUSFLOW SELF-CONTAINED WELCOME ENGINE (v67)
+    // 1. 16-Bit Pixel-Art Biku Summon (Stepped Reveal, Brackets & Sparkles)
+    // 2. Connected Human Shoulder -> Arm -> Hand Holding Glowing Smartphone
+    // 3. 8-Connected Gap-Free Integer Pixel-Ellipse Brain Shield
+    // 4. Permanent Glowing Golden-Yellow "TOP 1%" Badge Above White-Dot Pyramid
     // ==========================================
     (function () {
         const shellEl = document.getElementById("ob-shell");
@@ -1568,19 +1617,20 @@
             ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
         }
 
-        // ---- TRAP PHASE 1 (0–5s): CLOSE-UP PARTIAL FACE + REALISTIC HAND-GRIPPED SMARTPHONE ----
+        // ---- TRAP PHASE 1 (0–5s): CONNECTED HUMAN SHOULDER -> ARM -> HAND HOLDING PHONE ----
         function drawTrapPhonePhase(ctx, w, h, cx, cy, dpr, t, particles) {
             const u = Math.max(3, Math.floor(Math.min(w, h) / 48));
-            const phoneCx = Math.round(cx + u * 8.5);
-            const phoneCy = Math.round(cy + u * 2.5);
+            const phoneCx = Math.round(cx + u * 9.5);
+            const phoneCy = Math.round(cy + u * 1.2);
 
-            const ph = u * 21.5;
-            const pw = u * 12.2;
+            const ph = u * 20.5;
+            const pw = u * 11.8;
             const x0 = Math.round(phoneCx - pw / 2);
             const y0 = Math.round(phoneCy - ph / 2);
             const b = Math.max(2, Math.round(u * 0.85));
 
-            const cone = ctx.createLinearGradient(x0, phoneCy, cx - u * 22, phoneCy);
+            // Glowing light beam cast from smartphone screen onto the boy's face on the left
+            const cone = ctx.createLinearGradient(x0, phoneCy, cx - u * 20, phoneCy);
             cone.addColorStop(0, "rgba(255, 115, 98, 0.36)");
             cone.addColorStop(0.55, "rgba(130, 168, 255, 0.14)");
             cone.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -1588,15 +1638,16 @@
             ctx.beginPath();
             ctx.moveTo(x0, y0 + u * 2);
             ctx.lineTo(0, cy - u * 18);
-            ctx.lineTo(0, cy + u * 20);
+            ctx.lineTo(0, cy + u * 16);
             ctx.lineTo(x0, y0 + ph - u * 2);
             ctx.closePath();
             ctx.fill();
 
+            // Wasted-time motes drifting into the screen
             particles.slice(0, 22).forEach((p, idx) => {
                 const cyc = (t * p.sp + p.ph) % 1;
                 const ang = idx * 1.7 + t * 0.4;
-                const dist = (1 - cyc) * u * 18;
+                const dist = (1 - cyc) * u * 17;
                 const x = phoneCx + Math.cos(ang) * dist;
                 const y = phoneCy + Math.sin(ang) * dist * 0.78;
                 ctx.fillStyle = cyc < 0.42 ? "#f5c95d" : "#ff5a47";
@@ -1605,42 +1656,70 @@
             });
             ctx.globalAlpha = 1;
 
-            const faceEdgeX = Math.round(cx - u * 7.5);
-            const faceY = Math.round(cy + u * 1.5);
-            const breath = Math.round(Math.sin(t * 1.7) * u * 0.4);
+            // ---- BOY ON LEFT (HEAD, HAIR, LIT FACE, SHOULDER & CONNECTED ARM) ----
+            const faceEdgeX = Math.round(cx - u * 8.5);
+            const faceY = Math.round(cy - u * 1.2);
+            const breath = Math.round(Math.sin(t * 1.7) * u * 0.35);
 
-            pxRect(ctx, faceEdgeX - u * 20, faceY - u * 14 + breath, u * 19, u * 26, "#0f131c");
-            pxRect(ctx, faceEdgeX - u * 17, faceY - u * 16 + breath, u * 15, u * 3.5, "#192030");
-            pxRect(ctx, faceEdgeX - u * 6, faceY - u * 14.5 + breath, u * 7.2, u * 5.2, "#0f131c");
-            pxRect(ctx, faceEdgeX - u * 2, faceY - u * 11.5 + breath, u * 4.5, u * 2.8, "#171d2b");
+            // Hair & back of head anchored to left edge
+            pxRect(ctx, faceEdgeX - u * 20, faceY - u * 13.5 + breath, u * 19, u * 24, "#0f131c");
+            pxRect(ctx, faceEdgeX - u * 17, faceY - u * 15.5 + breath, u * 15, u * 3.5, "#192030");
+            pxRect(ctx, faceEdgeX - u * 6, faceY - u * 14.0 + breath, u * 7.2, u * 5.0, "#0f131c");
+            pxRect(ctx, faceEdgeX - u * 2, faceY - u * 11.0 + breath, u * 4.5, u * 2.6, "#171d2b");
 
-            pxRect(ctx, faceEdgeX - u * 7.5, faceY - u * 9.5 + breath, u * 8.2, u * 16.5, "#c9957d");
-            pxRect(ctx, faceEdgeX - u * 1.4, faceY - u * 9.0 + breath, u * 2.4, u * 15.2, "#ebbba4");
-            pxRect(ctx, faceEdgeX + u * 0.4, faceY - u * 8.2 + breath, u * 1.4, u * 3.4, "#f5cfb9");
-            pxRect(ctx, faceEdgeX + u * 0.8, faceY - u * 3.4 + breath, u * 2.4, u * 3.0, "#f5cfb9");
-            pxRect(ctx, faceEdgeX + u * 1.4, faceY - u * 1.4 + breath, u * 1.8, u * 1.3, "#e3af97");
-            pxRect(ctx, faceEdgeX + u * 0.4, faceY + u * 1.4 + breath, u * 1.5, u * 1.2, "#d89f87");
-            pxRect(ctx, faceEdgeX - u * 0.2, faceY + u * 4.2 + breath, u * 1.8, u * 2.4, "#ebbba4");
-            pxRect(ctx, faceEdgeX - u * 11, faceY + u * 6.8 + breath, u * 10, u * 9, "#a87963");
-            pxRect(ctx, faceEdgeX - u * 16, faceY + u * 11.5, u * 17, u * 9, "#161d2b");
+            // Side-profile face lit by screen glow
+            pxRect(ctx, faceEdgeX - u * 7.5, faceY - u * 9.0 + breath, u * 8.2, u * 15.5, "#c9957d");
+            pxRect(ctx, faceEdgeX - u * 1.4, faceY - u * 8.5 + breath, u * 2.4, u * 14.4, "#ebbba4");
+            pxRect(ctx, faceEdgeX + u * 0.4, faceY - u * 7.8 + breath, u * 1.4, u * 3.2, "#f5cfb9");
+            pxRect(ctx, faceEdgeX + u * 0.8, faceY - u * 3.2 + breath, u * 2.4, u * 2.8, "#f5cfb9");
+            pxRect(ctx, faceEdgeX + u * 1.4, faceY - u * 1.2 + breath, u * 1.8, u * 1.2, "#e3af97");
+            pxRect(ctx, faceEdgeX + u * 0.4, faceY + u * 1.3 + breath, u * 1.5, u * 1.1, "#d89f87");
+            pxRect(ctx, faceEdgeX - u * 0.2, faceY + u * 4.0 + breath, u * 1.8, u * 2.2, "#ebbba4");
 
-            pxRect(ctx, faceEdgeX - u * 3.2, faceY - u * 5.6 + breath, u * 3.4, u * 0.9, "#12151f");
-            pxRect(ctx, faceEdgeX - u * 2.8, faceY - u * 4.2 + breath, u * 2.8, u * 1.9, "#f7f5f0");
-            pxRect(ctx, faceEdgeX - u * 1.2, faceY - u * 3.9 + breath, u * 1.3, u * 1.4, "#121621");
-            pxRect(ctx, faceEdgeX - u * 0.8, faceY - u * 3.7 + breath, u * 0.6, u * 0.6, "#ff705e");
+            // Focused eye gazing toward phone
+            pxRect(ctx, faceEdgeX - u * 3.2, faceY - u * 5.2 + breath, u * 3.4, u * 0.9, "#12151f");
+            pxRect(ctx, faceEdgeX - u * 2.8, faceY - u * 3.8 + breath, u * 2.8, u * 1.8, "#f7f5f0");
+            pxRect(ctx, faceEdgeX - u * 1.2, faceY - u * 3.5 + breath, u * 1.3, u * 1.3, "#121621");
+            pxRect(ctx, faceEdgeX - u * 0.8, faceY - u * 3.3 + breath, u * 0.6, u * 0.6, "#ff705e");
 
-            pxRect(ctx, phoneCx + u * 3.2, y0 + ph - u * 1.5, u * 7.5, u * 14, "#182030");
-            pxRect(ctx, phoneCx + u * 2.6, y0 + ph - u * 3.2, u * 6.5, u * 4.5, "#bd8972");
-            pxRect(ctx, x0 + pw - u * 1.8, y0 + u * 8.5, u * 5.6, u * 11.5, "#cf9b84");
-            pxRect(ctx, x0 + pw + u * 2.2, y0 + u * 9.0, u * 1.8, u * 10.5, "#ad7b65");
+            // Neck & Hoodie Torso/Shoulder (bottom-left)
+            pxRect(ctx, faceEdgeX - u * 10.5, faceY + u * 6.2 + breath, u * 9.5, u * 5.5, "#a87963");
+            pxRect(ctx, 0, faceY + u * 10.5, faceEdgeX + u * 1.8, h - (faceY + u * 10.5), "#172030");
+            pxRect(ctx, faceEdgeX - u * 9.5, faceY + u * 9.8, u * 11.0, u * 2.4, "#243147"); // Hoodie collar
 
+            // ---- CONNECTED PIXEL ARM EXTENDING FROM HIS OWN SHOULDER TO HIS HAND ----
+            const elbowX = Math.round(faceEdgeX + u * 1.2);
+            const elbowY = Math.round(y0 + ph - u * 1.2);
+            // Upper sleeve connecting shoulder down to elbow
+            pxRect(ctx, faceEdgeX - u * 5.5, faceY + u * 12.0, u * 9.0, Math.max(u * 4, elbowY - (faceY + u * 12.0) + u * 4.5), "#1b2638");
+            pxRect(ctx, faceEdgeX - u * 5.5, faceY + u * 12.0, u * 9.0, u * 1.1, "#2c3b54");
+
+            // Bent forearm angling smoothly from elbow straight to wrist at bottom-left of phone
+            const armSpanX = Math.max(u * 4, (x0 - u * 1.5) - elbowX);
+            const steps = 6;
+            for (let s = 0; s < steps; s++) {
+                const frac = s / (steps - 1);
+                const ax = elbowX + frac * armSpanX;
+                const ay = elbowY - frac * (u * 2.6);
+                pxRect(ctx, ax, ay, (armSpanX / steps) + u * 1.8, u * 5.2, "#1f2b40");
+                pxRect(ctx, ax, ay, (armSpanX / steps) + u * 1.8, u * 0.9, "#344666"); // Top sleeve highlight
+            }
+            // Sleeve cuff just before the wrist
+            pxRect(ctx, x0 - u * 3.8, y0 + ph - u * 4.2, u * 2.4, u * 5.6, "#2c3b54");
+
+            // Connected Wrist & Palm Supporting the Phone from Below/Behind
+            pxRect(ctx, x0 - u * 1.8, y0 + ph - u * 4.0, u * 4.8, u * 4.8, "#d49f86"); // Wrist
+            pxRect(ctx, x0 + u * 1.5, y0 + u * 9.2, pw - u * 0.5, u * 12.4, "#bd8972"); // Palm behind phone
+
+            // 4 Fingers Curling Around the Far (Right) Edge of the Phone
             for (let f = 0; f < 4; f++) {
-                const fy = y0 + u * (7.2 + f * 2.8);
-                pxRect(ctx, x0 - u * 2.2, fy, u * 2.6, u * 2.2, "#e0ae96");
-                pxRect(ctx, x0 - u * 2.2, fy, u * 0.9, u * 2.2, "#f0c4ae");
-                pxRect(ctx, x0 - u * 2.2, fy + u * 2.0, u * 2.4, u * 0.4, "#9e6f5b");
+                const fy = y0 + u * (7.2 + f * 2.65);
+                pxRect(ctx, x0 + pw - u * 0.4, fy, u * 2.6, u * 2.1, "#e0ae96");
+                pxRect(ctx, x0 + pw + u * 1.3, fy, u * 0.9, u * 2.1, "#f0c4ae");
+                pxRect(ctx, x0 + pw - u * 0.2, fy + u * 1.9, u * 2.4, u * 0.35, "#9e6f5b");
             }
 
+            // ---- COMPACT, PROPORTIONAL PIXEL SMARTPHONE ----
             pxRect(ctx, x0 + b, y0 + b, pw, ph, "#05070a");
             pxRect(ctx, x0 - 1.5 * dpr, y0 - 1.5 * dpr, pw + 3 * dpr, ph + 3 * dpr, "#ff6854");
             pxRect(ctx, x0, y0, pw, ph, "#121822");
@@ -1694,10 +1773,12 @@
 
             pxRect(ctx, phoneCx - u * 2.4, y0 + ph - b * 1.05, u * 4.8, u * 0.65, "#6b7280");
 
+            // Animated Thumb Attached to His Left Wrist Swiping Upward on the Front-Left Edge
             const thumbSwipe = Math.round(Math.sin(t * 4.6) * u * 1.8);
-            pxRect(ctx, x0 + pw - u * 2.6, y0 + u * 12.6 + thumbSwipe, u * 4.6, u * 2.4, "#e6b39c");
-            pxRect(ctx, x0 + pw - u * 2.6, y0 + u * 13.0 + thumbSwipe, u * 1.2, u * 1.6, "#f7d4c3");
+            pxRect(ctx, x0 - u * 1.8, y0 + u * 12.2 + thumbSwipe, u * 4.5, u * 2.4, "#e6b39c");
+            pxRect(ctx, x0 + u * 1.5, y0 + u * 12.6 + thumbSwipe, u * 1.2, u * 1.6, "#f7d4c3");
 
+            // Compact "99+" Badge floating near top-right of the phone
             const bx = x0 + pw + u * 3.8;
             const by = y0 + u * 2.2 + Math.sin(t * 6) * 2.2 * dpr;
             pxRect(ctx, bx - 14 * dpr, by - 7.5 * dpr, 28 * dpr, 15 * dpr, "#e85845");
@@ -1962,45 +2043,83 @@
             pxRect(ctx, stX - u * 7.8, deskY - u * 2.4, u * 8.5, u * 2.4, "#171f2e");
         }
 
-        // Progressive Pixel-Stepped Oval Shield
+        // ---- STEP 8: 8-CONNECTED GAP-FREE INTEGER PIXEL-ELLIPSE SHIELD ----
+        function buildConnectedEllipseHalf(rxG, ryG) {
+            const pts = [];
+            const samples = Math.max(400, (rxG + ryG) * 18);
+            let prevX = null, prevY = null;
+
+            for (let i = 0; i <= samples; i++) {
+                const ang = -Math.PI / 2 + (i / samples) * Math.PI;
+                const gx = Math.round(Math.cos(ang) * rxG);
+                const gy = Math.round(Math.sin(ang) * ryG);
+
+                if (prevX === null) {
+                    pts.push([gx, gy]);
+                    prevX = gx;
+                    prevY = gy;
+                    continue;
+                }
+                if (gx === prevX && gy === prevY) continue;
+
+                // Ensure strict 8-connectivity with zero gaps
+                while (Math.abs(gx - prevX) > 1 || Math.abs(gy - prevY) > 1) {
+                    prevX += Math.sign(gx - prevX);
+                    prevY += Math.sign(gy - prevY);
+                    pts.push([prevX, prevY]);
+                }
+                pts.push([gx, gy]);
+                prevX = gx;
+                prevY = gy;
+            }
+            return pts;
+        }
+
         function drawProgressivePixelOval(ctx, cx, cy, rx, ry, px, progress, t, sealElapsed) {
-            const totalHalfSteps = 44;
+            const step = Math.max(4, Math.floor(px));
+            const rxG = Math.max(6, Math.round(rx / step));
+            const ryG = Math.max(5, Math.round(ry / step));
+            const halfPts = buildConnectedEllipseHalf(rxG, ryG);
+
             const eased = 1 - Math.pow(1 - Math.max(0, Math.min(1, progress)), 2.2);
-            const drawnSteps = Math.max(1, Math.round(eased * totalHalfSteps));
-            const pulse = 0.72 + 0.28 * Math.sin(t * 3.6);
-            const block = Math.max(3, px - 1);
+            const drawnCount = Math.max(1, Math.round(eased * halfPts.length));
+            const pulse = 0.78 + 0.22 * Math.sin(t * 3.6);
+            const ox = Math.round(cx);
+            const oy = Math.round(cy);
+            const half = Math.floor(step / 2);
 
             if (eased > 0.25) {
                 const fillAlpha = Math.min(0.14, (eased - 0.25) * 0.19);
                 ctx.save();
                 ctx.fillStyle = `rgba(78, 196, 160, ${fillAlpha.toFixed(3)})`;
                 ctx.beginPath();
-                ctx.ellipse(cx, cy, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+                ctx.ellipse(ox, oy, rxG * step, ryG * step, 0, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
             }
 
-            for (let i = 0; i <= drawnSteps; i++) {
-                const frac = i / totalHalfSteps;
-                const dAng = frac * Math.PI;
-                const isLead = progress < 1 && i >= drawnSteps - 2;
+            // Solid, continuous, 8-connected pixel blocks (no detached cells)
+            for (let i = 0; i < drawnCount; i++) {
+                const gx = halfPts[i][0];
+                const gy = halfPts[i][1];
+                const isLead = progress < 1 && i >= drawnCount - 3;
+                ctx.fillStyle = isLead ? "#ffffff" : (i % 6 === 0 ? "#a8fae0" : `rgba(78, 196, 160, ${pulse.toFixed(2)})`);
 
-                [-1, 1].forEach((dir) => {
-                    const ang = -Math.PI / 2 + dir * dAng;
-                    const x = Math.round((cx + Math.cos(ang) * rx) / px) * px;
-                    const y = Math.round((cy + Math.sin(ang) * ry) / px) * px;
-                    ctx.fillStyle = isLead ? "#ffffff" : (i % 5 === 0 ? "#a8fae0" : `rgba(78, 196, 160, ${pulse.toFixed(2)})`);
-                    ctx.fillRect(x, y, block, block);
-                });
+                // Right half
+                ctx.fillRect(ox + gx * step - half, oy + gy * step - half, step, step);
+                // Mirrored left half
+                if (gx !== 0) {
+                    ctx.fillRect(ox - gx * step - half, oy + gy * step - half, step, step);
+                }
             }
 
             if (progress >= 1) {
                 ctx.save();
                 ctx.strokeStyle = "rgba(168, 250, 224, 0.22)";
-                ctx.lineWidth = Math.max(1.5, px * 0.32);
-                ctx.setLineDash([px * 1.5, px * 1.5]);
+                ctx.lineWidth = Math.max(1.5, step * 0.3);
+                ctx.setLineDash([step * 1.4, step * 1.4]);
                 ctx.beginPath();
-                ctx.ellipse(cx, cy, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2);
+                ctx.ellipse(ox, oy, (rxG - 1.4) * step, (ryG - 1.4) * step, 0, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.restore();
             }
@@ -2010,15 +2129,15 @@
                 const expand = 1 + fp * 0.16;
                 ctx.save();
                 ctx.strokeStyle = `rgba(184, 255, 232, ${(1 - fp) * 0.85})`;
-                ctx.lineWidth = Math.max(2, px * 0.6 * (1 - fp * 0.5));
+                ctx.lineWidth = Math.max(2, step * 0.55 * (1 - fp * 0.5));
                 ctx.beginPath();
-                ctx.ellipse(cx, cy, rx * expand, ry * expand, 0, 0, Math.PI * 2);
+                ctx.ellipse(ox, oy, rxG * step * expand, ryG * step * expand, 0, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.restore();
             }
         }
 
-        // ---- STEP 9: WHITE DOT-BY-DOT PYRAMID ("OTHER PEOPLE") + BOTTOM-UP SHOOTING ARROW ("TOP 1%") ----
+        // ---- STEP 9: WHITE DOT-BY-DOT PYRAMID ("OTHER PEOPLE") + PERMANENT GLOWING YELLOW "TOP 1%" ----
         function drawWhiteDotPyramidScene(ctx, w, h, cx, dpr, t, stateFlags, particles) {
             const rows = 11;
             const apexY = h * 0.34;
@@ -2044,7 +2163,7 @@
             const APEX_TIME = ARROW_START + ARROW_DUR;
 
             const g = ctx.createRadialGradient(cx, apexY, 8 * dpr, cx, h * 0.56, Math.min(w, h) * 0.58);
-            g.addColorStop(0, t >= APEX_TIME ? "rgba(245, 201, 93, 0.30)" : "rgba(78, 196, 160, 0.16)");
+            g.addColorStop(0, t >= APEX_TIME ? "rgba(255, 212, 59, 0.32)" : "rgba(78, 196, 160, 0.16)");
             g.addColorStop(1, "rgba(0, 0, 0, 0)");
             ctx.fillStyle = g;
             ctx.fillRect(0, 0, w, h);
@@ -2057,9 +2176,13 @@
                 const pop = age < 0.16 ? 1 + Math.sin((age / 0.16) * Math.PI) * 0.45 : 1;
 
                 if (pt.isApex && t >= APEX_TIME) {
-                    const s = dotSize * 1.48;
-                    ctx.fillStyle = Math.sin(t * 7) > 0 ? "#fff6c2" : "#f5c95d";
+                    const s = dotSize * 1.5;
+                    ctx.save();
+                    ctx.shadowColor = "rgba(255, 212, 59, 0.9)";
+                    ctx.shadowBlur = 10 * dpr;
+                    ctx.fillStyle = "#ffe787";
                     ctx.fillRect(Math.round(pt.x - s / 2), Math.round(pt.y - s / 2), Math.round(s), Math.round(s));
+                    ctx.restore();
                 } else {
                     const s = dotSize * pop;
                     ctx.fillStyle = age < 0.14 ? "#ffffff" : "rgba(244, 240, 230, 0.90)";
@@ -2110,9 +2233,9 @@
 
                 const shaftW = Math.max(3, Math.round(3.6 * dpr));
                 const grad = ctx.createLinearGradient(cx, startY, cx, headY);
-                grad.addColorStop(0, "rgba(78, 196, 160, 0.20)");
-                grad.addColorStop(0.55, "#4ec4a0");
-                grad.addColorStop(1, "#ffe787");
+                grad.addColorStop(0, "rgba(255, 212, 59, 0.18)");
+                grad.addColorStop(0.55, "#ffd43b");
+                grad.addColorStop(1, "#fff3b0");
                 ctx.fillStyle = grad;
                 ctx.fillRect(Math.round(cx - shaftW / 2), Math.round(headY), shaftW, Math.round(startY - headY));
 
@@ -2133,7 +2256,7 @@
                 if (afterT < 0.7) {
                     const sp = afterT / 0.7;
                     ctx.save();
-                    ctx.strokeStyle = `rgba(255, 231, 135, ${(1 - sp).toFixed(2)})`;
+                    ctx.strokeStyle = `rgba(255, 212, 59, ${(1 - sp).toFixed(2)})`;
                     ctx.lineWidth = 2.4 * dpr;
                     ctx.beginPath();
                     ctx.arc(cx, apexY, (8 + sp * 34) * dpr, 0, Math.PI * 2);
@@ -2142,15 +2265,16 @@
                 }
 
                 ctx.save();
-                ctx.strokeStyle = "rgba(255, 231, 135, 0.85)";
+                ctx.strokeStyle = "rgba(255, 212, 59, 0.9)";
                 ctx.lineWidth = 2 * dpr;
                 ctx.beginPath();
                 ctx.arc(cx, apexY, (10 + Math.sin(t * 4.6) * 3) * dpr, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.restore();
 
+                // Permanent Glowing Golden-Yellow Badge (Never Shifts to Surrounding Green Theme)
                 const badgeFade = Math.min(1, afterT / 0.28);
-                const pulseOn = Math.sin(afterT * 4.2) > -0.25;
+                const glowStrength = (10 + Math.sin(afterT * 4.5) * 5) * dpr;
                 const badgeY = h * 0.205;
                 const fontSize = Math.max(8, Math.round((w < 340 * dpr ? 7.6 : 9) * dpr));
 
@@ -2160,22 +2284,27 @@
                 const badgeTxt = "★ YOU CAN BE THE TOP 1%";
                 const txtW = ctx.measureText(badgeTxt).width;
                 const bw = Math.min(w - 20 * dpr, txtW + 18 * dpr);
-                const bh = Math.round(20 * dpr);
+                const bh = Math.round(21 * dpr);
                 const bx = Math.round(cx - bw / 2);
                 const by = Math.round(badgeY - bh / 2);
 
-                ctx.fillStyle = pulseOn ? "rgba(20, 42, 34, 0.96)" : "rgba(12, 24, 20, 0.92)";
+                ctx.shadowColor = "rgba(255, 212, 59, 0.85)";
+                ctx.shadowBlur = glowStrength;
+                ctx.fillStyle = "rgba(38, 28, 6, 0.96)";
                 ctx.fillRect(bx, by, Math.round(bw), bh);
-                ctx.strokeStyle = pulseOn ? "#ffe787" : "#4ec4a0";
+                ctx.strokeStyle = "#ffd43b";
                 ctx.lineWidth = 2 * dpr;
                 ctx.strokeRect(bx, by, Math.round(bw), bh);
 
-                ctx.fillStyle = pulseOn ? "#ffe787" : "#a8fae0";
+                ctx.shadowColor = "rgba(255, 231, 135, 0.9)";
+                ctx.shadowBlur = glowStrength * 0.65;
+                ctx.fillStyle = "#fff099";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(badgeTxt, cx, badgeY + 0.5 * dpr);
 
-                ctx.fillStyle = "#ffe787";
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = "#ffd43b";
                 ctx.fillRect(Math.round(cx - 1 * dpr), Math.round(by + bh), Math.round(2 * dpr), Math.max(2, Math.round(apexY - (by + bh) - 10 * dpr)));
                 ctx.restore();
 
@@ -2183,7 +2312,7 @@
                     const cyc = (afterT * 0.45 + p.ph) % 1;
                     const sx = cx + Math.sin(p.ph * 6) * (w * 0.34);
                     const sy = h * 0.88 - cyc * h * 0.68;
-                    ctx.fillStyle = idx % 2 === 0 ? "#fff3b0" : "#4ec4a0";
+                    ctx.fillStyle = idx % 2 === 0 ? "#fff3b0" : "#ffd43b";
                     ctx.globalAlpha = Math.sin(cyc * Math.PI) * 0.85;
                     ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(3 * dpr), Math.round(3 * dpr));
                 });
@@ -2486,13 +2615,20 @@
             const lostMonths = Math.max(1, Math.min(6, Math.round((ob.screenHrs * 365) / (16 * 30))));
             const lostDays = Math.round((ob.screenHrs * 365) / 16);
 
-            // STEP 0 — ACT 1: MEET BIKU
+            // STEP 0 — ACT 1: 16-BIT PIXEL-ART BIKU SUMMON
             if (ob.step === 0) {
                 stageEl.innerHTML = `
                     <div class="ob-hero-wrap">
                         <div class="ob-radar-stage">
-                            <span class="ob-radar-ring r1"></span>
-                            <span class="ob-radar-ring r2"></span>
+                            <span class="ob-px-bracket tl" aria-hidden="true"></span>
+                            <span class="ob-px-bracket tr" aria-hidden="true"></span>
+                            <span class="ob-px-bracket bl" aria-hidden="true"></span>
+                            <span class="ob-px-bracket br" aria-hidden="true"></span>
+                            <span class="ob-px-spark s1" aria-hidden="true"></span>
+                            <span class="ob-px-spark s2" aria-hidden="true"></span>
+                            <span class="ob-px-spark s3" aria-hidden="true"></span>
+                            <span class="ob-px-spark s4" aria-hidden="true"></span>
+                            <span class="ob-px-spark s5" aria-hidden="true"></span>
                             <div class="ob-biku-frame">
                                 <img src="guide-boy.png" alt="Biku — FocusFlow Guardian" class="ob-biku-full">
                             </div>
@@ -2787,7 +2923,7 @@
                 return;
             }
 
-            // STEP 8 — ACT 4A (EMERALD SHIFT): PROGRESSIVE ANIMATED OVAL SHIELD
+            // STEP 8 — ACT 4A (EMERALD SHIFT): 8-CONNECTED GAP-FREE OVAL SHIELD
             if (ob.step === 8) {
                 const upTags = ["↑ MARKS", "↑ DEEP FOCUS", "↑ RETENTION", "↑ DEEP SLEEP", "↑ GRIP"];
                 stageEl.innerHTML = `
@@ -2827,7 +2963,7 @@
                 return;
             }
 
-            // STEP 9 — ACT 4B (EMERALD SHIFT): WHITE DOT-BY-DOT PYRAMID + SHOOTING ARROW + 4 SPOTLIGHT CARDS
+            // STEP 9 — ACT 4B (EMERALD SHIFT): WHITE DOT-BY-DOT PYRAMID + GLOWING YELLOW TOP 1%
             if (ob.step === 9) {
                 const pillars = [
                     { title: "🔒 STRICT MODE",    desc: "Locks 50/10 Pomodoro & 60m Flow so you stop quitting mid-session." },
