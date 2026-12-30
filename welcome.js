@@ -1,21 +1,43 @@
 // ==========================================
-// FOCUSFLOW WELCOME ENGINE (welcome.js — v62)
-// Zero-Skip Guided Experience • Full Multi-Device Responsive Layouts
-// 3-Phase 16-Bit Pixel-Art Trap Cycle (Phone Scroll -> PC Gaming -> 2:47 AM Regret)
+// FOCUSFLOW WELCOME ENGINE (welcome.js — v63)
+// Zero-Skip Guided Experience • Unified Responsive CTA Docking (Desktop Inline / Mobile Bottom)
+// 5-Second Human Pixel-Art Trap Cycle:
+//   1. Handheld Glowing Smartphone + Side-Profile Viewer
+//   2. Organized PC Gaming Battlestation + Back-View Player (Top-Left Clock)
+//   3. 2:47 AM Regret with Visible Disappointed Eyes & Hair ("ANOTHER DAY WASTED")
 // Exact brain-pixel.png Sprite • Progressive Animated Pixel Oval Shield
-// Highlighted "Days Lost" Calendar Callout • Proportional Crown Pyramid
-// Choreographed Staggered Tags, Spotlight Cards & Right-Slide Three Bonds
+// Highlighted "Days Lost" Calendar • Proportional Crown Pyramid • Three Bonds Charter
 // ==========================================
 (function () {
+    const shellEl = document.getElementById("ob-shell");
     const stageEl = document.getElementById("ob-stage");
+    const footerEl = document.getElementById("ob-footer");
     const progFill = document.getElementById("ob-prog-fill");
     const backBtn = document.getElementById("btn-ob-back");
     const nextBtn = document.getElementById("btn-ob-next");
     const soundBtn = document.getElementById("btn-ob-sound");
-    if (!stageEl) return;
+    if (!stageEl || !footerEl) return;
 
     // ------------------------------------------
-    // 1. EMOTIONAL RETRO PIXEL SOUND ENGINE (NON-ROBOTIC WEB AUDIO)
+    // 1. UNIFIED RESPONSIVE FOOTER DOCKING
+    // Desktop (>= 920px): docks directly under right-hand content column
+    // Mobile/Tablet (< 920px): stays anchored cleanly at bottom of .ob-shell
+    // ------------------------------------------
+    function syncFooterPlacement() {
+        const isDesktop = window.innerWidth >= 920;
+        const slot = stageEl.querySelector(".ob-inline-footer-slot");
+        if (isDesktop && slot) {
+            if (footerEl.parentElement !== slot) slot.appendChild(footerEl);
+        } else {
+            if (footerEl.parentElement !== shellEl) shellEl.appendChild(footerEl);
+        }
+    }
+
+    window.addEventListener("resize", syncFooterPlacement);
+    window.addEventListener("orientationchange", () => setTimeout(syncFooterPlacement, 120));
+
+    // ------------------------------------------
+    // 2. EMOTIONAL RETRO PIXEL SOUND ENGINE (NON-ROBOTIC WEB AUDIO)
     // ------------------------------------------
     const SFX = (function () {
         let ctx = null;
@@ -97,7 +119,6 @@
                 });
             },
             trapMorph(phaseIdx) {
-                // Soft retro pixel-shift cue between Phone -> PC Gaming -> 2:47 AM Regret
                 if (phaseIdx === 1) {
                     playTone(330, 0, 0.08, "triangle", 0.055, 1400);
                     playTone(293.66, 0.06, 0.12, "triangle", 0.05, 1200);
@@ -159,7 +180,7 @@
     })();
 
     // ------------------------------------------
-    // 2. PRELOAD brain-pixel.png & STRIP OUTER WHITE BACKGROUND (BFS FLOOD FILL)
+    // 3. PRELOAD brain-pixel.png & STRIP OUTER WHITE BACKGROUND (BFS FLOOD FILL)
     // ------------------------------------------
     let brainSpriteCanvas = null;
 
@@ -253,7 +274,7 @@
     })();
 
     // ------------------------------------------
-    // 3. DATA MODELS
+    // 4. DATA MODELS
     // ------------------------------------------
     const TRACKS = [
         { id: "competitive", name: "Competitive Exams", sub: "Banking, SSC, PSC, UPSC", ico: "🎯", crowd: "14,00,000+" },
@@ -334,7 +355,7 @@
     }
 
     // ------------------------------------------
-    // 4. PIXEL-ART SPRITES & 3-PHASE TRAP RENDERERS
+    // 5. PIXEL-ART SPRITES & 5-SECOND HUMAN TRAP RENDERERS
     // ------------------------------------------
     const SPRITES = {
         crown: [
@@ -388,81 +409,107 @@
         ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     }
 
-    // ---- TRAP PHASE 1 (0–3s): HIGH-DETAIL PIXEL SMARTPHONE SCROLL VORTEX ----
+    // ---- TRAP PHASE 1 (0–5s): HANDHELD GLOWING SMARTPHONE + SIDE-PROFILE VIEWER ----
     function drawTrapPhonePhase(ctx, w, h, cx, cy, dpr, t, particles) {
-        // Hypnotic crimson vortex rings behind phone
-        for (let r = 0; r < 3; r++) {
-            const rad = ((t * 36 * dpr + r * 44 * dpr) % (135 * dpr)) + 24 * dpr;
-            const alpha = Math.max(0, 1 - rad / (155 * dpr)) * 0.28;
-            ctx.strokeStyle = `rgba(232, 88, 69, ${alpha.toFixed(2)})`;
-            ctx.lineWidth = 2 * dpr;
-            ctx.setLineDash([6 * dpr, 5 * dpr]);
-            ctx.beginPath();
-            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-            ctx.stroke();
-        }
-        ctx.setLineDash([]);
+        const u = Math.max(3, Math.floor(Math.min(w, h) / 52));
+        const phoneCx = Math.round(cx + u * 8.5);
+        const phoneCy = Math.round(cy + u * 1.5);
 
-        // Golden hours sucked into the smartphone
-        particles.forEach((p, idx) => {
+        // Glowing light cone cast from the smartphone screen onto the viewer's face on the left
+        const cone = ctx.createLinearGradient(phoneCx - u * 8, phoneCy, cx - u * 24, phoneCy);
+        cone.addColorStop(0, "rgba(255, 110, 95, 0.34)");
+        cone.addColorStop(0.55, "rgba(130, 168, 255, 0.14)");
+        cone.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(phoneCx - u * 8, phoneCy - u * 12);
+        ctx.lineTo(cx - u * 24, phoneCy - u * 16);
+        ctx.lineTo(cx - u * 24, phoneCy + u * 16);
+        ctx.lineTo(phoneCx - u * 8, phoneCy + u * 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Floating golden hours pulled toward the phone
+        particles.slice(0, 26).forEach((p, idx) => {
             const cyc = (t * p.sp + p.ph) % 1;
-            const ang = idx * 1.65 + t * 0.5;
-            const dist = (1 - cyc) * Math.min(w, h) * 0.48;
-            const x = cx + Math.cos(ang) * dist;
-            const y = cy + Math.sin(ang) * dist * 0.72;
+            const ang = idx * 1.7 + t * 0.4;
+            const dist = (1 - cyc) * u * 22;
+            const x = phoneCx + Math.cos(ang) * dist;
+            const y = phoneCy + Math.sin(ang) * dist * 0.75;
             ctx.fillStyle = cyc < 0.42 ? "#f5c95d" : "#ff5a47";
-            ctx.globalAlpha = Math.sin(cyc * Math.PI);
-            const s = Math.round(p.sz * dpr);
-            ctx.fillRect(Math.round(x), Math.round(y), s, s);
+            ctx.globalAlpha = Math.sin(cyc * Math.PI) * 0.85;
+            ctx.fillRect(Math.round(x), Math.round(y), Math.round(3 * dpr), Math.round(3 * dpr));
         });
         ctx.globalAlpha = 1;
 
-        const bob = Math.round(Math.sin(t * 3.1) * 3 * dpr);
-        const ph = Math.round(Math.min(h * 0.72, 206 * dpr));
-        const pw = Math.round(ph * 0.58);
-        const x0 = Math.round(cx - pw / 2);
-        const y0 = Math.round(cy - ph / 2 + bob);
-        const b = Math.max(3, Math.round(4 * dpr));
+        // ---- SIDE-PROFILE VIEWER ON LEFT (HEAD, HAIR, LIT FACE, EYE STARING AT SCREEN) ----
+        const hx = Math.round(cx - u * 17.5);
+        const hy = Math.round(cy + u * 3);
+        const nod = Math.round(Math.sin(t * 1.9) * u * 0.45);
 
-        // Beveled 16-bit smartphone shell with crimson highlight edge
+        // Dark hoodie neck & shoulders
+        pxRect(ctx, hx - u * 8, hy + u * 7, u * 16, u * 14, "#151b29");
+        pxRect(ctx, hx - u * 6, hy + u * 5, u * 11, u * 3, "#1f283d");
+        // Arm reaching forward to hold the phone
+        pxRect(ctx, hx + u * 2, hy + u * 11, u * 18, u * 4.2, "#192233");
+        pxRect(ctx, hx + u * 2, hy + u * 11, u * 18, u * 1.0, "#313e59");
+
+        // Head shape (facing right toward phone)
+        pxRect(ctx, hx - u * 5.5, hy - u * 8.5 + nod, u * 11, u * 12, "#2a2024");
+        // Face profile lit by screen glow
+        pxRect(ctx, hx + u * 0.5, hy - u * 6.5 + nod, u * 5.6, u * 9.5, "#d8a48c");
+        pxRect(ctx, hx + u * 4.8, hy - u * 6.0 + nod, u * 1.8, u * 8.2, "#f0c2ab"); // Bright screen rim light on forehead/nose/chin
+        pxRect(ctx, hx + u * 6.2, hy - u * 2.2 + nod, u * 1.4, u * 2.0, "#f0c2ab"); // Nose bridge
+
+        // Detailed Pixel Hair (dark layered locks)
+        pxRect(ctx, hx - u * 6.8, hy - u * 10.2 + nod, u * 12.6, u * 4.2, "#10131c");
+        pxRect(ctx, hx - u * 7.4, hy - u * 7.2 + nod, u * 7.5, u * 9.2, "#10131c");
+        pxRect(ctx, hx - u * 5.5, hy - u * 11.2 + nod, u * 9.5, u * 2.0, "#1d2333");
+        pxRect(ctx, hx + u * 2.5, hy - u * 8.2 + nod, u * 3.8, u * 1.8, "#10131c"); // Front fringe
+
+        // Focused/hypnotized pixel eye reflecting screen glow
+        pxRect(ctx, hx + u * 3.4, hy - u * 3.5 + nod, u * 2.0, u * 1.4, "#ffffff");
+        pxRect(ctx, hx + u * 4.4, hy - u * 3.3 + nod, u * 1.0, u * 1.0, "#ff5c47"); // Screen reflection in pupil
+
+        // ---- CLEAR, DETAILED PIXEL SMARTPHONE HELD IN HANDS ----
+        const ph = u * 32;
+        const pw = u * 18.5;
+        const x0 = Math.round(phoneCx - pw / 2);
+        const y0 = Math.round(phoneCy - ph / 2);
+        const b = Math.max(3, Math.round(u * 1.1));
+
+        // Phone drop shadow + crimson glow rim + metallic bezel
         pxRect(ctx, x0 + b, y0 + b, pw, ph, "#05070a");
         pxRect(ctx, x0 - 2 * dpr, y0 - 2 * dpr, pw + 4 * dpr, ph + 4 * dpr, "#ff6854");
-        pxRect(ctx, x0 - 1 * dpr, y0 - 1 * dpr, pw + 2 * dpr, ph + 2 * dpr, "#4a5568");
         pxRect(ctx, x0, y0, pw, ph, "#121822");
 
-        // Side buttons
-        pxRect(ctx, x0 + pw + 2 * dpr, y0 + ph * 0.24, 3 * dpr, 18 * dpr, "#8a99ad");
-        pxRect(ctx, x0 - 5 * dpr, y0 + ph * 0.20, 3 * dpr, 11 * dpr, "#8a99ad");
-        pxRect(ctx, x0 - 5 * dpr, y0 + ph * 0.34, 3 * dpr, 11 * dpr, "#8a99ad");
+        const sx = x0 + b * 1.15;
+        const sy = y0 + b * 1.9;
+        const sw = pw - b * 2.3;
+        const sh = ph - b * 3.8;
 
-        const sx = x0 + b * 1.3;
-        const sy = y0 + b * 2.1;
-        const sw = pw - b * 2.6;
-        const sh = ph - b * 4.2;
+        // Top speaker notch
+        pxRect(ctx, phoneCx - u * 3.2, y0 + b * 0.65, u * 5.6, u * 0.8, "#323d4d");
+        pxRect(ctx, phoneCx + u * 3.2, y0 + b * 0.65, u * 0.9, u * 0.9, "#ff5c47");
 
-        // Top speaker notch + camera dot
-        pxRect(ctx, cx - 12 * dpr, y0 + b * 0.75, 20 * dpr, 3 * dpr, "#323d4d");
-        pxRect(ctx, cx + 11 * dpr, y0 + b * 0.75, 3 * dpr, 3 * dpr, "#ff5c47");
-
-        // Clipped Reels / Shorts Feed
+        // Clipped Scrolling Reels Screen (100% crisp & clear)
         ctx.save();
         ctx.beginPath();
         ctx.rect(sx, sy, sw, sh);
         ctx.clip();
         pxRect(ctx, sx, sy, sw, sh, "#0d111a");
 
-        const cardH = Math.round(sh * 0.70);
-        const scrollOff = (t * 68 * dpr) % (cardH + 8 * dpr);
+        const cardH = Math.round(sh * 0.72);
+        const scrollOff = (t * 62 * dpr) % (cardH + 8 * dpr);
         const cardCols = ["#38172b", "#211c3d", "#3d1a1a"];
 
         for (let k = -1; k <= 2; k++) {
             const cyCard = sy + k * (cardH + 8 * dpr) - scrollOff;
-            pxRect(ctx, sx + 4 * dpr, cyCard, sw - 8 * dpr, cardH, cardCols[(k + 3) % 3]);
-            // Pixel thumbnail accent strip
-            pxRect(ctx, sx + 4 * dpr, cyCard, sw - 8 * dpr, 4 * dpr, "rgba(255,255,255,0.14)");
+            pxRect(ctx, sx + 3 * dpr, cyCard, sw - 6 * dpr, cardH, cardCols[(k + 3) % 3]);
+            pxRect(ctx, sx + 3 * dpr, cyCard, sw - 6 * dpr, 3 * dpr, "rgba(255,255,255,0.16)");
 
-            // Play icon
-            ctx.fillStyle = "rgba(255,255,255,0.88)";
+            // Play triangle
+            ctx.fillStyle = "rgba(255,255,255,0.9)";
             const pxC = sx + sw * 0.44;
             const pyC = cyCard + cardH * 0.44;
             ctx.beginPath();
@@ -472,263 +519,345 @@
             ctx.closePath();
             ctx.fill();
 
-            // Like heart + comment + share pixel buttons
-            pxRect(ctx, sx + sw - 14 * dpr, cyCard + cardH * 0.42, 6 * dpr, 6 * dpr, "#ff4d6d");
-            pxRect(ctx, sx + sw - 14 * dpr, cyCard + cardH * 0.56, 6 * dpr, 5 * dpr, "#dce6f2");
-            pxRect(ctx, sx + sw - 14 * dpr, cyCard + cardH * 0.68, 6 * dpr, 5 * dpr, "#f5c95d");
+            // Heart / Comment / Share icons
+            pxRect(ctx, sx + sw - 12 * dpr, cyCard + cardH * 0.40, 5 * dpr, 5 * dpr, "#ff4d6d");
+            pxRect(ctx, sx + sw - 12 * dpr, cyCard + cardH * 0.54, 5 * dpr, 4 * dpr, "#dce6f2");
+            pxRect(ctx, sx + sw - 12 * dpr, cyCard + cardH * 0.66, 5 * dpr, 4 * dpr, "#f5c95d");
 
-            // Caption lines
-            pxRect(ctx, sx + 8 * dpr, cyCard + cardH - 14 * dpr, sw * 0.52, 3 * dpr, "rgba(255,255,255,0.62)");
-            pxRect(ctx, sx + 8 * dpr, cyCard + cardH - 8 * dpr, sw * 0.34, 3 * dpr, "rgba(255,255,255,0.34)");
+            // Captions
+            pxRect(ctx, sx + 6 * dpr, cyCard + cardH - 13 * dpr, sw * 0.54, 3 * dpr, "rgba(255,255,255,0.65)");
+            pxRect(ctx, sx + 6 * dpr, cyCard + cardH - 7 * dpr, sw * 0.36, 3 * dpr, "rgba(255,255,255,0.34)");
         }
 
-        // Draining red bar at top of phone
-        const drainFrac = Math.max(0.08, 1 - ((t % 3) / 3) * 0.85);
-        pxRect(ctx, sx, sy, sw, 14 * dpr, "rgba(8, 10, 14, 0.9)");
-        pxRect(ctx, sx + 5 * dpr, sy + 4 * dpr, sw - 10 * dpr, 6 * dpr, "#3b1719");
-        pxRect(ctx, sx + 5 * dpr, sy + 4 * dpr, (sw - 10 * dpr) * drainFrac, 6 * dpr, drainFrac > 0.4 ? "#f5c95d" : "#ff4733");
+        // Top draining time bar inside phone
+        const drainFrac = Math.max(0.08, 1 - ((t % 5) / 5) * 0.85);
+        pxRect(ctx, sx, sy, sw, 12 * dpr, "rgba(8, 10, 14, 0.92)");
+        pxRect(ctx, sx + 4 * dpr, sy + 3 * dpr, sw - 8 * dpr, 5 * dpr, "#3b1719");
+        pxRect(ctx, sx + 4 * dpr, sy + 3 * dpr, (sw - 8 * dpr) * drainFrac, 5 * dpr, drainFrac > 0.4 ? "#f5c95d" : "#ff4733");
         ctx.restore();
 
         // Home bar
-        pxRect(ctx, cx - 14 * dpr, y0 + ph - b * 1.35, 28 * dpr, 3 * dpr, "#6b7280");
+        pxRect(ctx, phoneCx - u * 3.5, y0 + ph - b * 1.2, u * 7, u * 0.8, "#6b7280");
 
-        // Popping Pixel Badges: "99+", "LIVE", "REELS"
-        const drawBadge = (bx, by, bw, bh, bg, text) => {
-            pxRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, bg);
-            ctx.strokeStyle = "#080b0a";
-            ctx.lineWidth = 2 * dpr;
-            ctx.strokeRect(Math.round(bx - bw / 2), Math.round(by - bh / 2), Math.round(bw), Math.round(bh));
-            ctx.fillStyle = "#ffffff";
-            ctx.font = `700 ${Math.round(8 * dpr)}px 'Silkscreen', monospace`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(text, bx, by + 1 * dpr);
-        };
+        // Pixel Hands Holding the Phone (Left Fingers gripping side + Right Scrolling Thumb)
+        // Left grip fingers wrapping around left bezel
+        for (let f = 0; f < 3; f++) {
+            pxRect(ctx, x0 - u * 2.2, y0 + u * (13 + f * 3.4), u * 2.8, u * 2.5, "#d8a48c");
+            pxRect(ctx, x0 - u * 2.2, y0 + u * (13 + f * 3.4), u * 0.9, u * 2.5, "#b5826b");
+        }
+        // Right palm + animated thumb swiping upward on right edge
+        const thumbSwipe = Math.round(Math.sin(t * 4.8) * u * 2.4);
+        pxRect(ctx, x0 + pw - u * 0.5, y0 + u * 18, u * 4.2, u * 12, "#c9957d");
+        pxRect(ctx, x0 + pw - u * 3.0, y0 + u * 20 + thumbSwipe, u * 4.8, u * 2.8, "#e6b39c");
+        pxRect(ctx, x0 + pw - u * 3.0, y0 + u * 20.4 + thumbSwipe, u * 1.4, u * 2.0, "#f5d0be"); // Thumb nail highlight
 
-        drawBadge(x0 + pw + 12 * dpr, y0 + 22 * dpr + Math.sin(t * 6) * 3 * dpr, 34 * dpr, 17 * dpr, "#e85845", "99+");
-        drawBadge(x0 - 16 * dpr, y0 + ph * 0.34 + Math.cos(t * 5) * 3 * dpr, 38 * dpr, 16 * dpr, "#d9385a", "LIVE");
-        drawBadge(x0 + pw + 16 * dpr, y0 + ph * 0.72 + Math.sin(t * 4.5 + 1) * 3 * dpr, 46 * dpr, 16 * dpr, "#ff5c47", "REELS");
+        // Popping "99+" Notification Badge
+        const bx = x0 + pw + u * 4.2;
+        const by = y0 + u * 4 + Math.sin(t * 6) * 2.5 * dpr;
+        pxRect(ctx, bx - 16 * dpr, by - 8 * dpr, 32 * dpr, 16 * dpr, "#e85845");
+        ctx.strokeStyle = "#080b0a";
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeRect(Math.round(bx - 16 * dpr), Math.round(by - 8 * dpr), Math.round(32 * dpr), Math.round(16 * dpr));
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `700 ${Math.round(8 * dpr)}px 'Silkscreen', monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("99+", bx, by + 1 * dpr);
     }
 
-    // ---- TRAP PHASE 2 (3–6s): HIGH-DETAIL 16-BIT PC GAMING BATTLESTATION ----
+    // ---- TRAP PHASE 2 (5–10s): ORGANIZED PC GAMING BATTLESTATION + BACK-VIEW HUMAN ----
     function drawTrapPCGamingPhase(ctx, w, h, cx, cy, dpr, t) {
-        // Neon magenta / crimson gamer room ambient glow
-        const g = ctx.createRadialGradient(cx, cy, 10 * dpr, cx, cy, 150 * dpr);
-        g.addColorStop(0, "rgba(186, 56, 255, 0.28)");
-        g.addColorStop(0.55, "rgba(232, 88, 69, 0.16)");
+        const u = Math.max(3, Math.floor(Math.min(w, h) / 50));
+        const rgbHue = Math.floor((t * 140) % 360);
+
+        // Ambient gamer wall glow
+        const g = ctx.createRadialGradient(cx, cy - u * 2, u * 2, cx, cy, u * 30);
+        g.addColorStop(0, "rgba(176, 62, 255, 0.24)");
+        g.addColorStop(0.55, "rgba(232, 88, 69, 0.14)");
         g.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
 
-        const u = Math.max(3, Math.floor(Math.min(w, h) / 48)); // Pixel unit
-        const deskY = Math.round(cy + u * 13);
-
-        // Fast-spinning Wall Clock on top-left (Hours burning away)
-        const clkX = Math.round(cx - u * 19);
-        const clkY = Math.round(cy - u * 11);
-        const clkR = u * 4.8;
-        ctx.fillStyle = "#181e2c";
+        // 1. WALL CLOCK POSITIONED CLEANLY IN TOP-LEFT CORNER (Well away from monitor)
+        const clkX = Math.round(w * 0.14);
+        const clkY = Math.round(h * 0.27);
+        const clkR = u * 4.4;
+        ctx.fillStyle = "#161c29";
         ctx.strokeStyle = "#e85845";
-        ctx.lineWidth = Math.max(2, u * 0.65);
+        ctx.lineWidth = Math.max(2, u * 0.6);
         ctx.beginPath();
         ctx.arc(clkX, clkY, clkR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        // Rapidly spinning clock hands
+        // 4 hour ticks
+        pxRect(ctx, clkX - 1, clkY - clkR + u * 0.8, 2, u * 0.9, "#9db0a8");
+        pxRect(ctx, clkX - 1, clkY + clkR - u * 1.7, 2, u * 0.9, "#9db0a8");
+        // Fast-spinning hands burning hours
         ctx.strokeStyle = "#ffe08a";
-        ctx.lineWidth = Math.max(1.5, u * 0.5);
+        ctx.lineWidth = Math.max(1.5, u * 0.45);
         ctx.beginPath();
         ctx.moveTo(clkX, clkY);
-        ctx.lineTo(clkX + Math.cos(t * 7.5) * clkR * 0.72, clkY + Math.sin(t * 7.5) * clkR * 0.72);
+        ctx.lineTo(clkX + Math.cos(t * 7.2) * clkR * 0.72, clkY + Math.sin(t * 7.2) * clkR * 0.72);
         ctx.moveTo(clkX, clkY);
-        ctx.lineTo(clkX + Math.cos(t * 1.4) * clkR * 0.48, clkY + Math.sin(t * 1.4) * clkR * 0.48);
+        ctx.lineTo(clkX + Math.cos(t * 1.5) * clkR * 0.46, clkY + Math.sin(t * 1.5) * clkR * 0.46);
         ctx.stroke();
 
-        // Dark Gamer Desk Surface + RGB Underglow Strip
-        pxRect(ctx, cx - u * 26, deskY, u * 52, u * 3.5, "#1f2433");
-        pxRect(ctx, cx - u * 26, deskY, u * 52, u * 0.9, "#3a435c");
-        const rgbHue = Math.floor((t * 160) % 360);
-        pxRect(ctx, cx - u * 24, deskY + u * 3.5, u * 48, u * 0.9, `hsl(${rgbHue}, 90%, 60%)`);
+        // 2. ORGANIZED DESK + RGB BACKLIGHT LED STRIP
+        const deskY = Math.round(cy + u * 10);
+        pxRect(ctx, cx - u * 27, deskY - u * 1.1, u * 54, u * 1.1, `hsl(${rgbHue}, 88%, 58%)`); // Wall LED glow
+        pxRect(ctx, cx - u * 28, deskY, u * 56, u * 4.5, "#1b202e");
+        pxRect(ctx, cx - u * 28, deskY, u * 56, u * 0.9, "#364059");
+        // Dark Extended Desk Mat
+        pxRect(ctx, cx - u * 17, deskY + u * 0.7, u * 26, u * 3.0, "#10141f");
 
-        // Gaming PC Tower (Right Side) with Glass Window & Spinning RGB Fans
-        const pcX = Math.round(cx + u * 13.5);
-        const pcY = Math.round(deskY - u * 17);
-        const pcW = u * 9.5;
-        const pcH = u * 17;
-        pxRect(ctx, pcX, pcY, pcW, pcH, "#141824");
-        pxRect(ctx, pcX, pcY, pcW, u * 1, "#3f4a63");
-        pxRect(ctx, pcX + u * 1, pcY + u * 1.8, pcW - u * 2, pcH - u * 3.2, "#0b0e17");
-        // 3 Glowing RGB Pixel Fans inside PC case
-        for (let f = 0; f < 3; f++) {
-            const fy = pcY + u * (4.2 + f * 4.4);
-            const fx = pcX + pcW * 0.5;
-            const fanCol = `hsl(${(rgbHue + f * 65) % 360}, 92%, 62%)`;
-            ctx.strokeStyle = fanCol;
-            ctx.lineWidth = Math.max(1.5, u * 0.45);
-            ctx.beginPath();
-            ctx.arc(fx, fy, u * 1.6, 0, Math.PI * 2);
-            ctx.stroke();
-            const ang = t * 14 + f;
-            ctx.beginPath();
-            ctx.moveTo(fx - Math.cos(ang) * u * 1.4, fy - Math.sin(ang) * u * 1.4);
-            ctx.lineTo(fx + Math.cos(ang) * u * 1.4, fy + Math.sin(ang) * u * 1.4);
-            ctx.stroke();
-        }
-
-        // Wide Gaming Monitor + Stand (Center-Left)
+        // 3. WIDE GAMING MONITOR (Center-Left, Clear View Above Player)
         const monW = u * 25;
-        const monH = u * 15;
-        const monX = Math.round(cx - u * 14.5);
-        const monY = Math.round(deskY - u * 18.5);
+        const monH = u * 14.5;
+        const monX = Math.round(cx - u * 15);
+        const monY = Math.round(deskY - u * 18);
 
-        // Stand
-        pxRect(ctx, monX + monW * 0.42, monY + monH, monW * 0.16, u * 3.5, "#2d3548");
-        pxRect(ctx, monX + monW * 0.28, deskY - u * 1, monW * 0.44, u * 1.2, "#46516b");
-
-        // Monitor Bezel
+        // Monitor Stand
+        pxRect(ctx, monX + monW * 0.43, monY + monH, monW * 0.14, u * 3.6, "#2c3447");
+        pxRect(ctx, monX + monW * 0.30, deskY - u * 0.8, monW * 0.40, u * 1.2, "#45506b");
+        // Monitor Frame
         pxRect(ctx, monX - u * 0.8, monY - u * 0.8, monW + u * 1.6, monH + u * 1.6, "#3b455e");
         pxRect(ctx, monX, monY, monW, monH, "#0c101c");
 
-        // Active 16-Bit Action Game Inside Monitor
-        const scrX = monX + u * 1;
-        const scrY = monY + u * 1;
-        const scrW = monW - u * 2;
-        const scrH = monH - u * 2;
-        pxRect(ctx, scrX, scrY, scrW, scrH, "#141029");
-
-        // Retro Horizon Grid inside game
-        pxRect(ctx, scrX, scrY + scrH * 0.62, scrW, scrH * 0.38, "#261436");
-        ctx.fillStyle = "rgba(255, 92, 71, 0.35)";
+        // Detailed 16-Bit Action Game Inside Monitor
+        const sx = monX + u * 0.9;
+        const sy = monY + u * 0.9;
+        const sw = monW - u * 1.8;
+        const sh = monH - u * 1.8;
+        pxRect(ctx, sx, sy, sw, sh, "#131026");
+        // Arena floor grid
+        pxRect(ctx, sx, sy + sh * 0.62, sw, sh * 0.38, "#261438");
         for (let gy = 0; gy < 3; gy++) {
-            ctx.fillRect(scrX, Math.round(scrY + scrH * (0.68 + gy * 0.11)), scrW, Math.max(1, Math.round(u * 0.35)));
+            pxRect(ctx, sx, sy + sh * (0.68 + gy * 0.10), sw, Math.max(1, u * 0.3), "rgba(255, 92, 71, 0.35)");
         }
+        // Top-left HP Bar & Top-right Mini-Map
+        pxRect(ctx, sx + u * 0.8, sy + u * 0.8, u * 6.5, u * 1.1, "#3b1818");
+        pxRect(ctx, sx + u * 0.8, sy + u * 0.8, u * 5.0, u * 1.1, "#4ec4a0");
+        pxRect(ctx, sx + sw - u * 4.4, sy + u * 0.8, u * 3.6, u * 3.2, "#192638");
+        pxRect(ctx, sx + sw - u * 3.0, sy + u * 2.0, u * 0.9, u * 0.9, "#ff4d3d");
 
-        // Flashing Laser Shots & Target Explosion
-        const shotFrac = (t * 2.8) % 1;
-        const lx = scrX + scrW * 0.2 + shotFrac * scrW * 0.55;
-        const ly = scrY + scrH * 0.48;
-        pxRect(ctx, lx, ly, u * 3.2, u * 0.9, "#4ce8ff");
+        // Active Laser & Explosion
+        const shotFrac = (t * 2.6) % 1;
+        const lx = sx + sw * 0.18 + shotFrac * sw * 0.56;
+        const ly = sy + sh * 0.46;
+        pxRect(ctx, lx, ly, u * 3.0, u * 0.8, "#4ce8ff");
         if (shotFrac > 0.72) {
-            // Pixel explosion burst
-            pxRect(ctx, scrX + scrW * 0.74, ly - u * 1.5, u * 3.2, u * 3.2, "#ff5c47");
-            pxRect(ctx, scrX + scrW * 0.76, ly - u * 0.8, u * 1.8, u * 1.8, "#ffe08a");
+            pxRect(ctx, sx + sw * 0.74, ly - u * 1.4, u * 3.0, u * 3.0, "#ff5c47");
+            pxRect(ctx, sx + sw * 0.76, ly - u * 0.7, u * 1.6, u * 1.6, "#ffe08a");
         }
+        // Crosshair
+        const chX = sx + sw * 0.52 + Math.sin(t * 4.2) * u * 3.4;
+        const chY = sy + sh * 0.44 + Math.cos(t * 3.1) * u * 1.6;
+        pxRect(ctx, chX - u * 1.6, chY, u * 3.2, u * 0.5, "#ff4733");
+        pxRect(ctx, chX, chY - u * 1.6, u * 0.5, u * 3.2, "#ff4733");
 
-        // Moving Crosshair Reticle
-        const chX = scrX + scrW * 0.55 + Math.sin(t * 4.2) * u * 3.5;
-        const chY = scrY + scrH * 0.44 + Math.cos(t * 3.1) * u * 1.8;
-        pxRect(ctx, chX - u * 1.8, chY, u * 3.6, u * 0.5, "#ff4733");
-        pxRect(ctx, chX, chY - u * 1.8, u * 0.5, u * 3.6, "#ff4733");
-
-        // In-Game Top HUD (HP Bar + "+1 MORE MATCH" Flashing Tag)
-        pxRect(ctx, scrX + u * 0.8, scrY + u * 0.8, u * 7, u * 1.2, "#3d1818");
-        pxRect(ctx, scrX + u * 0.8, scrY + u * 0.8, u * 5.2, u * 1.2, "#4ec4a0");
-        if (Math.sin(t * 8) > -0.3) {
+        if (Math.sin(t * 7) > -0.3) {
             ctx.fillStyle = "#ffe08a";
-            ctx.font = `700 ${Math.max(7, Math.round(7.5 * dpr))}px 'Silkscreen', monospace`;
+            ctx.font = `700 ${Math.max(7, Math.round(7.2 * dpr))}px 'Silkscreen', monospace`;
             ctx.textAlign = "center";
-            ctx.fillText("1 MORE MATCH!", scrX + scrW * 0.5, scrY + scrH - u * 1.4);
+            ctx.fillText("1 MORE MATCH!", sx + sw * 0.5, sy + sh - u * 1.2);
         }
 
-        // RGB Pixel Keyboard & Gaming Mouse on Desk
-        pxRect(ctx, monX + u * 2, deskY + u * 0.6, u * 15, u * 2.2, "#10141f");
-        for (let k = 0; k < 7; k++) {
-            pxRect(ctx, monX + u * (2.6 + k * 2.0), deskY + u * 1.1, u * 1.4, u * 1.1, `hsl(${(rgbHue + k * 35) % 360}, 90%, 62%)`);
+        // 4. TEMPERED-GLASS PC TOWER (Right Side) with GPU Strip + Spinning Fans
+        const pcX = Math.round(cx + u * 13);
+        const pcY = Math.round(deskY - u * 17.5);
+        const pcW = u * 10.5;
+        const pcH = u * 17.5;
+        pxRect(ctx, pcX, pcY, pcW, pcH, "#141824");
+        pxRect(ctx, pcX, pcY, pcW, u * 1, "#3f4a63");
+        pxRect(ctx, pcX + u * 1, pcY + u * 1.8, pcW - u * 2, pcH - u * 3.2, "#0a0d14");
+        // Glowing Horizontal GPU Bar inside glass
+        pxRect(ctx, pcX + u * 1.8, pcY + u * 9.2, pcW - u * 3.6, u * 1.1, `hsl(${(rgbHue + 120) % 360}, 92%, 62%)`);
+        // 3 Front/Side RGB Fans
+        for (let f = 0; f < 3; f++) {
+            const fy = pcY + u * (4.2 + f * 4.5);
+            const fx = pcX + pcW * 0.5;
+            const fanCol = `hsl(${(rgbHue + f * 65) % 360}, 92%, 62%)`;
+            ctx.strokeStyle = fanCol;
+            ctx.lineWidth = Math.max(1.5, u * 0.42);
+            ctx.beginPath();
+            ctx.arc(fx, fy, u * 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+            const ang = t * 14 + f;
+            ctx.beginPath();
+            ctx.moveTo(fx - Math.cos(ang) * u * 1.3, fy - Math.sin(ang) * u * 1.3);
+            ctx.lineTo(fx + Math.cos(ang) * u * 1.3, fy + Math.sin(ang) * u * 1.3);
+            ctx.stroke();
         }
-        pxRect(ctx, monX + u * 19, deskY + u * 0.9, u * 2.8, u * 1.9, "#1c2233");
-        pxRect(ctx, monX + u * 20, deskY + u * 1.1, u * 0.8, u * 0.8, "#ff5c47");
+
+        // RGB Keyboard & Gaming Mouse on Desk Mat
+        pxRect(ctx, monX + u * 2.5, deskY + u * 1.1, u * 14, u * 2.1, "#181d2b");
+        for (let k = 0; k < 7; k++) {
+            pxRect(ctx, monX + u * (3.1 + k * 1.9), deskY + u * 1.5, u * 1.3, u * 1.1, `hsl(${(rgbHue + k * 35) % 360}, 90%, 62%)`);
+        }
+        pxRect(ctx, monX + u * 18.5, deskY + u * 1.3, u * 2.6, u * 1.8, "#1c2233");
+        pxRect(ctx, monX + u * 19.4, deskY + u * 1.6, u * 0.8, u * 0.8, "#ff5c47");
+
+        // 5. BACK-VIEW HUMAN GAMER (Positioned Lower-Center so Monitor Stays Fully Visible!)
+        const gx = Math.round(cx - u * 3);
+        const gy = Math.round(deskY + u * 4.5);
+        const sway = Math.round(Math.sin(t * 2.6) * u * 0.45);
+
+        // Gaming Chair Backrest Silhouette behind player
+        pxRect(ctx, gx - u * 7.5, gy - u * 3.5, u * 15, u * 13, "#141620");
+        pxRect(ctx, gx - u * 6.5, gy - u * 3.5, u * 1.4, u * 13, "#b83232"); // Red racing stripes
+        pxRect(ctx, gx + u * 5.1, gy - u * 3.5, u * 1.4, u * 13, "#b83232");
+
+        // Player Hoodie Shoulders (Back View)
+        pxRect(ctx, gx - u * 8.5, gy + u * 1.5, u * 17, u * 9.5, "#1f2a3d");
+        pxRect(ctx, gx - u * 7.2, gy + u * 0.5, u * 14.4, u * 1.8, "#2c3b54");
+
+        // Back of Head + Hair + Gaming Headphones
+        pxRect(ctx, gx - u * 4.2 + sway, gy - u * 6.8, u * 8.4, u * 7.6, "#111520"); // Dark hair back
+        pxRect(ctx, gx - u * 3.4 + sway, gy - u * 7.6, u * 6.8, u * 1.6, "#1c2333");
+        // Over-ear Gaming Headset Band + Glowing Earcups
+        pxRect(ctx, gx - u * 4.6 + sway, gy - u * 7.4, u * 9.2, u * 1.2, "#374151");
+        pxRect(ctx, gx - u * 5.6 + sway, gy - u * 4.8, u * 1.6, u * 3.6, "#262d3d");
+        pxRect(ctx, gx + u * 4.0 + sway, gy - u * 4.8, u * 1.6, u * 3.6, "#262d3d");
+        pxRect(ctx, gx - u * 5.4 + sway, gy - u * 3.6, u * 0.9, u * 1.4, "#ff4d3d"); // LED earcup dot
+        pxRect(ctx, gx + u * 4.5 + sway, gy - u * 3.6, u * 0.9, u * 1.4, "#ff4d3d");
     }
 
-    // ---- TRAP PHASE 3 (6–9s): 2:47 AM DEEP REGRET SCENE ----
+    // ---- TRAP PHASE 3 (10–15s): 2:47 AM REGRET WITH VISIBLE DISAPPOINTED EYES & HAIR ----
     function drawTrapRegretPhase(ctx, w, h, cx, cy, dpr, t) {
-        // Cold midnight blue + faint crimson guilt glow
-        const g = ctx.createRadialGradient(cx, cy, 8 * dpr, cx, cy, 155 * dpr);
-        g.addColorStop(0, "rgba(64, 92, 148, 0.30)");
-        g.addColorStop(0.55, "rgba(180, 48, 48, 0.14)");
+        const u = Math.max(3, Math.floor(Math.min(w, h) / 50));
+
+        // Cold midnight blue + subtle guilt glow
+        const g = ctx.createRadialGradient(cx, cy, u * 2, cx, cy, u * 30);
+        g.addColorStop(0, "rgba(62, 88, 142, 0.30)");
+        g.addColorStop(0.58, "rgba(180, 48, 48, 0.14)");
         g.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
 
-        const u = Math.max(3, Math.floor(Math.min(w, h) / 48));
         const deskY = Math.round(cy + u * 12);
 
-        // Midnight Window on Upper Left with Crescent Moon & Rain
-        const winX = Math.round(cx - u * 22);
-        const winY = Math.round(cy - u * 14);
-        const winW = u * 11;
-        const winH = u * 12;
-        pxRect(ctx, winX, winY, winW, winH, "#0d1629");
-        ctx.strokeStyle = "#2b3954";
-        ctx.lineWidth = Math.max(2, u * 0.6);
+        // 1. MIDNIGHT RAIN WINDOW (Far Left — Zero Overlap with Banner)
+        const winX = Math.round(w * 0.06);
+        const winY = Math.round(h * 0.25);
+        const winW = u * 9.5;
+        const winH = u * 11;
+        pxRect(ctx, winX, winY, winW, winH, "#0c1526");
+        ctx.strokeStyle = "#2b3a54";
+        ctx.lineWidth = Math.max(2, u * 0.55);
         ctx.strokeRect(winX, winY, winW, winH);
-        // Moon
-        pxRect(ctx, winX + u * 7, winY + u * 2, u * 2.2, u * 2.2, "#dce8ff");
-        pxRect(ctx, winX + u * 7.8, winY + u * 1.8, u * 1.6, u * 1.6, "#0d1629");
-        // Falling pixel rain streaks outside window
+        // Crescent Moon
+        pxRect(ctx, winX + u * 6.0, winY + u * 1.8, u * 2.0, u * 2.0, "#dce8ff");
+        pxRect(ctx, winX + u * 6.7, winY + u * 1.6, u * 1.5, u * 1.5, "#0c1526");
+        // Rain streaks
         ctx.fillStyle = "rgba(148, 184, 240, 0.45)";
-        for (let r = 0; r < 6; r++) {
-            const rx = winX + u * (1.5 + r * 1.6);
-            const ry = winY + ((t * 28 + r * 13) % (winH - u * 2));
+        for (let r = 0; r < 5; r++) {
+            const rx = winX + u * (1.2 + r * 1.7);
+            const ry = winY + ((t * 26 + r * 11) % (winH - u * 2));
             ctx.fillRect(Math.round(rx), Math.round(ry), Math.max(1, u * 0.35), u * 1.8);
         }
 
-        // Flashing Red Digital Alarm Clock on Right ("02:47 AM")
-        const clkX = Math.round(cx + u * 7.5);
+        // 2. CLEAN NON-OVERLAPPING MESSAGE BANNER (Centered Top-Middle)
+        const banW = Math.min(w * 0.58, u * 31);
+        const banH = u * 7.2;
+        const banX = Math.round(cx - banW / 2 + u * 2.2);
+        const banY = Math.round(h * 0.21);
+        pxRect(ctx, banX, banY, banW, banH, "rgba(22, 10, 12, 0.92)");
+        ctx.strokeStyle = "#e85845";
+        ctx.lineWidth = Math.max(1.5, u * 0.45);
+        ctx.strokeRect(banX, banY, banW, banH);
+
+        ctx.fillStyle = "#ffe08a";
+        ctx.font = `700 ${Math.max(8, Math.round(8.2 * dpr))}px 'Silkscreen', monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("ANOTHER DAY WASTED.", banX + banW * 0.5, banY + banH * 0.34);
+
+        ctx.fillStyle = "#ff8a7a";
+        ctx.font = `700 ${Math.max(7, Math.round(6.8 * dpr))}px 'Silkscreen', monospace`;
+        ctx.fillText("0 MINS STUDIED", banX + banW * 0.5, banY + banH * 0.72);
+
+        // 3. DESK SURFACE
+        pxRect(ctx, cx - u * 27, deskY, u * 54, u * 3.8, "#1c1f2b");
+        pxRect(ctx, cx - u * 27, deskY, u * 54, u * 0.8, "#33394d");
+
+        // 4. UNOPENED CLOSED TEXTBOOKS STACK (Left on Desk)
+        const bkX = Math.round(cx - u * 23);
+        pxRect(ctx, bkX, deskY - u * 2.6, u * 10, u * 2.6, "#46615b");
+        pxRect(ctx, bkX + u * 0.6, deskY - u * 2.1, u * 8.8, u * 0.6, "#dcd3be");
+        pxRect(ctx, bkX + u * 0.8, deskY - u * 5.2, u * 8.8, u * 2.6, "#6e433c");
+        pxRect(ctx, bkX + u * 1.4, deskY - u * 4.7, u * 7.4, u * 0.6, "#dcd3be");
+
+        // 5. FLASHING RED 02:47 AM DIGITAL CLOCK (Right on Desk)
+        const clkX = Math.round(cx + u * 11.5);
         const clkY = Math.round(deskY - u * 6.5);
-        const clkW = u * 14.5;
+        const clkW = u * 13.5;
         const clkH = u * 6.5;
         pxRect(ctx, clkX, clkY, clkW, clkH, "#141016");
         ctx.strokeStyle = "#592528";
-        ctx.lineWidth = Math.max(1.5, u * 0.5);
+        ctx.lineWidth = Math.max(1.5, u * 0.45);
         ctx.strokeRect(clkX, clkY, clkW, clkH);
-        const colonOn = Math.sin(t * 6) > 0;
+        const colonOn = Math.sin(t * 5.5) > 0;
         ctx.fillStyle = "#ff4d3d";
-        ctx.font = `700 ${Math.max(9, Math.round(10 * dpr))}px 'Silkscreen', monospace`;
+        ctx.font = `700 ${Math.max(8, Math.round(9.2 * dpr))}px 'Silkscreen', monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(colonOn ? "02:47" : "02 47", clkX + clkW * 0.5, clkY + clkH * 0.52);
 
-        // Desk Surface
-        pxRect(ctx, cx - u * 25, deskY, u * 50, u * 3.2, "#1c1f2b");
-        pxRect(ctx, cx - u * 25, deskY, u * 50, u * 0.8, "#33394d");
+        // 6. FRONT-FACING PIXEL STUDENT WITH CLEAR HAIR, DROOPING BROWS & DISAPPOINTED EYES
+        const stX = Math.round(cx - u * 0.5);
+        const sigh = Math.round(Math.sin(t * 1.7) * u * 0.45);
 
-        // Untouched Closed Stack of Textbooks on Left (Dusty / Unopened)
-        const bkX = Math.round(cx - u * 21);
-        pxRect(ctx, bkX, deskY - u * 2.4, u * 9.5, u * 2.4, "#4a635d");
-        pxRect(ctx, bkX + u * 0.6, deskY - u * 2.0, u * 8.3, u * 0.6, "#dcd3be");
-        pxRect(ctx, bkX + u * 0.8, deskY - u * 4.8, u * 8.5, u * 2.4, "#6e4740");
-        pxRect(ctx, bkX + u * 1.4, deskY - u * 4.4, u * 7.2, u * 0.6, "#dcd3be");
+        // Slumped hoodie torso & shoulders
+        pxRect(ctx, stX - u * 8.5, deskY - u * 6.5 + sigh, u * 17, u * 6.5 - sigh, "#1e2738");
+        pxRect(ctx, stX - u * 6.5, deskY - u * 8.2 + sigh, u * 13, u * 2.0, "#29364f");
 
-        // Slouched Pixel Student Silhouette with Head Buried in Hands on the Desk
-        const stX = Math.round(cx - u * 2.5);
-        const breath = Math.round(Math.sin(t * 1.8) * u * 0.4);
-        // Shoulders & hunched hoodie torso
-        pxRect(ctx, stX - u * 7, deskY - u * 7 + breath, u * 14, u * 7 - breath, "#1e2738");
-        pxRect(ctx, stX - u * 5.5, deskY - u * 9.2 + breath, u * 11, u * 2.6, "#27334a");
-        // Forearms folded on desk
-        pxRect(ctx, stX - u * 8, deskY - u * 2.5, u * 16, u * 2.5, "#171f2e");
-        // Bowed head resting in hands
-        pxRect(ctx, stX - u * 3.2, deskY - u * 10.5 + breath, u * 6.4, u * 5.4, "#d9a98b");
-        // Hair cap
-        pxRect(ctx, stX - u * 3.4, deskY - u * 11.2 + breath, u * 6.8, u * 2.8, "#12151f");
-        // Hands covering face/forehead
-        pxRect(ctx, stX - u * 4.2, deskY - u * 7.6 + breath, u * 2.2, u * 3.4, "#c99679");
-        pxRect(ctx, stX + u * 2.0, deskY - u * 7.6 + breath, u * 2.2, u * 3.4, "#c99679");
+        // Neck + Face (Front-facing, warm muted tone with subtle shadow)
+        pxRect(ctx, stX - u * 1.8, deskY - u * 9.5 + sigh, u * 3.6, u * 2.4, "#bd8c73");
+        pxRect(ctx, stX - u * 4.8, deskY - u * 17.5 + sigh, u * 9.6, u * 9.2, "#dba990");
+        pxRect(ctx, stX - u * 4.8, deskY - u * 17.5 + sigh, u * 1.4, u * 9.2, "#c28f76"); // Left face shadow
+        pxRect(ctx, stX + u * 3.4, deskY - u * 17.5 + sigh, u * 1.4, u * 9.2, "#c28f76"); // Right face shadow
 
-        // Heavy Regret Cloud / Empty Progress Bar Floating Above Student
-        const barW = u * 20;
-        const barH = u * 4.2;
-        const barX = Math.round(stX - barW / 2);
-        const barY = Math.round(cy - u * 13 + Math.sin(t * 2) * u * 0.6);
-        pxRect(ctx, barX, barY, barW, barH, "rgba(22, 10, 12, 0.92)");
-        ctx.strokeStyle = "#e85845";
-        ctx.lineWidth = Math.max(1.5, u * 0.5);
-        ctx.strokeRect(barX, barY, barW, barH);
-        ctx.fillStyle = "#ff8a7a";
-        ctx.font = `700 ${Math.max(8, Math.round(8.5 * dpr))}px 'Silkscreen', monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("0H STUDIED • REGRET", stX, barY + barH * 0.52);
+        // Detailed Messy Pixel Hair
+        pxRect(ctx, stX - u * 5.6, deskY - u * 20.5 + sigh, u * 11.2, u * 4.2, "#111520");
+        pxRect(ctx, stX - u * 4.4, deskY - u * 21.6 + sigh, u * 8.8, u * 1.8, "#1c2233");
+        pxRect(ctx, stX - u * 5.8, deskY - u * 17.5 + sigh, u * 1.6, u * 5.4, "#111520"); // Left sideburns/hair
+        pxRect(ctx, stX + u * 4.2, deskY - u * 17.5 + sigh, u * 1.6, u * 5.4, "#111520"); // Right sideburns/hair
+        pxRect(ctx, stX - u * 2.8, deskY - u * 17.0 + sigh, u * 2.4, u * 1.6, "#111520"); // Forehead lock
+        pxRect(ctx, stX + u * 0.8, deskY - u * 17.0 + sigh, u * 2.2, u * 1.4, "#111520");
+
+        // Drooping Disappointed Eyebrows (Angled downward toward outer edges)
+        pxRect(ctx, stX - u * 3.4, deskY - u * 14.5 + sigh, u * 1.4, u * 0.7, "#1a1821");
+        pxRect(ctx, stX - u * 2.2, deskY - u * 15.0 + sigh, u * 1.3, u * 0.7, "#1a1821");
+        pxRect(ctx, stX + u * 0.9, deskY - u * 15.0 + sigh, u * 1.3, u * 0.7, "#1a1821");
+        pxRect(ctx, stX + u * 2.0, deskY - u * 14.5 + sigh, u * 1.4, u * 0.7, "#1a1821");
+
+        // Tired, Disappointed Eyes (Half-lidded, heavy under-eye shadows, looking down at books)
+        const blinking = (t % 4.2) > 4.02;
+        if (blinking) {
+            pxRect(ctx, stX - u * 3.2, deskY - u * 12.6 + sigh, u * 2.2, u * 0.7, "#1a1821");
+            pxRect(ctx, stX + u * 1.0, deskY - u * 12.6 + sigh, u * 2.2, u * 0.7, "#1a1821");
+        } else {
+            // Heavy upper eyelids
+            pxRect(ctx, stX - u * 3.3, deskY - u * 13.4 + sigh, u * 2.4, u * 0.8, "#9c6d59");
+            pxRect(ctx, stX + u * 0.9, deskY - u * 13.4 + sigh, u * 2.4, u * 0.8, "#9c6d59");
+            // Eye whites
+            pxRect(ctx, stX - u * 3.2, deskY - u * 12.7 + sigh, u * 2.2, u * 1.3, "#f0eee9");
+            pxRect(ctx, stX + u * 1.0, deskY - u * 12.7 + sigh, u * 2.2, u * 1.3, "#f0eee9");
+            // Downcast dark pupils
+            pxRect(ctx, stX - u * 2.8, deskY - u * 12.3 + sigh, u * 1.2, u * 1.0, "#121621");
+            pxRect(ctx, stX + u * 1.4, deskY - u * 12.3 + sigh, u * 1.2, u * 1.0, "#121621");
+            // Tired dark under-eye bags
+            pxRect(ctx, stX - u * 3.2, deskY - u * 11.2 + sigh, u * 2.2, u * 0.6, "#a67563");
+            pxRect(ctx, stX + u * 1.0, deskY - u * 11.2 + sigh, u * 2.2, u * 0.6, "#a67563");
+        }
+
+        // Subtle quiet frown
+        pxRect(ctx, stX - u * 1.2, deskY - u * 9.8 + sigh, u * 2.4, u * 0.6, "#8c5c4b");
+
+        // Hand propping up chin/cheek in quiet regret + other arm resting on desk
+        pxRect(ctx, stX + u * 3.6, deskY - u * 11.2 + sigh, u * 2.4, u * 4.8, "#cfa088");
+        pxRect(ctx, stX + u * 3.8, deskY - u * 6.5, u * 3.0, u * 6.5, "#192233");
+        pxRect(ctx, stX - u * 7.8, deskY - u * 2.4, u * 8.5, u * 2.4, "#171f2e");
     }
 
     // Progressive Pixel-Stepped Oval Shield
@@ -827,7 +956,6 @@
             ctx.imageSmoothingEnabled = false;
             ctx.clearRect(0, 0, w, h);
 
-            // Subtle retro scanlines
             ctx.fillStyle = "rgba(255, 255, 255, 0.022)";
             for (let sy = 0; sy < h; sy += Math.round(4 * dpr)) {
                 ctx.fillRect(0, sy, w, Math.round(1 * dpr));
@@ -838,8 +966,8 @@
             const px = Math.max(4, Math.floor(Math.min(w, h) / 30));
 
             if (mode === "trapCycle") {
-                // 3-Second Morphing Cycle: 0-3s Phone -> 3-6s PC Gaming -> 6-9s 2:47 AM Regret
-                const phaseDur = 3.0;
+                // 5-Second Morphing Cycle: 0-5s Phone -> 5-10s PC Gaming -> 10-15s 2:47 AM Regret
+                const phaseDur = 5.0;
                 const cycleTime = t % (phaseDur * 3);
                 const phaseIdx = Math.floor(cycleTime / phaseDur);
                 const phaseLocalT = cycleTime % phaseDur;
@@ -864,12 +992,11 @@
                 else if (phaseIdx === 1) drawTrapPCGamingPhase(ctx, w, h, cx, cy, dpr, t);
                 else drawTrapRegretPhase(ctx, w, h, cx, cy, dpr, t);
 
-                // Crisp Pixel Glitch-Wipe Flash right at each 3-second scene switch
-                if (phaseLocalT < 0.20) {
-                    const gf = 1 - phaseLocalT / 0.20;
-                    ctx.fillStyle = `rgba(232, 88, 69, ${(gf * 0.28).toFixed(2)})`;
+                if (phaseLocalT < 0.22) {
+                    const gf = 1 - phaseLocalT / 0.22;
+                    ctx.fillStyle = `rgba(232, 88, 69, ${(gf * 0.26).toFixed(2)})`;
                     ctx.fillRect(0, 0, w, h);
-                    ctx.fillStyle = `rgba(255, 224, 138, ${(gf * 0.55).toFixed(2)})`;
+                    ctx.fillStyle = `rgba(255, 224, 138, ${(gf * 0.5).toFixed(2)})`;
                     for (let b = 0; b < 6; b++) {
                         const gy = Math.round(((b * 0.17 + phaseLocalT * 2.4) % 1) * h);
                         ctx.fillRect(0, gy, w, Math.max(2, Math.round(4 * dpr)));
@@ -1083,7 +1210,7 @@
     }
 
     // ------------------------------------------
-    // 5. SAVE REAL SETTINGS TO FOCUSFLOW
+    // 6. SAVE REAL SETTINGS TO FOCUSFLOW
     // ------------------------------------------
     function saveOnboardingData() {
         try {
@@ -1114,10 +1241,13 @@
     }
 
     // ------------------------------------------
-    // 6. RENDER 11-STEP / 5-ACT EXPERIENCE
+    // 7. RENDER 11-STEP / 5-ACT EXPERIENCE
     // ------------------------------------------
     function renderStep(isStepChange) {
         clearTimersAndCanvas();
+        // Temporarily park footer back in shell before rebuilding stageEl innerHTML
+        if (footerEl.parentElement !== shellEl) shellEl.appendChild(footerEl);
+
         const pct = Math.round(((ob.step + 1) / TOTAL_STEPS) * 100);
         progFill.style.width = `${pct}%`;
 
@@ -1149,7 +1279,7 @@
         const lostMonths = Math.max(1, Math.min(6, Math.round((ob.screenHrs * 365) / (16 * 30))));
         const lostDays = Math.round((ob.screenHrs * 365) / 16);
 
-        // STEP 0 — ACT 1: MEET BIKU (RESPONSIVE HERO)
+        // STEP 0 — ACT 1: MEET BIKU
         if (ob.step === 0) {
             stageEl.innerHTML = `
                 <div class="ob-hero-wrap">
@@ -1168,11 +1298,13 @@
                             <label for="ob-name-inp">YOUR NAME (FOR YOUR CHARTER)</label>
                             <input type="text" id="ob-name-inp" class="ob-input" placeholder="Enter your name (optional)" maxlength="36" value="${esc(ob.name)}">
                         </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
             document.getElementById("ob-name-inp")?.addEventListener("input", (e) => { ob.name = e.target.value; });
             nextBtn.textContent = "Let's Face The Truth →";
+            syncFooterPlacement();
             return;
         }
 
@@ -1205,6 +1337,7 @@
                     renderStep(false);
                 });
             });
+            syncFooterPlacement();
             return;
         }
 
@@ -1237,6 +1370,7 @@
                     renderStep(false);
                 });
             });
+            syncFooterPlacement();
             return;
         }
 
@@ -1269,6 +1403,7 @@
                     renderStep(false);
                 });
             });
+            syncFooterPlacement();
             return;
         }
 
@@ -1307,10 +1442,11 @@
                 });
             });
             nextBtn.textContent = "See The Real Cost →";
+            syncFooterPlacement();
             return;
         }
 
-        // STEP 5 — ACT 3A (RED ZONE): 3-PHASE PIXEL TRAP (PHONE -> PC GAMING -> 2:47 AM REGRET)
+        // STEP 5 — ACT 3A (RED ZONE): 5-SECOND 3-PHASE HUMAN PIXEL TRAP
         if (ob.step === 5) {
             stageEl.innerHTML = `
                 <div class="ob-scene-layout">
@@ -1334,10 +1470,12 @@
                             <h2 class="ob-title">Your dream doesn't care how badly you want it.</h2>
                             <p class="ob-lead">First it's "5 minutes" on your phone. Then "one more match" on PC. Then it's <strong style="color:var(--ob-text);">2:47 AM</strong> with unopened books—and in <strong style="color:var(--ob-text);">${esc(track.name)}</strong> (${esc(track.crowd)} competing), every <span class="ob-highlight">${ob.screenHrs}-hour wasted day</span> hands your seat to someone else.</p>
                         </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
             startPixelScene("trapCycle");
+            syncFooterPlacement();
             return;
         }
 
@@ -1377,6 +1515,7 @@
                             <h2 class="ob-title"><span class="ob-highlight">${ob.screenHrs} hrs/day</span> = <span class="ob-highlight">${lostDays} waking days</span> gone every year.</h2>
                             <p class="ob-lead">That is <strong style="color:var(--ob-text);">${lostMonths} full months</strong> vanished into a glowing screen—enough time to finish and revise your entire syllabus twice over.</p>
                         </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
@@ -1398,10 +1537,11 @@
                 document.getElementById("ob-lost-callout")?.classList.add("is-revealed");
                 SFX.calSummary();
             }, 260 + lostMonths * 240));
+            syncFooterPlacement();
             return;
         }
 
-        // STEP 7 — ACT 3C (RED ZONE): EXACT PIXEL BRAIN UNDER ATTACK + 5 TAGS DROPPING + BULLETS
+        // STEP 7 — ACT 3C (RED ZONE): EXACT PIXEL BRAIN UNDER ATTACK
         if (ob.step === 7) {
             const downTags = ["↓ MARKS", "↓ FOCUS", "↓ MEMORY", "↓ SLEEP", "↓ DISCIPLINE"];
             stageEl.innerHTML = `
@@ -1427,6 +1567,7 @@
                                 <li>Late-night scrolling ruins sleep, erasing what you studied all day.</li>
                             </ul>
                         </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
@@ -1435,10 +1576,11 @@
                 stepTimers.push(setTimeout(() => SFX.tagDrop(i), 140 + i * 240));
             }
             nextBtn.textContent = "Break Out With FocusFlow →";
+            syncFooterPlacement();
             return;
         }
 
-        // STEP 8 — ACT 4A (EMERALD SHIFT): PROGRESSIVE ANIMATED OVAL SHIELD + 5 TAGS RISING + BULLETS
+        // STEP 8 — ACT 4A (EMERALD SHIFT): PROGRESSIVE ANIMATED OVAL SHIELD
         if (ob.step === 8) {
             const upTags = ["↑ MARKS", "↑ DEEP FOCUS", "↑ RETENTION", "↑ DEEP SLEEP", "↑ GRIP"];
             stageEl.innerHTML = `
@@ -1465,6 +1607,7 @@
                                 <li>Protects your 10 PM wind-down in Sleep Space so memory sticks overnight.</li>
                             </ul>
                         </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
@@ -1473,10 +1616,11 @@
                 stepTimers.push(setTimeout(() => SFX.tagRise(i), 1080 + i * 220));
             }
             nextBtn.textContent = "Why FocusFlow Wins →";
+            syncFooterPlacement();
             return;
         }
 
-        // STEP 9 — ACT 4B (EMERALD SHIFT): PYRAMID + "YOU" vs "OTHER PEOPLE" + 4 SPOTLIGHT CARDS + RIGHT-SLIDE LINE
+        // STEP 9 — ACT 4B (EMERALD SHIFT): PYRAMID + 4 SPOTLIGHT CARDS + RIGHT-SLIDE LINE
         if (ob.step === 9) {
             const pillars = [
                 { title: "🔒 STRICT MODE",    desc: "Locks 50/10 Pomodoro & 60m Flow so you stop quitting mid-session." },
@@ -1508,6 +1652,7 @@
                         <div class="ob-viz-copy ob-slide-right-last">
                             <h2 class="ob-title">One workspace. <span class="ob-highlight">Zero excuses.</span></h2>
                         </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
@@ -1517,10 +1662,11 @@
             }
             stepTimers.push(setTimeout(() => SFX.transition(), 2860));
             nextBtn.textContent = "Sign My Three Bonds →";
+            syncFooterPlacement();
             return;
         }
 
-        // STEP 10 — ACT 5: DAILY GOAL + THE THREE BONDS (RESPONSIVE 2-COL ON DESKTOP)
+        // STEP 10 — ACT 5: DAILY GOAL + THE THREE BONDS CHARTER
         if (ob.step === 10) {
             const todayStr = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
             const signer = ob.name.trim() || "Focused Aspirant";
@@ -1558,43 +1704,46 @@
                         ` : ""}
                     </div>
 
-                    <div class="ob-parchment">
-                        <div class="ob-parch-head">
-                            <span class="ob-parch-title">THE THREE BONDS (${stampedCount}/3)</span>
-                            <span class="ob-parch-date">${esc(todayStr)}</span>
+                    <div class="ob-scene-content">
+                        <div class="ob-parchment">
+                            <div class="ob-parch-head">
+                                <span class="ob-parch-title">THE THREE BONDS (${stampedCount}/3)</span>
+                                <span class="ob-parch-date">${esc(todayStr)}</span>
+                            </div>
+
+                            <div class="ob-bonds-list">
+                                <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.study ? "is-stamped" : ""}" style="--bond-i:0;">
+                                    <div class="ob-bond-copy">
+                                        <span class="ob-bond-kicker">BOND I • STUDY CONTRACT</span>
+                                        <span class="ob-bond-text">I, ${esc(signer)}, will protect ${hrsText}/day for ${esc(track.name)} and show up even when motivation is low.</span>
+                                    </div>
+                                    <button type="button" class="ob-wax-btn ${ob.bonds.study ? "is-stamped" : ""}" data-bond="study" aria-pressed="${ob.bonds.study}">
+                                        ${ob.bonds.study ? "SEALED<br>✓" : "STAMP<br>BOND I"}
+                                    </button>
+                                </div>
+
+                                <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.focus ? "is-stamped" : ""}" style="--bond-i:1;">
+                                    <div class="ob-bond-copy">
+                                        <span class="ob-bond-kicker">BOND II • FOCUS CONTRACT</span>
+                                        <span class="ob-bond-text">No mid-session phone scrolling. I will attack Priority #1 and use Strict Mode whenever distraction creeps in.</span>
+                                    </div>
+                                    <button type="button" class="ob-wax-btn ${ob.bonds.focus ? "is-stamped" : ""}" data-bond="focus" aria-pressed="${ob.bonds.focus}">
+                                        ${ob.bonds.focus ? "SEALED<br>✓" : "STAMP<br>BOND II"}
+                                    </button>
+                                </div>
+
+                                <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.sleep ? "is-stamped" : ""}" style="--bond-i:2;">
+                                    <div class="ob-bond-copy">
+                                        <span class="ob-bond-kicker">BOND III • SLEEP CYCLE CONTRACT</span>
+                                        <span class="ob-bond-text">I will respect my 10 PM wind-down and protect deep sleep so my brain retains what I study every day.</span>
+                                    </div>
+                                    <button type="button" class="ob-wax-btn ${ob.bonds.sleep ? "is-stamped" : ""}" data-bond="sleep" aria-pressed="${ob.bonds.sleep}">
+                                        ${ob.bonds.sleep ? "SEALED<br>✓" : "STAMP<br>BOND III"}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-
-                        <div class="ob-bonds-list">
-                            <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.study ? "is-stamped" : ""}" style="--bond-i:0;">
-                                <div class="ob-bond-copy">
-                                    <span class="ob-bond-kicker">BOND I • STUDY CONTRACT</span>
-                                    <span class="ob-bond-text">I, ${esc(signer)}, will protect ${hrsText}/day for ${esc(track.name)} and show up even when motivation is low.</span>
-                                </div>
-                                <button type="button" class="ob-wax-btn ${ob.bonds.study ? "is-stamped" : ""}" data-bond="study" aria-pressed="${ob.bonds.study}">
-                                    ${ob.bonds.study ? "SEALED<br>✓" : "STAMP<br>BOND I"}
-                                </button>
-                            </div>
-
-                            <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.focus ? "is-stamped" : ""}" style="--bond-i:1;">
-                                <div class="ob-bond-copy">
-                                    <span class="ob-bond-kicker">BOND II • FOCUS CONTRACT</span>
-                                    <span class="ob-bond-text">No mid-session phone scrolling. I will attack Priority #1 and use Strict Mode whenever distraction creeps in.</span>
-                                </div>
-                                <button type="button" class="ob-wax-btn ${ob.bonds.focus ? "is-stamped" : ""}" data-bond="focus" aria-pressed="${ob.bonds.focus}">
-                                    ${ob.bonds.focus ? "SEALED<br>✓" : "STAMP<br>BOND II"}
-                                </button>
-                            </div>
-
-                            <div class="ob-bond-row ${shouldAnimateBonds ? "is-entering" : ""} ${ob.bonds.sleep ? "is-stamped" : ""}" style="--bond-i:2;">
-                                <div class="ob-bond-copy">
-                                    <span class="ob-bond-kicker">BOND III • SLEEP CYCLE CONTRACT</span>
-                                    <span class="ob-bond-text">I will respect my 10 PM wind-down and protect deep sleep so my brain retains what I study every day.</span>
-                                </div>
-                                <button type="button" class="ob-wax-btn ${ob.bonds.sleep ? "is-stamped" : ""}" data-bond="sleep" aria-pressed="${ob.bonds.sleep}">
-                                    ${ob.bonds.sleep ? "SEALED<br>✓" : "STAMP<br>BOND III"}
-                                </button>
-                            </div>
-                        </div>
+                        <div class="ob-inline-footer-slot"></div>
                     </div>
                 </div>
             `;
@@ -1628,11 +1777,12 @@
 
             nextBtn.textContent = allSealed ? "Enter FocusFlow →" : `Stamp All 3 Bonds (${stampedCount}/3)`;
             nextBtn.disabled = !allSealed;
+            syncFooterPlacement();
         }
     }
 
     // ------------------------------------------
-    // 7. NAVIGATION & AUDIO CONTROLS
+    // 8. NAVIGATION & AUDIO CONTROLS
     // ------------------------------------------
     soundBtn?.addEventListener("click", () => {
         const on = SFX.toggle();
