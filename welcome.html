@@ -177,6 +177,15 @@
             min-width: 0;
         }
 
+        .ob-inline-footer-slot {
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .ob-inline-footer-slot:empty {
+            display: none;
+        }
+
         /* ACT 1: MEET BIKU */
         .ob-hero-wrap {
             display: flex;
@@ -191,6 +200,7 @@
             flex-direction: column;
             align-items: center;
             gap: 11px;
+            width: 100%;
         }
 
         .ob-radar-stage {
@@ -280,7 +290,7 @@
             color: var(--ob-accent);
         }
 
-        /* Crisp Bullet Points List (Brain & Shield Scenes) */
+        /* Crisp Bullet Points List */
         .ob-bullets {
             list-style: none;
             width: 100%;
@@ -344,7 +354,7 @@
             box-shadow: 0 0 0 3px var(--ob-accent-glow);
         }
 
-        /* ACT 2: SPEECH BUBBLE & RESPONSIVE OPTIONS */
+        /* ACT 2: SPEECH BUBBLE & OPTIONS */
         .ob-speech-row {
             display: flex;
             align-items: flex-start;
@@ -489,7 +499,7 @@
         #ob-pixel-canvas {
             display: block;
             width: 100%;
-            height: 264px;
+            height: 268px;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
@@ -516,7 +526,7 @@
             color: var(--ob-accent);
         }
 
-        /* 3-Phase Cycle Indicator Strip (Phone -> PC Gaming -> Deep Regret) */
+        /* 3-Phase Cycle Indicator Strip */
         .ob-phase-strip {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -711,7 +721,7 @@
             text-align: center;
         }
 
-        /* PYRAMID SCENE: 4 CARDS RISE FROM BOTTOM, SPOTLIGHT LARGE, THEN SETTLE */
+        /* PYRAMID SCENE: 4 SPOTLIGHT CARDS */
         .ob-pillars-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1001,12 +1011,13 @@
             100% { opacity: 0; transform: translate(var(--dx, 30px), var(--dy, -50px)) scale(0.3); }
         }
 
-        /* Footer */
+        /* Footer (Docked at bottom on Mobile, Inline under Right Column on Desktop) */
         .ob-footer {
             display: flex;
             align-items: center;
             gap: 10px;
             padding-top: 4px;
+            width: 100%;
         }
 
         .ob-back-btn {
@@ -1020,6 +1031,7 @@
             font-size: 0.6rem;
             cursor: pointer;
             box-shadow: 3px 3px 0 var(--ob-ink);
+            flex-shrink: 0;
         }
 
         .ob-next-btn {
@@ -1072,7 +1084,7 @@
             }
 
             #ob-pixel-canvas {
-                height: 306px;
+                height: 312px;
             }
 
             .ob-cal-grid {
@@ -1080,20 +1092,19 @@
                 padding: 16px;
             }
 
-            .ob-footer {
+            .ob-shell > .ob-footer {
                 max-width: 520px;
-                width: 100%;
                 margin: 0 auto;
             }
         }
 
         /* ==========================================
            LAPTOP & DESKTOP RESPONSIVENESS (>= 920px)
-           Full balanced 2-column viewport utilization
+           Full 2-column editorial layout + Inline Right-Column CTA Bar
            ========================================== */
         @media (min-width: 920px) {
             .ob-shell {
-                max-width: 960px;
+                max-width: 980px;
                 padding: 24px 34px 28px;
                 gap: 18px;
             }
@@ -1102,7 +1113,7 @@
                 flex-direction: row;
                 justify-content: center;
                 text-align: left;
-                gap: 38px;
+                gap: 42px;
                 padding: 12px 10px;
             }
 
@@ -1123,7 +1134,7 @@
                 display: grid;
                 grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
                 align-items: center;
-                gap: 28px;
+                gap: 30px;
             }
 
             .ob-scene-content .ob-viz-copy {
@@ -1136,14 +1147,14 @@
             }
 
             #ob-pixel-canvas {
-                height: 356px;
+                height: 364px;
             }
 
             .ob-charter-layout {
                 display: grid;
-                grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
+                grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
                 align-items: start;
-                gap: 22px;
+                gap: 24px;
             }
 
             .ob-goal-grid {
@@ -1165,8 +1176,10 @@
                 font-size: 0.46rem;
             }
 
-            .ob-footer {
-                max-width: 560px;
+            .ob-inline-footer-slot .ob-footer {
+                max-width: 100%;
+                margin: 8px 0 0;
+                padding-top: 8px;
             }
         }
     </style>
@@ -1174,7 +1187,7 @@
 <body>
     <div class="ob-grid-bg" aria-hidden="true"></div>
 
-    <div class="ob-shell">
+    <div class="ob-shell" id="ob-shell">
         <header class="ob-topbar">
             <span class="ob-brand">FOCUSFLOW</span>
             <div class="ob-top-right">
@@ -1188,12 +1201,12 @@
 
         <main id="ob-stage" class="ob-stage" aria-live="polite"></main>
 
-        <footer class="ob-footer">
+        <footer class="ob-footer" id="ob-footer">
             <button type="button" id="btn-ob-back" class="ob-back-btn hidden">← Back</button>
             <button type="button" id="btn-ob-next" class="ob-next-btn">Continue →</button>
         </footer>
     </div>
 
-    <script src="welcome.js?v=62"></script>
+    <script src="welcome.js?v=63"></script>
 </body>
 </html>
