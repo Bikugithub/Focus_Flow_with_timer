@@ -1,7 +1,8 @@
 // ==========================================
-// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v64)
+// FOCUSFLOW CORE ENGINE (COMPLETE script.js — v65)
 // Offline-Safe Auth (Never Wipes Local Data on Null Session)
 // Global Left Sidebar (With Sleep Space) + 10s Auto-Animated Topbar Pill (Alerts -> Themes -> Settings)
+// Mouse-Only Hover Pause (Zero Mobile Touch Freeze)
 // 4 Dual-Tone Themes • Global Retro UI Tap SFX • Supabase Cross-Device Sync
 // ==========================================
 const SUPABASE_URL = "https://dsizxvpmmslojmrbfgkn.supabase.co";
@@ -1280,10 +1281,9 @@ window.FocusFlowTopToast = showTopToast;
         renderMorphState(false);
     }
 
-    morphBtn.addEventListener("pointerenter", () => { isHovering = true; });
-    morphBtn.addEventListener("pointerleave", () => { isHovering = false; });
-    morphBtn.addEventListener("focus", () => { isHovering = true; });
-    morphBtn.addEventListener("blur", () => { isHovering = false; });
+    // Mouse-only hover pause so mobile touch taps never lock the 10-second cycle
+    morphBtn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") isHovering = true; });
+    morphBtn.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") isHovering = false; });
 
     morphBtn.addEventListener("click", (e) => {
         e.stopPropagation();
