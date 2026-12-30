@@ -1,8 +1,9 @@
 // ==========================================
-// FOCUSFLOW LIVING ZEN GARDEN ENGINE (zen-garden.js — v29)
+// FOCUSFLOW LIVING ZEN GARDEN ENGINE (zen-garden.js — v58)
 // 12 High-Detail Shaded Pixel-Art Tree Species (5 Existing + 7 New)
 // Continuous Growth Scaling • Sunbeam/Moonbeam Rays • Stage-Up Evolution Bursts
 // 60fps 10-Tree Interactive Pixel Grove • Automatic 4-Phase Native Sky
+// Responsive Wrapped Empty-Grove Canvas Text (Zero Mobile Clipping)
 // ==========================================
 (function () {
     const GROVE_SPOTS = [
@@ -82,6 +83,28 @@
     function px(ctx, x, y, w, h, col) {
         ctx.fillStyle = col;
         ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawWrappedCenteredText(ctx, text, cx, cy, maxWidth, lineHeight) {
+        const words = String(text || "").split(" ");
+        const lines = [];
+        let line = "";
+        for (let i = 0; i < words.length; i++) {
+            const test = line ? `${line} ${words[i]}` : words[i];
+            if (ctx.measureText(test).width > maxWidth && line) {
+                lines.push(line);
+                line = words[i];
+            } else {
+                line = test;
+            }
+        }
+        if (line) lines.push(line);
+
+        const totalH = lines.length * lineHeight;
+        const startY = cy - totalH / 2 + lineHeight * 0.72;
+        lines.forEach((ln, idx) => {
+            ctx.fillText(ln, cx, startY + idx * lineHeight);
+        });
     }
 
     // ==========================================
@@ -177,7 +200,6 @@
                 px(ctx, ox + 14.5 * u, oy + 16 * u, 3 * u, 12 * u, "#63412d");
                 px(ctx, ox + (9 + sw * 0.8) * u, oy + 11 * u, 14 * u, 5 * u, pal[0]);
                 px(ctx, ox + (11 + sw * 0.9) * u, oy + 10 * u, 10 * u, 3 * u, pal[1]);
-                // Young hanging tendrils
                 [10, 14, 18, 21].forEach((vx, idx) => {
                     const vSw = Math.sin(t * 2.5 + idx) * 0.6 + sw;
                     px(ctx, ox + (vx + vSw) * u, oy + 15.5 * u, 1.6 * u, 5.5 * u, idx % 2 === 0 ? pal[1] : pal[2]);
@@ -227,7 +249,6 @@
             px(ctx, ox + (4 + sw * 0.7) * u, oy + 8.5 * u, 24 * u, 7.5 * u, "#de7895");
             px(ctx, ox + (7 + sw * 0.9) * u, oy + 4.5 * u, 18 * u, 9 * u, "#f5a2b8");
             px(ctx, ox + (10 + sw) * u, oy + 3.5 * u, 12 * u, 4.5 * u, "#ffd9e4");
-            // Drifting blossom petals
             const p1y = 16 + ((t * 4.5) % 11);
             px(ctx, ox + (9 + Math.sin(t * 2.4) * 3) * u, oy + p1y * u, 1.8 * u, 1.2 * u, "#ffd4e0");
         } else if (plantId === "pine") {
@@ -236,7 +257,6 @@
             px(ctx, ox + (7.5 + sw * 0.6) * u, oy + 13.5 * u, 17 * u, 5.5 * u, "#23614d");
             px(ctx, ox + (10.5 + sw * 0.85) * u, oy + 8.5 * u, 11 * u, 5.5 * u, "#307d64");
             px(ctx, ox + (13 + sw) * u, oy + 4.5 * u, 6 * u, 4.5 * u, "#4ca183");
-            // Frosted alpine snow tips
             px(ctx, ox + (14.5 + sw) * u, oy + 3 * u, 3 * u, 2 * u, "#e6f7f4");
             px(ctx, ox + (11 + sw * 0.85) * u, oy + 12.5 * u, 2 * u, 1.2 * u, "#d4f0eb");
             px(ctx, ox + (19 + sw * 0.85) * u, oy + 12.5 * u, 2 * u, 1.2 * u, "#d4f0eb");
@@ -253,7 +273,6 @@
             px(ctx, ox + (13.5 + sw) * u, oy + 7.5 * u, 5 * u, 4.5 * u, "#ffe3ec");
             px(ctx, ox + (15 + sw) * u, oy + 11.5 * u, 2 * u, 2 * u, "#ffe066");
         } else if (plantId === "maple") {
-            // Crimson Autumn Maple
             px(ctx, ox + 14 * u, oy + 16 * u, 4 * u, 12 * u, "#4f3124");
             px(ctx, ox + 12 * u, oy + 25.5 * u, 8 * u, 2.5 * u, "#3d251b");
             px(ctx, ox + 10 * u, oy + 14 * u, 5 * u, 2 * u, "#4f3124");
@@ -265,13 +284,11 @@
             const m1y = 16 + ((t * 4.2) % 11);
             px(ctx, ox + (21 + Math.cos(t * 2.5) * 3) * u, oy + m1y * u, 2 * u, 1.5 * u, "#f28538");
         } else if (plantId === "willow") {
-            // Cascading Weeping Willow
             px(ctx, ox + 13.5 * u, oy + 14 * u, 5 * u, 14 * u, "#5e412c");
             px(ctx, ox + 12 * u, oy + 25 * u, 8 * u, 3 * u, "#4a3221");
             px(ctx, ox + (5 + sw * 0.7) * u, oy + 6 * u, 22 * u, 7 * u, "#3c7d4b");
             px(ctx, ox + (8 + sw * 0.9) * u, oy + 4 * u, 16 * u, 5 * u, "#6eb87a");
             px(ctx, ox + (11 + sw) * u, oy + 3.5 * u, 10 * u, 2.5 * u, "#a3e09d");
-            // Graceful swaying vine curtains
             [6, 9, 12, 16, 19, 22, 25].forEach((vx, idx) => {
                 const vLen = idx === 0 || idx === 6 ? 10 : (idx === 3 ? 8 : 13);
                 const vSw = Math.sin(t * 2.6 + idx * 0.9) * 1.1 + sw * 0.8;
@@ -279,7 +296,6 @@
                 px(ctx, ox + (vx + vSw) * u, oy + (11.5 + vLen * 0.5) * u, 1.5 * u, (vLen * 0.5) * u, "#8fd48c");
             });
         } else if (plantId === "bamboo") {
-            // Segmented Jade Bamboo Grove
             const stalks = [
                 { x: 8.5,  h: 21, col: "#368244", hi: "#78cf76" },
                 { x: 14.5, h: 25, col: "#459e52", hi: "#9be890" },
@@ -288,17 +304,14 @@
             stalks.forEach((st, idx) => {
                 const sSw = sw * (0.4 + idx * 0.15);
                 px(ctx, ox + (st.x + sSw * 0.3) * u, oy + (28 - st.h) * u, 2.8 * u, st.h * u, st.col);
-                // Bamboo segment rings
                 for (let ny = 24; ny > 28 - st.h + 2; ny -= 5) {
                     px(ctx, ox + (st.x + sSw * 0.3) * u, oy + ny * u, 2.8 * u, 1 * u, st.hi);
                 }
-                // Feathery bamboo leaves
                 px(ctx, ox + (st.x - 3.5 + sSw) * u, oy + (28 - st.h + 1) * u, 5 * u, 2.2 * u, "#5bb862");
                 px(ctx, ox + (st.x + 1.5 + sSw) * u, oy + (28 - st.h - 1) * u, 5.5 * u, 2.2 * u, st.hi);
                 px(ctx, ox + (st.x - 2 + sSw) * u, oy + (28 - st.h + 6) * u, 4.5 * u, 2 * u, "#6ec46b");
             });
         } else if (plantId === "ginkgo") {
-            // Luminous Golden Ginkgo
             px(ctx, ox + 14.2 * u, oy + 16 * u, 3.6 * u, 12 * u, "#6e523a");
             px(ctx, ox + 12.5 * u, oy + 25.5 * u, 7 * u, 2.5 * u, "#543d2a");
             px(ctx, ox + (4.5 + sw * 0.7) * u, oy + 9 * u, 23 * u, 8 * u, "#c9921e");
@@ -310,12 +323,10 @@
                 px(ctx, ox + (22 + sw) * u, oy + 10 * u, 1.8 * u, 1.8 * u, "#ffffff");
             }
         } else if (plantId === "wisteria") {
-            // Hanging Violet Wisteria
             px(ctx, ox + 13.5 * u, oy + 15 * u, 4.5 * u, 13 * u, "#543b30");
             px(ctx, ox + 11 * u, oy + 13 * u, 10 * u, 2.5 * u, "#543b30");
             px(ctx, ox + (4 + sw * 0.7) * u, oy + 5.5 * u, 24 * u, 6.5 * u, "#427848");
             px(ctx, ox + (7 + sw * 0.9) * u, oy + 3.8 * u, 18 * u, 4 * u, "#66a368");
-            // Hanging lavender blossom racemes
             [6, 10, 14, 18, 22, 25].forEach((wx, idx) => {
                 const len = idx % 2 === 0 ? 10 : 7.5;
                 const wSw = Math.sin(t * 2.4 + idx) * 0.8 + sw * 0.8;
@@ -324,34 +335,28 @@
                 px(ctx, ox + (wx + 0.6 + wSw) * u, oy + (10.5 + len * 0.8) * u, 1.4 * u, 2 * u, "#f0e0ff");
             });
         } else if (plantId === "banyan") {
-            // Sacred Banyan with Wide Canopy & Aerial Roots
             px(ctx, ox + 12.5 * u, oy + 15 * u, 7 * u, 13 * u, "#5c3f2b");
             px(ctx, ox + 10 * u, oy + 25 * u, 12 * u, 3 * u, "#472f1f");
-            // Hanging aerial roots
             px(ctx, ox + 7.5 * u, oy + 15 * u, 1.6 * u, 12.5 * u, "#6e4e37");
             px(ctx, ox + 22.8 * u, oy + 15 * u, 1.6 * u, 12.5 * u, "#6e4e37");
             px(ctx, ox + 10.5 * u, oy + 16 * u, 1.2 * u, 9 * u, "#7d5b42");
-            // Majestic wide dome crown
             px(ctx, ox + (2 + sw * 0.5) * u, oy + 8.5 * u, 28 * u, 8 * u, "#23542f");
             px(ctx, ox + (4.5 + sw * 0.7) * u, oy + 5 * u, 23 * u, 8 * u, "#387d44");
             px(ctx, ox + (8 + sw * 0.9) * u, oy + 3.5 * u, 16 * u, 5 * u, "#5aa85e");
             px(ctx, ox + (11 + sw) * u, oy + 4 * u, 10 * u, 2.2 * u, "#8fd47f");
         } else {
-            // Astral Crystal (Luminous Fantasy Tree)
             px(ctx, ox + 14 * u, oy + 15.5 * u, 4 * u, 12.5 * u, "#232a4f");
             px(ctx, ox + 12.5 * u, oy + 25 * u, 7 * u, 3 * u, "#181d38");
-            px(ctx, ox + 15 * u, oy + 17 * u, 1.6 * u, 8 * u, "#4ce8ff"); // Glowing sap vein
+            px(ctx, ox + 15 * u, oy + 17 * u, 1.6 * u, 8 * u, "#4ce8ff");
             px(ctx, ox + (4 + sw * 0.7) * u, oy + 8.5 * u, 24 * u, 7.5 * u, "#41378f");
             px(ctx, ox + (7 + sw * 0.9) * u, oy + 4.5 * u, 18 * u, 8.5 * u, "#6859d6");
             px(ctx, ox + (10 + sw) * u, oy + 3.5 * u, 12 * u, 5 * u, "#4ce8ff");
             px(ctx, ox + (13 + sw) * u, oy + 4.5 * u, 6 * u, 2.5 * u, "#e0fcff");
-            // Orbiting crystal motes
             const mx1 = 16 + Math.cos(t * 2.6) * 11;
             const my1 = 9 + Math.sin(t * 2.6) * 4;
             px(ctx, ox + mx1 * u, oy + my1 * u, 2 * u, 2 * u, "#ffffff");
         }
 
-        // Universal subtle bloom shimmer
         if (Math.sin(t * 3.8 + cx * 0.05) > 0.45) {
             px(ctx, ox + (10 + sw) * u, oy + 7 * u, 1.5 * u, 1.5 * u, "#fff8cf");
         }
@@ -494,7 +499,6 @@
 
     // ==========================================
     // 3. HIGH-END ANIMATED TERRARIUM RENDERER
-    // Continuous Growth Scaling + Light Rays + Rising Motes + Stage-Up Bursts
     // ==========================================
     const terrariumState = {
         lastStage: 0,
@@ -532,7 +536,6 @@
         const phase = getTimePhase();
         const prog = typeof progress === "number" ? Math.max(0, Math.min(1, progress)) : 0;
 
-        // Detect Stage Evolution -> Fire High-End Burst!
         if (terrariumState.lastPlant === plantId && stageIdx > terrariumState.lastStage && !isWithered) {
             spawnTerrariumBurst(size, plantId, t);
         }
@@ -543,7 +546,6 @@
         ctx.imageSmoothingEnabled = false;
         drawLivingSkyAndMeadow(ctx, size, size, phase.id, t, true);
 
-        // 1. Diagonal Sunbeam / Moonbeam Growth Rays when active
         if (isGrowing && !isWithered) {
             const rayPulse = 0.09 + 0.05 * Math.sin(t * 1.8);
             const rayCol = phase.id === "night"
@@ -559,7 +561,6 @@
             ctx.fill();
         }
 
-        // 2. Soft Pulsing Soil Aura when growing
         if (isGrowing && !isWithered) {
             const pal = LEAF_PALETTE[plantId] || LEAF_PALETTE.clover;
             const auraR = 28 + Math.sin(t * 2.8) * 6;
@@ -569,7 +570,6 @@
             ctx.fillStyle = ag;
             ctx.beginPath(); ctx.arc(size * 0.5, size * 0.78, auraR, 0, Math.PI * 2); ctx.fill();
 
-            // Rising Growth Energy Motes
             terrariumState.motes.forEach((m, idx) => {
                 const cycle = (t * m.speed + m.phase) % 1;
                 const mx = m.x * size + Math.sin(t * 3 + m.phase) * 6;
@@ -582,7 +582,6 @@
             ctx.globalAlpha = 1;
         }
 
-        // 3. Continuous Smooth Sub-Stage Growth Scale + Elastic Stage-Up Bounce
         let subFrac = 1;
         if (isGrowing && !isWithered) {
             if (stageIdx === 0) subFrac = Math.min(1, prog / 0.25);
@@ -592,7 +591,6 @@
         }
         let growthScale = isGrowing ? (0.84 + subFrac * 0.18) : 1.0;
 
-        // Stage-Up Elastic Pop & Expanding Aura Ring
         const burstAge = t - terrariumState.burstStart;
         if (terrariumState.burstStart > 0 && burstAge >= 0 && burstAge < 1.15) {
             const bp = burstAge / 1.15;
@@ -607,11 +605,9 @@
             ctx.globalAlpha = 1;
         }
 
-        // 4. Draw Refined Pixel Tree
         const sway = isWithered ? 0 : Math.sin(t * 2.1) * (isGrowing ? 1.0 : 0.7);
         drawTreeOnly(ctx, plantId, stageIdx, t, isWithered, size * 0.5, size * 0.85, size * 0.78, sway, growthScale);
 
-        // 5. Render Stage-Up Burst Particles
         if (terrariumState.burstParticles.length) {
             for (let i = terrariumState.burstParticles.length - 1; i >= 0; i--) {
                 const pt = terrariumState.burstParticles[i];
@@ -626,7 +622,6 @@
             ctx.globalAlpha = 1;
         }
 
-        // 6. Night Fireflies inside Terrarium
         if (phase.id === "night") {
             for (let i = 0; i < 4; i++) {
                 const fx = size * (0.2 + i * 0.2) + Math.sin(t * 1.8 + i) * 7;
@@ -754,7 +749,7 @@
             const t = ts / 1000;
 
             const rect = canvasEl.getBoundingClientRect();
-            const w = Math.max(280, Math.round(rect.width));
+            const w = Math.max(260, Math.round(rect.width));
             const h = Math.max(210, Math.round(rect.height));
             if (canvasEl.width !== w || canvasEl.height !== h) {
                 canvasEl.width = w;
@@ -768,10 +763,20 @@
             drawLivingSkyAndMeadow(ctx, w, h, phase.id, t, false);
 
             if (!trees.length) {
-                ctx.fillStyle = phase.id === "night" ? "rgba(240, 248, 255, 0.85)" : "rgba(25, 45, 30, 0.82)";
-                ctx.font = "700 12px 'Space Mono', monospace";
+                const fontSize = w < 360 ? 11 : 12;
+                ctx.save();
+                ctx.font = `700 ${fontSize}px 'Space Mono', monospace`;
                 ctx.textAlign = "center";
-                ctx.fillText("Your Living Grove awaits its first bloomed tree.", w / 2, h * 0.72);
+                ctx.fillStyle = phase.id === "night" ? "rgba(240, 248, 255, 0.92)" : "rgba(20, 38, 24, 0.9)";
+                drawWrappedCenteredText(
+                    ctx,
+                    "Your Living Grove awaits its first bloomed tree.",
+                    w / 2,
+                    h * 0.72,
+                    Math.max(180, w - 36),
+                    fontSize + 6
+                );
+                ctx.restore();
             } else {
                 const baseSpriteSize = Math.min(72, Math.max(52, w * 0.135));
                 trees.forEach((tr, idx) => {
