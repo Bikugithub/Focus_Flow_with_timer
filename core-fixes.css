@@ -1,7 +1,7 @@
 /* =========================================
-   FOCUSFLOW CORE FIXES & STUDY TIMER FX (core-fixes.css — v58)
+   FOCUSFLOW CORE FIXES & STUDY TIMER FX (core-fixes.css — v64)
    1. Mobile Sidebar / Backdrop Stacking Fix (Unblocks Mobile Tab Switching on ALL Pages)
-   2. Mobile Topbar Brand Fix (Stops "FOCUSFLOW" Clipping to "FOCU")
+   2. Mobile Topbar Brand Fit + 10s Auto-Animated Morph Pill (Alerts -> Themes -> Settings)
    3. Strict Mode (!) Button & Session Mode Mobile Fit Fix
    4. Analytics Timeline Subject Wrapping Fix
    5. Animated Sidebar Motto Box
@@ -17,8 +17,6 @@
 
 /* -----------------------------------------
    1. MOBILE SIDEBAR STACKING FIX (ALL PAGES)
-   Removes stacking trap on .app-frame so #app-sidebar
-   always layers cleanly ABOVE .sidebar-backdrop (no blur!)
    ----------------------------------------- */
 .app-frame {
     z-index: auto !important;
@@ -50,7 +48,7 @@ body.ff-drawer-open .ff-guide-trigger {
 }
 
 /* -----------------------------------------
-   2. MOBILE TOPBAR BRAND FIT (STOPS "FOCU" CLIPPING)
+   2. MOBILE TOPBAR BRAND FIT + 10s AUTO-ANIMATED MORPH PILL
    ----------------------------------------- */
 .workspace-topbar {
     gap: 6px 8px !important;
@@ -71,14 +69,185 @@ body.ff-drawer-open .ff-guide-trigger {
     flex-shrink: 0;
 }
 
+.ff-morph-replaced {
+    display: none !important;
+}
+
+/* Unified 10s Morph Pill (Alerts -> Themes -> Settings) */
+.top-morph-btn {
+    position: relative;
+    height: 36px;
+    min-width: 102px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: var(--shadow-ctrl);
+    overflow: hidden;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.14s ease, box-shadow 0.2s ease;
+}
+
+.top-morph-btn:hover,
+.top-morph-btn.is-popover-open {
+    border-color: var(--accent);
+    background: var(--surface);
+    transform: translate(-1px, -1px);
+    box-shadow: 0 0 12px var(--accent-soft), var(--shadow-ctrl);
+}
+
+.top-morph-btn .morph-ico-wrap,
+.top-morph-btn .morph-lbl {
+    transition: opacity 0.17s ease, transform 0.17s ease;
+}
+
+.top-morph-btn.is-swapping .morph-ico-wrap,
+.top-morph-btn.is-swapping .morph-lbl {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+.morph-ico-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.morph-alert-dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    border: 1px solid var(--surface);
+}
+
+.morph-alert-dot.is-on {
+    background: #2fbf8f;
+    box-shadow: 0 0 6px #2fbf8f;
+}
+
+.morph-lbl {
+    font-family: "Silkscreen", monospace;
+    font-size: 0.54rem;
+    font-weight: 700;
+    letter-spacing: 0.35px;
+    white-space: nowrap;
+}
+
+/* Mode 1: Alerts — Gentle Bell Ring */
+.top-morph-btn[data-morph-mode="alerts"] .morph-bell {
+    transform-origin: 50% 15%;
+    animation: ffBellRing 2.1s ease-in-out infinite;
+}
+
+.top-morph-btn.is-alerts-on {
+    border-color: #2fbf8f;
+}
+
+/* Mode 2: Themes — Soft ASMR-Style Shimmering Text & Palette Pulse */
+.top-morph-btn[data-morph-mode="themes"] .morph-palette {
+    animation: ffPaletteSway 2.6s ease-in-out infinite;
+}
+
+.top-morph-btn[data-morph-mode="themes"] .morph-lbl {
+    background: linear-gradient(90deg, var(--text) 0%, var(--accent) 48%, var(--text) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: ffSoftTextShimmer 2.6s linear infinite;
+}
+
+/* Mode 3: Settings — Smooth Slow Gear Spin + Animated Label */
+.top-morph-btn[data-morph-mode="settings"] .morph-gear {
+    animation: ffGearSlowSpin 4.2s linear infinite;
+}
+
+.top-morph-btn[data-morph-mode="settings"] .morph-lbl {
+    animation: ffSoftLabelBreath 2.2s ease-in-out infinite;
+}
+
+/* Freeze Morph Animations When Studying (Zero Distraction) */
+body.timer-running .top-morph-btn .morph-bell,
+body.timer-running .top-morph-btn .morph-palette,
+body.timer-running .top-morph-btn .morph-gear,
+body.timer-running .top-morph-btn .morph-lbl {
+    animation: none !important;
+}
+
+@keyframes ffBellRing {
+    0%, 58%, 100% { transform: rotate(0deg); }
+    64% { transform: rotate(14deg); }
+    72% { transform: rotate(-12deg); }
+    80% { transform: rotate(9deg); }
+    88% { transform: rotate(-6deg); }
+}
+
+@keyframes ffPaletteSway {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50%      { transform: scale(1.09) rotate(-8deg); }
+}
+
+@keyframes ffSoftTextShimmer {
+    0%   { background-position: 0% center; }
+    100% { background-position: 200% center; }
+}
+
+@keyframes ffGearSlowSpin {
+    0%   { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes ffSoftLabelBreath {
+    0%, 100% { opacity: 0.78; letter-spacing: 0.3px; }
+    50%      { opacity: 1; letter-spacing: 0.65px; color: var(--accent); }
+}
+
+/* Crisp Non-Intrusive Top Toast for Alerts Toggle */
+.ff-top-toast {
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    z-index: 9800;
+    max-width: min(300px, calc(100vw - 28px));
+    padding: 9px 13px;
+    border-radius: 9px;
+    border: 2px solid var(--accent);
+    background: var(--popover-solid, var(--surface));
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    box-shadow: var(--shadow-card);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    pointer-events: none;
+}
+
+.ff-top-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
 @media (max-width: 540px) {
     .workspace-topbar {
         padding: 7px 8px !important;
     }
 
     .topbar-brand {
-        font-size: 0.76rem !important;
-        letter-spacing: 0.25px !important;
+        font-size: 0.74rem !important;
+        letter-spacing: 0.2px !important;
     }
 
     .workspace-topbar .hamburger-btn,
@@ -90,19 +259,30 @@ body.ff-drawer-open .ff-guide-trigger {
     .workspace-topbar .nav-install-btn {
         height: 32px !important;
         padding: 0 7px !important;
-        font-size: 0.48rem !important;
+        font-size: 0.46rem !important;
     }
 
     .workspace-topbar .biku-nav-btn {
         height: 32px !important;
         padding: 0 6px 0 3px !important;
         gap: 4px !important;
-        font-size: 0.48rem !important;
+        font-size: 0.46rem !important;
     }
 
     .workspace-topbar .biku-nav-avatar {
         width: 22px !important;
         height: 22px !important;
+    }
+
+    .workspace-topbar .top-morph-btn {
+        height: 32px !important;
+        min-width: 82px !important;
+        padding: 0 7px !important;
+        gap: 4px !important;
+    }
+
+    .workspace-topbar .top-morph-btn .morph-lbl {
+        font-size: 0.45rem !important;
     }
 
     .workspace-topbar .nav-actions {
@@ -112,7 +292,7 @@ body.ff-drawer-open .ff-guide-trigger {
 
 @media (max-width: 380px) {
     .topbar-brand {
-        font-size: 0.68rem !important;
+        font-size: 0.66rem !important;
     }
 
     .workspace-topbar .biku-nav-label {
@@ -121,6 +301,11 @@ body.ff-drawer-open .ff-guide-trigger {
 
     .workspace-topbar .biku-nav-btn {
         padding: 0 5px 0 3px !important;
+    }
+
+    .workspace-topbar .top-morph-btn {
+        min-width: 74px !important;
+        padding: 0 6px !important;
     }
 }
 
