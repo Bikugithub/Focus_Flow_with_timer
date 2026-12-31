@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow | Sleep Space</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>FocusFlow | Sleep Space ASMR</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#091124">
+    <meta name="theme-color" content="#050914">
     <script>
         (function () {
             try {
@@ -31,8 +31,8 @@
         })();
     </script>
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="core-fixes.css?v=49">
-    <link rel="stylesheet" href="sleep-space.css?v=49">
+    <link rel="stylesheet" href="core-fixes.css?v=65">
+    <link rel="stylesheet" href="sleep-space.css?v=68">
 </head>
 <body class="has-sidebar-layout">
     <div class="sidebar-backdrop hidden" id="sidebar-backdrop" aria-hidden="true"></div>
@@ -81,108 +81,153 @@
                 </div>
             </header>
 
-            <main class="asmr-page-shell">
-                <!-- NIGHT SKY A -> S -> M -> R CONSTELLATION ENTRY CARD -->
-                <section id="asmr-entry-card" class="asmr-entry-card" role="button" tabindex="0" aria-label="Open Full-Screen Sleep Space ASMR Stage" data-no-tap-sfx="1">
+            <main class="asmr-page-shell" id="asmr-library-root">
+                <!-- 1. NIGHT SKY A -> S -> M -> R HERO BANNER + SMART TONIGHT PICK -->
+                <section class="asmr-hero-card" aria-label="Sleep Space ASMR Sanctuary">
                     <canvas id="asmr-entry-canvas" class="asmr-entry-canvas" aria-hidden="true"></canvas>
                     <div class="asmr-entry-content">
-                        <span class="asmr-entry-kicker">SLEEP SPACE • NIGHT SANCTUARY</span>
+                        <span class="asmr-entry-kicker">SLEEP SPACE • PURE ORIGINAL AUDIO (100% FIDELITY)</span>
                         <div class="asmr-constellation-word" aria-label="ASMR">
                             <span class="asmr-letter l-a">A</span>
                             <span class="asmr-letter l-s">S</span>
                             <span class="asmr-letter l-m">M</span>
                             <span class="asmr-letter l-r">R</span>
                         </div>
-                        <p id="asmr-entry-status" class="asmr-entry-sub">11 Night ASMR Triggers • 4 Auto-Flow Sleep Journeys • Tap to Enter</p>
-                        <span class="asmr-enter-pill">✦ Enter Sleep Space</span>
+                        <p id="asmr-intel-banner" class="asmr-entry-sub">Tap any track below to launch the distraction-free full-screen player.</p>
+                        <div class="asmr-hero-actions">
+                            <button type="button" id="btn-asmr-tonight" class="asmr-enter-pill" data-no-tap-sfx="1">✦ Play Tonight's Pick</button>
+                            <button type="button" id="btn-asmr-resume-stage" class="asmr-ghost-pill hidden" data-no-tap-sfx="1">⛶ Now Playing</button>
+                        </div>
                     </div>
                 </section>
 
-                <!-- QUICK FEATURE OVERVIEW -->
-                <section class="asmr-info-strip" aria-label="Sleep Space Features">
-                    <div class="asmr-info-pill">
-                        <strong>✦ AUTO-FLOW JOURNEYS</strong>
-                        <span>Curated ASMR sequences with smooth 4-second crossfades between triggers.</span>
+                <!-- 2. HIGH TINGLES VAULT (BEST-OF-THE-BEST • PURE ORIGINAL • ZERO MIX) -->
+                <section class="asmr-vault-section" aria-label="High Tingles Vault">
+                    <div class="asmr-sec-head">
+                        <div class="asmr-sec-title-wrap">
+                            <span class="asmr-vault-badge">✦ HIGH TINGLES</span>
+                            <h1 class="asmr-sec-title">PURE ORIGINAL VAULT</h1>
+                        </div>
+                        <span class="asmr-sec-meta" id="asmr-vault-count">9 TRACKS • NO MIX</span>
                     </div>
-                    <div class="asmr-info-pill">
-                        <strong>⋆ STAR TRIGGER MIXER</strong>
-                        <span>Layer brushing, foam, tapping, and soft mouth sounds with individual volume.</span>
+                    <p class="asmr-sec-note">Best-of-the-best recordings delivered 100% untouched at original volume. Zero software mixing or volume compression—use your device buttons.</p>
+                    <div id="asmr-high-tingles-grid" class="asmr-vault-grid"></div>
+                </section>
+
+                <!-- 3. CLASSIC TRIGGERS LIBRARY (SMART FLOW + PERSONAL INTELLIGENCE) -->
+                <section class="asmr-classic-section" aria-label="Classic ASMR Triggers">
+                    <div class="asmr-sec-head">
+                        <div class="asmr-sec-title-wrap">
+                            <span class="asmr-classic-badge">★ SMART FLOW</span>
+                            <h2 class="asmr-sec-title">CLASSIC TRIGGERS</h2>
+                        </div>
+                        <button type="button" id="btn-asmr-smart-start" class="asmr-mini-action" data-no-tap-sfx="1">▶ Start Smart Flow</button>
                     </div>
-                    <div class="asmr-info-pill">
-                        <strong>☽ BEDSIDE DIM &amp; TIMER</strong>
-                        <span>30-second gentle fade-out sleep timer and ultra-dim night clock screen.</span>
+                    <p class="asmr-sec-note" id="asmr-smart-note">Adapts to your listening history &amp; time of night to prevent tingle immunity.</p>
+
+                    <div id="asmr-filter-bar" class="asmr-filter-bar" role="tablist" aria-label="Filter Classic Triggers">
+                        <button type="button" class="asmr-filter-chip active" data-filter="all" role="tab" aria-selected="true" data-no-tap-sfx="1">All (11)</button>
+                        <button type="button" class="asmr-filter-chip" data-filter="favorites" role="tab" aria-selected="false" data-no-tap-sfx="1">♥ Favorites</button>
+                        <button type="button" class="asmr-filter-chip" data-filter="Brushing &amp; Foam" role="tab" aria-selected="false" data-no-tap-sfx="1">Brushing &amp; Foam</button>
+                        <button type="button" class="asmr-filter-chip" data-filter="Tapping &amp; Tactile" role="tab" aria-selected="false" data-no-tap-sfx="1">Tapping</button>
+                        <button type="button" class="asmr-filter-chip" data-filter="Soft Mouth Sounds" role="tab" aria-selected="false" data-no-tap-sfx="1">Soft Mouth</button>
                     </div>
+
+                    <div id="asmr-classic-list" class="asmr-track-list"></div>
                 </section>
             </main>
         </div>
     </div>
 
-    <!-- FULL-SCREEN SLEEP SPACE STAGE -->
-    <div id="asmr-stage-overlay" class="asmr-stage-overlay hidden" role="dialog" aria-modal="true" aria-label="Sleep Space ASMR Stage">
-        <canvas id="asmr-sky-canvas" class="asmr-sky-canvas" aria-hidden="true"></canvas>
+    <!-- MINI NOW-PLAYING DOCK (SHOWN ONLY IF USER EXITS FULL-SCREEN WHILE PLAYING) -->
+    <div id="asmr-mini-dock" class="asmr-mini-dock hidden" role="region" aria-label="Now Playing Mini Player">
+        <button type="button" id="btn-mini-open" class="asmr-mini-info" data-no-tap-sfx="1">
+            <span id="asmr-mini-icon" class="asmr-mini-ico">✦</span>
+            <span class="asmr-mini-text">
+                <strong id="asmr-mini-title">ASMR Track</strong>
+                <small id="asmr-mini-sub">Tap to open full-screen player</small>
+            </span>
+        </button>
+        <div class="asmr-mini-ctrls">
+            <button type="button" id="btn-mini-play" class="asmr-mini-btn" aria-label="Play or Pause" data-no-tap-sfx="1">⏸</button>
+            <button type="button" id="btn-mini-stop" class="asmr-mini-btn" aria-label="Stop" data-no-tap-sfx="1">✕</button>
+        </div>
+    </div>
 
-        <div class="asmr-stage-inner">
+    <!-- FULL-SCREEN DISTRACTION-FREE ASMR PLAYER (AUTO-OPENS ON ANY PLAY) -->
+    <div id="asmr-player-overlay" class="asmr-player-overlay hidden" role="dialog" aria-modal="true" aria-label="Distraction-Free ASMR Player">
+        <!-- Track-Specific Reactive Canvas Visualizer -->
+        <canvas id="asmr-viz-canvas" class="asmr-viz-canvas" aria-hidden="true"></canvas>
+
+        <!-- Auto-Dimming Chrome Layer -->
+        <div id="asmr-player-chrome" class="asmr-player-chrome">
             <!-- Top Bar -->
-            <header class="asmr-stage-header">
-                <button type="button" id="btn-asmr-back" class="asmr-stage-btn" data-no-tap-sfx="1">← Exit</button>
+            <header class="asmr-player-top">
+                <button type="button" id="btn-player-back" class="asmr-stage-btn" data-no-tap-sfx="1">← Library</button>
                 <div class="asmr-stage-center-meta">
                     <span id="asmr-stage-clock" class="asmr-stage-clock">00:00</span>
                     <span id="asmr-timer-pill" class="asmr-timer-pill hidden">Sleep in 30:00</span>
                 </div>
                 <div class="asmr-header-right">
-                    <button type="button" id="btn-asmr-dim" class="asmr-stage-btn" title="Dim screen for bedtime" data-no-tap-sfx="1">☽ Dim</button>
-                    <button type="button" id="btn-asmr-fs" class="asmr-stage-btn" title="Fullscreen" aria-label="Toggle Fullscreen" data-no-tap-sfx="1">⛶</button>
+                    <button type="button" id="btn-asmr-dim" class="asmr-stage-btn" title="OLED Bedside Dim Mode" data-no-tap-sfx="1">☽ Dim</button>
+                    <button type="button" id="btn-asmr-fs" class="asmr-stage-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen" data-no-tap-sfx="1">⛶</button>
                 </div>
             </header>
 
-            <!-- Now Playing Bar -->
-            <div id="asmr-now-bar" class="asmr-now-bar">
-                <div id="asmr-now-label" class="asmr-now-label">Select a Sleep Journey or tap star triggers below to begin.</div>
-                <div class="asmr-now-actions">
-                    <button type="button" id="btn-asmr-prev" class="asmr-stage-btn hidden" title="Crossfade to previous trigger" aria-label="Previous trigger" data-no-tap-sfx="1">⏮ Prev</button>
-                    <button type="button" id="btn-asmr-skip" class="asmr-stage-btn hidden" title="Crossfade to next trigger" aria-label="Next trigger" data-no-tap-sfx="1">Next ⏭</button>
-                    <button type="button" id="btn-asmr-stop-all" class="asmr-stage-btn hidden" title="Fade out and stop all" data-no-tap-sfx="1">Stop All</button>
-                </div>
+            <!-- Center Breathing Space (Tap Anywhere Here to Toggle Idle/Controls) -->
+            <div id="asmr-stage-tapzone" class="asmr-stage-tapzone" aria-hidden="true">
+                <span id="asmr-viz-badge" class="asmr-viz-badge">✦ PURE ORIGINAL • 100% VOLUME</span>
             </div>
 
-            <!-- Mode Tabs -->
-            <div class="asmr-tabs" role="tablist" aria-label="ASMR Mode">
-                <button type="button" role="tab" class="asmr-tab-btn active" data-asmr-tab="journeys" aria-selected="true" data-no-tap-sfx="1">✦ Sleep Journeys</button>
-                <button type="button" role="tab" class="asmr-tab-btn" data-asmr-tab="mixer" aria-selected="false" data-no-tap-sfx="1">⋆ Star Trigger Mixer (11)</button>
-            </div>
-
-            <!-- Scrollable Panel -->
-            <div class="asmr-stage-scroll">
-                <section id="asmr-panel-journeys">
-                    <div id="asmr-journeys-grid" class="asmr-journeys-grid"></div>
-                </section>
-                <section id="asmr-panel-mixer" class="hidden">
-                    <div id="asmr-triggers-grid"></div>
-                </section>
-            </div>
-
-            <!-- Bottom Sleep Timer & Master Volume -->
-            <footer class="asmr-stage-footer">
-                <div class="asmr-sleep-row" role="group" aria-label="Sleep Fade-Out Timer">
-                    <span class="asmr-foot-lbl">SLEEP TIMER</span>
-                    <button type="button" class="asmr-sleep-btn active" data-sleep-mins="0" data-no-tap-sfx="1">Off</button>
-                    <button type="button" class="asmr-sleep-btn" data-sleep-mins="15" data-no-tap-sfx="1">15m</button>
-                    <button type="button" class="asmr-sleep-btn" data-sleep-mins="30" data-no-tap-sfx="1">30m</button>
-                    <button type="button" class="asmr-sleep-btn" data-sleep-mins="45" data-no-tap-sfx="1">45m</button>
-                    <button type="button" class="asmr-sleep-btn" data-sleep-mins="60" data-no-tap-sfx="1">60m</button>
+            <!-- Bottom Sleek Transport Deck (Zero Volume Sliders) -->
+            <section class="asmr-player-deck" aria-label="Playback Controls">
+                <div class="asmr-track-meta">
+                    <div class="asmr-track-badges">
+                        <span id="asmr-player-section-pill" class="asmr-pill-gold">✦ HIGH TINGLES</span>
+                        <span id="asmr-player-intel-pill" class="asmr-pill-soft">Pure Original</span>
+                    </div>
+                    <h2 id="asmr-player-title" class="asmr-player-title">Select a Track</h2>
+                    <p id="asmr-player-sub" class="asmr-player-sub">Use your device volume buttons for pure unaltered sound.</p>
                 </div>
-                <div class="asmr-master-row">
-                    <span class="asmr-foot-lbl">MASTER</span>
-                    <input type="range" id="asmr-master-vol" min="0" max="100" value="80" aria-label="Master ASMR Volume" data-no-tap-sfx="1">
-                    <span id="asmr-master-pct" class="asmr-foot-lbl">80%</span>
+
+                <!-- Scrub Bar -->
+                <div class="asmr-scrub-wrap">
+                    <input type="range" id="asmr-scrub-bar" class="asmr-scrub-bar" min="0" max="1000" value="0" aria-label="Seek track position" data-no-tap-sfx="1">
+                    <div class="asmr-time-row">
+                        <span id="asmr-time-cur">00:00</span>
+                        <span id="asmr-time-dur">00:00</span>
+                    </div>
                 </div>
-            </footer>
+
+                <!-- Main Transport Row -->
+                <div class="asmr-transport-row">
+                    <button type="button" id="btn-player-fav" class="asmr-tbtn" title="Favorite track" aria-label="Toggle Favorite" data-no-tap-sfx="1">♡</button>
+                    <button type="button" id="btn-player-prev" class="asmr-tbtn" title="Previous track" aria-label="Previous track" data-no-tap-sfx="1">⏮</button>
+                    <button type="button" id="btn-player-play" class="asmr-tbtn-main" title="Play / Pause" aria-label="Play or Pause" data-no-tap-sfx="1">⏸</button>
+                    <button type="button" id="btn-player-next" class="asmr-tbtn" title="Next track" aria-label="Next track" data-no-tap-sfx="1">⏭</button>
+                    <button type="button" id="btn-player-loop" class="asmr-tbtn" title="Loop current track" aria-label="Toggle Loop" data-no-tap-sfx="1">🔁</button>
+                </div>
+
+                <!-- Footer Mode & Sleep Timer Strip -->
+                <div class="asmr-deck-footer">
+                    <div class="asmr-sleep-row" role="group" aria-label="Sleep Fade-Out Timer">
+                        <span class="asmr-foot-lbl">SLEEP</span>
+                        <button type="button" class="asmr-sleep-btn active" data-sleep-mins="0" data-no-tap-sfx="1">Off</button>
+                        <button type="button" class="asmr-sleep-btn" data-sleep-mins="15" data-no-tap-sfx="1">15m</button>
+                        <button type="button" class="asmr-sleep-btn" data-sleep-mins="30" data-no-tap-sfx="1">30m</button>
+                        <button type="button" class="asmr-sleep-btn" data-sleep-mins="45" data-no-tap-sfx="1">45m</button>
+                        <button type="button" class="asmr-sleep-btn" data-sleep-mins="60" data-no-tap-sfx="1">60m</button>
+                    </div>
+                    <button type="button" id="btn-player-smartflow" class="asmr-smart-toggle hidden" aria-pressed="true" data-no-tap-sfx="1">★ Smart Flow: ON</button>
+                </div>
+            </section>
         </div>
 
-        <!-- Bedside Dim Mode Tap-to-Wake Overlay -->
-        <div id="asmr-dim-overlay" class="asmr-dim-overlay hidden" role="button" tabindex="0" aria-label="Tap anywhere to brighten Sleep Space" data-no-tap-sfx="1">
+        <!-- OLED Bedside Dim Mode Tap-to-Wake Overlay -->
+        <div id="asmr-dim-overlay" class="asmr-dim-overlay hidden" role="button" tabindex="0" aria-label="Tap anywhere to wake Sleep Space" data-no-tap-sfx="1">
             <div id="asmr-dim-clock" class="asmr-dim-clock">00:00</div>
-            <div id="asmr-dim-timer" class="asmr-dim-timer">Night Sky</div>
+            <div id="asmr-dim-track" class="asmr-dim-track">ASMR Playing</div>
+            <div id="asmr-dim-timer" class="asmr-dim-timer">Pure Original</div>
             <span class="asmr-dim-hint">Tap anywhere to wake controls</span>
         </div>
     </div>
@@ -190,7 +235,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="stopwatch.js"></script>
-    <script src="asmr.js?v=50"></script>
+    <script src="asmr.js?v=68"></script>
     <script src="timer-fx.js?v=49"></script>
 </body>
 </html>
