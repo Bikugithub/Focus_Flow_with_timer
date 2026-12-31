@@ -1,8 +1,8 @@
 // ==========================================
-// FOCUSFLOW GARDEN SPACE AUDIO ENGINE (sleep-audio.js — v53)
+// FOCUSFLOW GARDEN SPACE AUDIO ENGINE (sleep-audio.js — v68)
 // 15 Flagship Harmonic Presets (Strict 1-Melody Rule • Zero Key Clashing)
 // Perceptual Logarithmic Gain Curve (Math.pow(v, 1.8)) • Gentle -6dB Limiter
-// 15 Verified MP3 Assets • 4s A/B Crossfades • Mutual Frequency Guards
+// 14 Verified MP3 Assets (Exotic Bubble Removed) • 4s A/B Crossfades • Mutual Frequency Guards
 // ==========================================
 (function () {
     // ------------------------------------------
@@ -66,7 +66,7 @@
     ];
 
     // ------------------------------------------
-    // 2. VERIFIED AUDIO ASSET LIBRARY (15 MP3s + INDEPENDENT CONTROLS)
+    // 2. VERIFIED AUDIO ASSET LIBRARY (14 MP3s + INDEPENDENT CONTROLS)
     // ------------------------------------------
     const AUDIO_GROUPS = [
         {
@@ -94,7 +94,6 @@
                 { id: "mp3-guitar",       name: "Folk Guitar",                icon: "🎸", defVol: 0.58, type: "mp3", src: "audio/folk-guitar.mp3" },
                 { id: "mp3-ethereal",     name: "Ethereal Voice",             icon: "🕊️", defVol: 0.58, type: "mp3", src: "audio/ethereal-voice.mp3" },
                 { id: "mp3-arabian",      name: "Arabian Desert",             icon: "🏜️", defVol: 0.62, type: "mp3", src: "audio/arabian-desert.mp3" },
-                { id: "mp3-bubble",       name: "Exotic Bubble",              icon: "🔮", defVol: 0.28, type: "mp3", src: "audio/exotic-bubble.mp3" },
                 { id: "mp3-binaural13",   name: "13 Hz Ocean (Experimental)", icon: "🎧", defVol: 0.25, type: "mp3", isBinauralFile: true, src: "audio/purebinaural-13-hz-with-ocean-waves.mp3" }
             ]
         },
@@ -224,11 +223,10 @@
             category: "mindful-escape",
             name: "Arabian Desert Escape",
             purpose: "Immersive desert horizon for imaginative calm",
-            description: "Signature Arabian desert atmosphere with a whisper of exotic shimmer—clear and uncrowded.",
+            description: "Signature Arabian desert atmosphere—warm, open, and completely uncrowded.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-arabian": 0.68,
-                "mp3-bubble": 0.18
+                "mp3-arabian": 0.70
             },
             options: { alpha: false, theta: "optional", delta: false, cloud432: "optional", bowl: "optional" }
         },
@@ -238,12 +236,11 @@
             category: "mindful-escape",
             name: "Subaquatic Explorer",
             purpose: "Peaceful underwater world for imaginative escape",
-            description: "Spacious underwater current, gentle surface waves, and light rising bubbles.",
+            description: "Spacious underwater current paired seamlessly with gentle surface ocean waves.",
             supportsBreathGuide: false,
             layers: {
-                "mp3-underwater": 0.62,
-                "mp3-ocean": 0.30,
-                "mp3-bubble": 0.22
+                "mp3-underwater": 0.64,
+                "mp3-ocean": 0.30
             },
             options: { alpha: false, theta: "optional", delta: false, cloud432: "optional-subtle", bowl: "optional" }
         },
@@ -380,7 +377,6 @@
     let fadeMultiplier = 1.0;
     let activePresetId = null;
 
-    // Logarithmic perceptual curve: 65% sits clearly in front, 28% sits softly behind
     function toPerceptualGain(v) {
         const clamped = Math.max(0, Math.min(1, Number(v) || 0));
         return Math.max(0.0001, Math.pow(clamped, 1.8));
@@ -413,7 +409,6 @@
             masterGain = ctx.createGain();
             masterGain.gain.value = toPerceptualGain(masterVolume);
 
-            // Gentle safety limiter only (never squashes foreground vs background dynamics)
             limiter = ctx.createDynamicsCompressor();
             limiter.threshold.value = -6;
             limiter.knee.value = 12;
