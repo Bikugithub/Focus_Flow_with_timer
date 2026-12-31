@@ -1,13 +1,13 @@
 // ==========================================
-// FOCUSFLOW SLEEP SPACE — ADVANCED ASMR PLAYER (asmr.js — v68)
+// FOCUSFLOW SLEEP SPACE — ADVANCED ASMR PLAYER (asmr.js — v69)
 // Pure 100% Original Volume (1.0 Unity Gain • Zero Mixers • Zero Volume Sliders)
 // Auto Full-Screen Distraction-Free Player with 5s Idle Control Dimming
-// High Tingles Pure-Original Vault (9 Flagship Tracks in asmr/) — Future-Proof Array
+// High Tingles Pure-Original Vault (9 Verified All-Lowercase Tracks in asmr/)
 // Classic Triggers (11 Tracks in sleep-asmr/) with Personal ASMR Intelligence & Smart Flow
 // Track-Specific Reactive 60fps Canvas Visualizers (Read-Only AnalyserNode)
 // ==========================================
 (function () {
-    if (window.FocusFlowASMR && window.FocusFlowASMR.__v68) return;
+    if (window.FocusFlowASMR && window.FocusFlowASMR.__v69) return;
 
     // ------------------------------------------
     // 1. HIGH TINGLES PURE-ORIGINAL VAULT (asmr/)
@@ -23,18 +23,18 @@
             dur: "20:00",
             icon: "✦",
             viz: "massage",
-            file: "asmr/brain_massasge.mp3"
+            file: "asmr/brain_massage.mp3"
         },
         {
-            id: "ht_brain_simulations",
-            name: "Brain Simulations",
+            id: "ht_brain_stimulations",
+            name: "Brain Stimulations",
             section: "high_tingles",
             cat: "Neural Tingles",
             tag: "Pure Original • Intensive",
             dur: "22:42",
             icon: "✧",
             viz: "synapse",
-            file: "asmr/brain_simulations.mp3"
+            file: "asmr/brain_stimulations.mp3"
         },
         {
             id: "ht_super_mix",
@@ -100,7 +100,7 @@
             dur: "21:24",
             icon: "☽",
             viz: "mouth_waves",
-            file: "asmr/mouth_Sounds_Tktktk_Clicking_Shooooop.mp3"
+            file: "asmr/mouth_sounds_tktktk_clicking_shooooop.mp3"
         },
         {
             id: "ht_relaxing_sleepy",
@@ -111,7 +111,7 @@
             dur: "16:00",
             icon: "⋆",
             viz: "bokeh",
-            file: "asmr/relaxing_Sleepy_Tingly_Triggers.mp3"
+            file: "asmr/relaxing_sleepy_tingly_triggers.mp3"
         }
     ];
 
@@ -261,7 +261,6 @@
             return scoreB - scoreA;
         });
 
-        // Pick from top 3 to keep nights fresh
         const top = pool.slice(0, Math.min(3, pool.length));
         return top[Math.floor(Math.random() * top.length)] || CLASSIC_TRACKS[0];
     }
@@ -335,7 +334,6 @@
         const next = TRACK_MAP[trackId];
         if (!next) return;
 
-        // Record outcome of previous track
         if (currentTrack && listenStartedAt > 0) {
             const elapsed = (Date.now() - listenStartedAt) / 1000;
             recordListenOutcome(currentTrack.id, elapsed, audioEl.duration || 0);
@@ -351,7 +349,6 @@
             audioEl.currentTime = 0;
         }
 
-        // Pure 1.0 original volume (sleep timer only fades in final 30s)
         audioEl.volume = getSleepFadeMultiplier();
         wireReadOnlyAnalyser();
 
@@ -597,7 +594,6 @@
             const total = l * 0.4 + m * 0.35 + h * 0.25;
             if (total > 0.01) return { low: l, mid: m, high: h, total };
         }
-        // Smooth organic fallback when paused or audio stream has silent pauses
         const s = performance.now() / 1000;
         const base = isPlaying ? 0.28 : 0.08;
         return {
@@ -652,7 +648,6 @@
         const cx = w * 0.5;
         const cy = h * 0.44;
 
-        // Deep OLED backdrop
         const bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, "#03050d");
         bg.addColorStop(0.55, "#070e20");
@@ -660,7 +655,6 @@
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Subtle starfield base in all modes
         for (let i = 0; i < skyStars.length; i++) {
             const s = skyStars[i];
             ctx.fillStyle = s.tint;
@@ -673,7 +667,6 @@
         if (dimMode) return;
 
         if (mode === "massage") {
-            // Concentric velvet warmth waves expanding softly from center
             for (let i = 0; i < 6; i++) {
                 const cyc = (t * 0.16 + i / 6) % 1;
                 const rad = (24 + cyc * Math.min(w, h) * 0.46) * (1 + energy.low * 0.16);
@@ -685,7 +678,6 @@
                 ctx.stroke();
             }
         } else if (mode === "synapse") {
-            // Neural constellation nodes gently pulsing & linking
             const nodes = [];
             for (let i = 0; i < 20; i++) {
                 const ang = (i / 20) * Math.PI * 2 + t * 0.14;
@@ -708,7 +700,6 @@
                 ctx.fill();
             }
         } else if (mode === "scratch" || mode === "scratch_detail") {
-            // Shimmering fine warm amber threads reacting to scratch transients
             const count = mode === "scratch_detail" ? 36 : 22;
             for (let i = 0; i < count; i++) {
                 const x = (w * 0.1) + (i / (count - 1)) * (w * 0.8);
@@ -726,7 +717,6 @@
                 ctx.stroke();
             }
         } else if (mode === "ripples") {
-            // Liquid concentric water-tap ripples
             if (isPlaying && (t - lastRippleTs > 0.65 || (energy.mid > 0.32 && t - lastRippleTs > 0.28))) {
                 lastRippleTs = t;
                 ripples.push({
@@ -752,7 +742,6 @@
                 ctx.stroke();
             }
         } else if (mode === "mouth_waves") {
-            // Rhythmic midnight-violet & rose breathing sine waves
             for (let b = 0; b < 4; b++) {
                 ctx.beginPath();
                 const baseA = (22 + b * 12 + energy.mid * 55) * dpr;
@@ -766,7 +755,6 @@
                 ctx.stroke();
             }
         } else if (mode === "crystals") {
-            // Soft crystalline salt sparkles pulsing on high-frequency crunches
             for (let i = 0; i < 34; i++) {
                 const sx = ((i * 0.317 + Math.sin(t * 0.2 + i) * 0.02) % 1 + 1) % 1 * w;
                 const sy = ((i * 0.523 - t * 0.014) % 1 + 1) % 1 * (h * 0.78);
@@ -780,7 +768,6 @@
                 ctx.stroke();
             }
         } else if (mode === "bokeh") {
-            // Warm dreamy bokeh orbs gently floating upward
             bokehOrbs.forEach((o) => {
                 const py = ((o.y - t * o.sp) % 1 + 1) % 1 * (h * 0.85);
                 const px = o.x * w + Math.sin(t * 0.55 + o.ph) * 18 * dpr;
@@ -795,7 +782,6 @@
                 ctx.fill();
             });
         } else if (mode === "ribbons") {
-            // Luminous silky brush strokes sweeping left-to-right
             for (let r = 0; r < 5; r++) {
                 ctx.beginPath();
                 const yBase = cy + (r - 2) * 28 * dpr;
@@ -809,7 +795,6 @@
                 ctx.stroke();
             }
         } else {
-            // Aurora: shifting midnight indigo, emerald & warm gold curtains
             const bands = [
                 { col: "rgba(78, 196, 160, 0.24)", off: 0, sp: 0.7 },
                 { col: "rgba(130, 162, 255, 0.26)", off: 2.1, sp: 0.9 },
@@ -1019,7 +1004,6 @@
             b.classList.toggle("active", sleepTotalMins === m);
         });
 
-        // Mini dock when user exits full-screen while audio is still active
         const miniDock = document.getElementById("asmr-mini-dock");
         const resumeBtn = document.getElementById("btn-asmr-resume-stage");
         const showMini = Boolean(currentTrack && !stageOpen);
@@ -1187,7 +1171,7 @@
 
     // Public API (keeps full compatibility with Biku Co-Pilot & Garden Space)
     window.FocusFlowASMR = {
-        __v68: true,
+        __v69: true,
         open: openStage,
         close: closeStage,
         playTrack,
